@@ -24,7 +24,7 @@ referees and staff). Right: the same players mapped onto a top-down pitch.*
 - **Merges broken IDs.** When a player leaves the frame and comes back with a new ID, the two are
   joined using team, timing and pitch position
 - **Computes** distance covered and top speed per player, plus team heatmaps and average positions
-- **Saves** results to CSV and plots to `results/`
+- **Saves** player statistics to CSV and plots pitch-mapped player data
 - **Estimates possession** by crediting the ball to the closest player in each frame
 
 ## Tech stack
@@ -32,34 +32,87 @@ referees and staff). Right: the same players mapped onto a top-down pitch.*
 Python · YOLO11 (Ultralytics) · ByteTrack · OpenCV · NumPy · pandas · scikit-learn · SciPy ·
 Matplotlib · Google Colab
 
-## Setup
+## Setup and workflows
 
-```bash
-git clone https://github.com/<your-username>/football-analytics.git
-cd football-analytics
-pip install -r requirements.txt
+Supply your own MP4 of a continuous, elevated tactical-camera shot with no cuts or replays.
+Start with a short clip. The example footage and YOLO weights are excluded from the repository.
+The default weights download on first use.
+
+### Local CLI · Screen pixels
+
+The local setup was smoke-tested on Windows with Python 3.14.7. From PowerShell, clone the repo
+and install the dependencies in a fresh virtual environment:
+
+```powershell
+git clone https://github.com/the-rogue-developer/football_analytics.git
+cd football_analytics
+py -3.14 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
-A GPU makes a big difference. On Google Colab, choose Runtime → Change runtime type → GPU.
+On macOS or Linux, create the environment with `python3.14 -m venv .venv` and use
+`.venv/bin/python` in place of `.\.venv\Scripts\python.exe` below and in the install command.
 
-The easiest way to run everything is the notebook:
+Put `clip.mp4` in the repository root or pass its path to both commands. Run from the repository
+root so the tracker can find `bytetrack_football.yaml`.
 
-[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/<your-username>/football-analytics/blob/main/notebooks/football_analytics.ipynb)
-
-## Usage
-
-Put a short continuous clip (10 to 30 seconds, tactical camera, no cuts or replays) in the folder, then:
-
-```bash
-python track.py --video clip.mp4        # writes output.mp4, positions.csv, ball.csv
-python analytics.py --video clip.mp4 --team "Real Madrid"   # writes possession.png, heatmap.png
+```powershell
+.\.venv\Scripts\python.exe track.py --video clip.mp4
+.\.venv\Scripts\python.exe analytics.py --video clip.mp4 --team "Real Madrid"
 ```
 
-The YOLO weights download automatically the first time you run it.
+- `track.py` writes `output.mp4` (annotated video), `positions.csv` (player foot positions), and
+  `ball.csv` (ball centres) to the current directory. The CSV coordinates are screen pixels.
+- `analytics.py` reads the same clip and both CSVs. With usable ball and player detections, it
+  writes `possession.png` (nearest-player estimate) and `heatmap.png` (the selected team's
+  screen positions over the first video frame). The CLI's shirt-colour rules are tuned to
+  Real Madrid and Barcelona.
 
-**Using a different clip:** the pitch mapping needs a few pitch-line landmarks (box corners, halfway
-line) matched to their real positions in metres. Update the `img_pts` and `pitch_pts` arrays for your
-first frame. The notebook includes a cell that draws them on the frame so you can check them.
+### Colab notebook · Pitch metres and minimap
+
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/the-rogue-developer/football_analytics/blob/main/notebooks/football_analytics.ipynb)
+
+Open `notebooks/football_analytics.ipynb` in a Colab Python 3 runtime and select a GPU under
+**Runtime → Change runtime type**. Run the first cell (`!pip install ultralytics supervision`).
+The notebook uses Colab's scientific Python packages and FFmpeg for video and GIF export.
+
+Upload your clip as `/content/testclip.mp4`, or update both `video_path` assignments and the
+path check to use your file. The demo processes the first 300 frames of a 30 FPS clip.
+For new footage, review the shirt-colour cluster assignments, update the manual track overrides,
+and skip or update the diagnostic cell that compares specific demo track IDs.
+Match the first processed frame's pitch landmarks (`img_pts`) to their pitch coordinates in
+metres (`pitch_pts`), then inspect the notebook's landmark overlay before continuing.
+
+On a fresh runtime, add a code cell before the player statistics cell and run:
+
+```python
+from scipy.ndimage import uniform_filter1d
+
+fps = int(round(fps))
+```
+
+The statistics cell needs that import and uses FPS as an integer slice index.
+The notebook writes `/content/player_stats.csv` (visible time in seconds, distance in metres,
+and top speed in km/h), `/content/heatmaps.png`, `/content/avg_positions.png`, and
+`/content/minimap.jpg`. It also produces `/content/tracked.mp4` (video with player IDs) and
+`/content/demo.mp4` and `/content/demo.gif` (side-by-side views).
+
+### Resumable Python module
+
+[`pipeline.py`](pipeline.py) is the current resumable module for player tracking and pitch
+mapping. Use it from Python with the dependencies above. The CLI and notebooks currently run
+their own processing code.
+
+Use `make_config()` with the source clip and a local video path. Create the first-frame homography
+with `calibrate()` and supply a fitted K-means shirt-colour model and a cluster-to-team map.
+To fit the colour model for a clip, call `ensure_local_clip(cfg)` before
+`collect_color_samples(cfg)`. Use the sample crops to label each cluster `barca`, `madrid`, or
+`other`.
+Call `run(cfg, run_dir, H0, kmeans, team_map)` with a persistent run directory, such as one on
+mounted Google Drive in Colab. It writes player observations and camera transforms to
+`run_dir/checkpoints/ckpt_*.pkl`. Call `run()` again with the same inputs to continue from the
+last saved chunk, and use `load_run(run_dir)` to read the saved data. The module provides
+post-processing functions for player statistics.
 
 ## Results
 
