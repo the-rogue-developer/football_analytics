@@ -1,0 +1,21 @@
+{
+  "video_path": "../match.mp4",
+  "start": 0,
+  "n_frames": 300,
+  "stride": 1,
+  "chunk": 300,
+  "pitch": {"length_m": 105, "width_m": 68},
+  "calibration": {
+    "source_frame": 0,
+    "image_points": [[280, 220], [1600, 260], [1800, 900], [100, 880]],
+    "pitch_points": [[0, 0], [105, 0], [105, 68], [0, 68]]
+  },
+  "teams": ["North FC", "South FC"],
+  "team_map": {
+    "0": "North FC",
+    "1": "South FC",
+    "2": "other"
+  },
+  "detector": {"weights": "yolo11x.pt", "conf": 0.2, "imgsz": 1280},
+  "tracker": "../bytetrack_football.yaml"
+}

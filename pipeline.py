@@ -5,25 +5,43 @@ Everything slow (detection, tracking, camera motion) runs in chunks and is saved
 disk after each chunk. If Colab disconnects, run the processing step again and it
 continues from the last saved chunk.
 
-Typical use (see the notebook):
+Typical use (shared by the CLI and notebook):
     import pipeline as pl
-    cfg = pl.make_config(...)                      # clip, start, length, stride, chunk
-    pl.run(cfg, run_dir, H0, kmeans, team_map)     # resumable
-    data = pl.load_run(run_dir)                    # after it finishes
+    files = pl.analyze_clip("match.json", "runs/match")
 """
+import csv
 import glob
+import hashlib
 import json
+import math
 import os
 import pickle
 import shutil
+import tempfile
 import time
 from collections import Counter, defaultdict
+from contextlib import contextmanager
+from copy import deepcopy
+from itertools import chain
+from numbers import Integral, Real
+from pathlib import Path
 
 import cv2
 import numpy as np
 
 __version__ = "1.0"
 
+CHECKPOINT_SCHEMA_VERSION = 1
+DETECTION_CACHE_SCHEMA_VERSION = 1
+TRACK_EXPORT_SCHEMA_VERSION = 1
+TRACK_EXPORT_COLUMNS = (
+    "source_frame", "timestamp_s", "track_id", "team", "image_x_px", "image_y_px",
+    "pitch_x_m", "pitch_y_m", "mapping_status",
+)
+PERSON_CLASS_ID = 0
+MAX_INTERPOLATION_GAP_S = 1.0
+_TIME_EPSILON_S = 1e-9
+DEFAULT_WEIGHTS = "yolo11x.pt"
 SESSION_STEP = 100000        # id offset per Colab session (tracker ids restart after a disconnect)
 
 
@@ -43,7 +61,7 @@ def save_json(obj, path):
 
 
 def load_json(path):
-    with open(path) as f:
+    with open(path, encoding="utf-8") as f:
         return json.load(f)
 
 
@@ -59,46 +77,281 @@ def load_pickle(path):
 # --------------------------------------------------------------------------
 # config
 # --------------------------------------------------------------------------
+@contextmanager
+def _open_video(path):
+    cap = cv2.VideoCapture(os.fspath(path))
+    try:
+        if not cap.isOpened():
+            raise ValueError(f"Cannot open video: {path}")
+        fps = float(cap.get(cv2.CAP_PROP_FPS))
+        total = float(cap.get(cv2.CAP_PROP_FRAME_COUNT))
+        if not math.isfinite(fps) or fps <= 0:
+            raise ValueError(f"Invalid video FPS ({fps}): {path}")
+        if not total.is_integer() or total <= 0:
+            raise ValueError(f"Invalid video frame count ({total}): {path}")
+        yield cap, fps, int(total)
+    finally:
+        cap.release()
+
+
+def _source_frame_schedule(cfg):
+    start = _config_integer(cfg["start"], "start", 0)
+    stop = start + _config_integer(cfg["n_frames"], "n_frames", 1)
+    stride = _config_integer(cfg["stride"], "stride", 1)
+    total = cfg["total_frames"]
+    if stop > total:
+        raise ValueError(f"Clip range [{start}, {stop}) exceeds the video's {total} frames")
+    return range(start, stop, stride)
+
+
 def make_config(drive_clip, local_clip="/content/clip.mp4", start=0, n_frames=1800, stride=1,
-                chunk=300, conf=0.2, imgsz=1280, tracker="bytetrack.yaml"):
-    """start/n_frames are in ORIGINAL video frames. stride=1 uses every frame."""
-    cap = cv2.VideoCapture(drive_clip if not os.path.exists(local_clip) else local_clip)
-    fps = cap.get(cv2.CAP_PROP_FPS) or 30.0
-    total = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
-    cap.release()
-    return dict(drive_clip=drive_clip, clip=local_clip, start=int(start), n_frames=int(n_frames),
-                stride=int(stride), chunk=int(chunk), conf=conf, imgsz=int(imgsz),
-                tracker=tracker, fps=float(fps), total_frames=total)
+                chunk=300, conf=0.2, imgsz=1280, tracker="bytetrack.yaml", weights=DEFAULT_WEIGHTS):
+    """Select stride-spaced frames in the source range [start, start + n_frames)."""
+    with _open_video(drive_clip) as (_, fps, total):
+        cfg = dict(drive_clip=drive_clip, clip=local_clip, start=start, n_frames=n_frames,
+                   stride=stride, chunk=int(chunk), conf=conf, imgsz=int(imgsz),
+                   tracker=tracker, weights=weights, fps=fps, total_frames=total)
+    schedule = _source_frame_schedule(cfg)
+    cfg.update(start=schedule.start, n_frames=schedule.stop - schedule.start,
+               stride=schedule.step)
+    return cfg
+
+
+def _config_object(value, name):
+    if not isinstance(value, dict):
+        raise ValueError(f"{name} must be a JSON object")
+    return value
+
+
+def _config_text(value, name):
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError(f"{name} must be a nonempty string")
+    return value.strip()
+
+
+def _config_number(value, name):
+    if isinstance(value, bool) or not isinstance(value, Real):
+        raise ValueError(f"{name} must be a finite number")
+    try:
+        number = float(value)
+    except OverflowError as exc:
+        raise ValueError(f"{name} must be a finite number") from exc
+    if not math.isfinite(number):
+        raise ValueError(f"{name} must be a finite number")
+    return number
+
+
+def _config_integer(value, name, minimum):
+    if isinstance(value, bool) or not isinstance(value, Integral) or value < minimum:
+        raise ValueError(f"{name} must be an integer >= {minimum}, got {value!r}")
+    return int(value)
+
+
+def _pitch_dimensions(pitch):
+    pitch = _config_object(pitch, "pitch")
+    length = _config_number(pitch.get("length_m"), "pitch.length_m")
+    width = _config_number(pitch.get("width_m"), "pitch.width_m")
+    if length <= 0 or width <= 0:
+        raise ValueError("Pitch dimensions must be positive")
+    return length, width
+
+
+def load_clip_config(path):
+    """Read and validate a per-clip JSON file before loading any detector."""
+    spec = _config_object(load_json(path), "Clip config")
+    directory = Path(path).resolve().parent
+    video = directory / _config_text(spec.get("video_path"), "video_path")
+    cache = directory / _config_text(spec.get("local_clip", str(video)), "local_clip")
+
+    length, width = _pitch_dimensions(spec.get("pitch"))
+
+    calibration = _config_object(spec.get("calibration"), "calibration")
+    source_frame = _config_integer(calibration.get("source_frame"), "calibration.source_frame", 0)
+    image_points = _landmark_array(calibration.get("image_points"), "calibration.image_points")
+    pitch_points = _landmark_array(calibration.get("pitch_points"), "calibration.pitch_points")
+    if np.any(pitch_points < 0) or np.any(pitch_points > (length, width)):
+        raise ValueError("calibration.pitch_points must be within the configured pitch dimensions")
+    H0 = calibrate(image_points, pitch_points)
+
+    teams = spec.get("teams")
+    if not isinstance(teams, list) or len(teams) != 2:
+        raise ValueError("teams must contain two team names")
+    teams = [_config_text(name, "Team name") for name in teams]
+    if teams[0] == teams[1] or "other" in teams:
+        raise ValueError("Team names must be distinct and 'other' is reserved")
+    team_map = _config_object(spec.get("team_map"), "team_map")
+    if not team_map:
+        raise ValueError("team_map must assign at least one cluster")
+    team_map = check_team_map(team_map, len(team_map), teams)
+
+    detector = _config_object(spec.get("detector"), "detector")
+    weights = _config_text(detector.get("weights"), "detector.weights")
+    weights_path = directory / weights
+    if os.path.dirname(weights) or weights_path.is_file():
+        if not weights_path.is_file():
+            raise ValueError(f"Cannot find detector weights: {weights_path}")
+        weights = str(weights_path)
+    conf = _config_number(detector.get("conf"), "detector.conf")
+    if not 0 < conf <= 1:
+        raise ValueError("detector.conf must be greater than 0 and at most 1")
+    imgsz = _config_integer(detector.get("imgsz"), "detector.imgsz", 1)
+
+    tracker = _config_text(spec.get("tracker"), "tracker")
+    tracker_path = directory / tracker
+    if tracker_path.is_file():
+        tracker = str(tracker_path)
+    elif tracker not in {"bytetrack.yaml", "botsort.yaml"}:
+        raise ValueError(f"Cannot find tracker YAML: {tracker_path}")
+
+    cfg = make_config(
+        str(video), local_clip=str(cache),
+        start=spec.get("start"), n_frames=spec.get("n_frames"), stride=spec.get("stride"),
+        chunk=_config_integer(spec.get("chunk", 300), "chunk", 1),
+        conf=conf, imgsz=imgsz, tracker=tracker, weights=weights,
+    )
+    if source_frame != _source_frame_schedule(cfg)[0]:
+        raise ValueError(f"calibration.source_frame must match the first scheduled source frame "
+                         f"({cfg['start']}), got {source_frame}")
+
+    cfg.update(
+        pitch={"length_m": length, "width_m": width},
+        calibration={"source_frame": source_frame, "image_points": image_points.tolist(),
+                     "pitch_points": pitch_points.tolist()},
+        H0=H0.tolist(),
+        teams=teams,
+        team_map=team_map,
+    )
+    return cfg
+
+
+def _file_stamp(stat):
+    return stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns
+
+
+def _fingerprint(path, label):
+    """Hash an input without loading it into memory or accepting a moving target."""
+    try:
+        stamp = _file_stamp(os.stat(path))
+        with open(path, "rb") as f:
+            digest = hashlib.file_digest(f, "sha256").hexdigest()
+        if _file_stamp(os.stat(path)) != stamp:
+            raise ValueError(f"{label} changed while it was being read: {path}")
+    except OSError as exc:
+        raise ValueError(f"Cannot read {label}: {path}") from exc
+    return digest, stamp
+
+
+def _verified_local_clip(cfg, source_hash):
+    source = Path(cfg["drive_clip"]).resolve()
+    cache = Path(cfg["clip"]).resolve()
+    if source == cache:
+        return cache, None
+
+    if cache.exists():
+        cached_hash, stamp = _fingerprint(cache, "local video cache")
+        if cached_hash != source_hash:
+            raise ValueError(
+                f"Stale local video cache {cache} does not match source video {source}. "
+                "Choose a fresh local_clip path or replace the cache with a copy of the source."
+            )
+        return cache, stamp
+
+    with tempfile.NamedTemporaryFile(dir=cache.parent, suffix=".tmp", delete=False) as f:
+        temporary = Path(f.name)
+    try:
+        shutil.copyfile(source, temporary)
+        copied_hash, _ = _fingerprint(temporary, "copied video")
+        if copied_hash != source_hash:
+            raise ValueError(f"Source video changed while copying it: {source}")
+        os.replace(temporary, cache)
+    finally:
+        temporary.unlink(missing_ok=True)
+    return cache, _file_stamp(cache.stat())
 
 
 def ensure_local_clip(cfg):
-    """Copy the clip from Drive to Colab's fast local disk (re-done after every disconnect)."""
-    if not os.path.exists(cfg["clip"]):
-        shutil.copy(cfg["drive_clip"], cfg["clip"])
-    return cfg["clip"]
+    """Return the source or a local copy verified against the source's bytes."""
+    source = Path(cfg["drive_clip"]).resolve()
+    if source == Path(cfg["clip"]).resolve():
+        return str(source)
+    source_hash, _ = _fingerprint(source, "source video")
+    path, _ = _verified_local_clip(cfg, source_hash)
+    return str(path)
+
+
+@contextmanager
+def _open_scheduled_clip(cfg, path=None):
+    if path is None:
+        path = ensure_local_clip(cfg)
+    with _open_video(path) as (cap, fps, total):
+        if not math.isclose(fps, cfg["fps"]) or total != cfg["total_frames"]:
+            raise ValueError(
+                f"Video metadata changed at {path}: got {fps} FPS and {total} frames, "
+                f"expected {cfg['fps']} FPS and {cfg['total_frames']} frames. "
+                "Create a new clip configuration."
+            )
+        yield cap
+
+
+def _read_frame_at(cap, index):
+    if not cap.set(cv2.CAP_PROP_POS_FRAMES, index):
+        return None
+    ok, frame = cap.read()
+    return frame if ok else None
 
 
 def read_frame(cfg, index):
     """Read one frame by its index in the original video."""
-    cap = cv2.VideoCapture(cfg["clip"])
-    cap.set(cv2.CAP_PROP_POS_FRAMES, index)
-    ok, frame = cap.read()
-    cap.release()
-    return frame if ok else None
+    cap = cv2.VideoCapture(ensure_local_clip(cfg))
+    try:
+        return _read_frame_at(cap, index)
+    finally:
+        cap.release()
+
+
+def _decode_schedule(cap, schedule):
+    """Seek once, then read the selected frames while skipping intervening frames."""
+    next_index = schedule[0]
+    if next_index and not cap.set(cv2.CAP_PROP_POS_FRAMES, next_index):
+        yield next_index, None
+        return
+    for source_frame in schedule:
+        if not all(cap.grab() for _ in range(next_index, source_frame)):
+            yield source_frame, None
+            return
+        ok, frame = cap.read()
+        yield source_frame, frame if ok else None
+        if not ok:
+            return
+        next_index = source_frame + 1
 
 
 # --------------------------------------------------------------------------
 # model
 # --------------------------------------------------------------------------
-_MODEL = None
+def _weights_file(weights):
+    path = Path(weights)
+    if not path.is_file():
+        from ultralytics.utils.downloads import attempt_download_asset
+
+        path = Path(attempt_download_asset(weights))
+    return path.resolve()
 
 
-def get_model(weights="yolo11x.pt"):
-    global _MODEL
-    if _MODEL is None:
-        from ultralytics import YOLO
-        _MODEL = YOLO(weights)
-    return _MODEL
+def _tracker_file(tracker):
+    path = Path(tracker)
+    if not path.is_file():
+        from ultralytics.utils.checks import check_yaml
+
+        path = Path(check_yaml(str(tracker)))
+    return path.resolve()
+
+
+def get_model(weights=DEFAULT_WEIGHTS):
+    """Create a model whose tracker state is local to this invocation."""
+    from ultralytics import YOLO
+
+    return YOLO(weights)
 
 
 # --------------------------------------------------------------------------
@@ -161,45 +414,97 @@ def camera_step(prev_gray, gray, prev_mask, prev_boxes):
     return P
 
 
+def _landmark_array(points, name):
+    message = f"{name} must be an array of finite [x, y] landmark coordinates"
+    array = np.asarray(points, dtype=object)
+    if array.ndim != 2 or array.shape[1] != 2 or any(
+        isinstance(value, (bool, np.bool_)) or not isinstance(value, Real)
+        for value in array.flat
+    ):
+        raise ValueError(message)
+    try:
+        array = array.astype(np.float64)
+    except OverflowError as exc:
+        raise ValueError(message) from exc
+    if not np.isfinite(array).all():
+        raise ValueError(message)
+    return array
+
+
+def _landmark_constraint_rank(image, pitch):
+    """Measure whether the inlier pairs constrain the eight homography parameters."""
+    x, y = image.T
+    u, v = pitch.T
+    one, zero = np.ones(len(image)), np.zeros(len(image))
+    horizontal = np.column_stack((x, y, one, zero, zero, zero, -u * x, -u * y, -u))
+    vertical = np.column_stack((zero, zero, zero, x, y, one, -v * x, -v * y, -v))
+    return np.linalg.matrix_rank(np.vstack((horizontal, vertical)))
+
+
 def calibrate(img_pts, pitch_pts):
-    """Homography from first-frame pixels to pitch metres. Needs 4+ points, not all on a line."""
-    img_pts = np.array(img_pts, dtype=np.float32)
-    pitch_pts = np.array(pitch_pts, dtype=np.float32)
-    if len(img_pts) < 4 or len(img_pts) != len(pitch_pts):
-        raise ValueError("Need the same number of image and pitch points, at least 4.")
-    H, _ = cv2.findHomography(img_pts, pitch_pts, cv2.RANSAC)
-    if H is None:
-        raise ValueError("Could not compute a mapping. Check that the points are not on one line.")
+    """Fit a homography from paired image pixels to pitch metres."""
+    image = _landmark_array(img_pts, "image_points")
+    pitch = _landmark_array(pitch_pts, "pitch_points")
+    if len(image) < 4 or len(image) != len(pitch):
+        raise ValueError("Need equal image_points and pitch_points arrays with at least four pairs.")
+
+    message = "Calibration needs at least four usable landmark pairs that determine a homography"
+    try:
+        H, inliers = cv2.findHomography(image, pitch, cv2.RANSAC)
+    except cv2.error as exc:
+        raise ValueError(message) from exc
+    if H is None or inliers is None or not np.isfinite(H).all():
+        raise ValueError(message)
+    keep = inliers.ravel().astype(bool)
+    image_inliers, pitch_inliers = image[keep], pitch[keep]
+    if (len(np.unique(image_inliers, axis=0)) < 4
+            or len(np.unique(pitch_inliers, axis=0)) < 4
+            or np.linalg.matrix_rank(H) < 3
+            or _landmark_constraint_rank(image_inliers, pitch_inliers) < 8):
+        raise ValueError(message)
     return H
 
 
 # --------------------------------------------------------------------------
 # team colours
 # --------------------------------------------------------------------------
-def collect_color_samples(cfg, n_frames=14, log=print):
-    """Detect people on evenly spaced frames; return their chest colours and small crops."""
-    model = get_model()
-    n_proc = cfg["n_frames"] // cfg["stride"]
-    picks = np.linspace(0, max(n_proc - 1, 0), n_frames).astype(int)
+def collect_color_samples(cfg, n_frames=14, log=print, *, cache_dir=None):
+    """Collect crops and LAB colours from evenly spaced frames."""
+    schedule = _source_frame_schedule(cfg)
+    picks = [schedule[index] for index in np.linspace(0, len(schedule) - 1,
+                                                      min(n_frames, len(schedule)), dtype=int)]
+    cached_boxes = None
+    if cache_dir is not None:
+        selected = set(picks)
+        cached_boxes = {record["source_frame"]: [item["xyxy"] for item in record["detections"]]
+                        for record in iter_cached_detections(cache_dir) if record["source_frame"] in selected}
     colors, crops = [], []
-    for k in picks:
-        frame = read_frame(cfg, cfg["start"] + int(k) * cfg["stride"])
-        if frame is None:
-            continue
-        mask = pitch_mask(frame)
-        res = model(frame, classes=[0], conf=cfg["conf"], imgsz=cfg["imgsz"], verbose=False)[0]
-        for b in res.boxes.xyxy.cpu().numpy():
-            if not in_pitch_dynamic(mask, b):
-                continue
-            c = torso_color(frame, b)
-            if c is None:
-                continue
-            x1, y1, x2, y2 = map(int, b)
-            crop = frame[max(y1, 0):y2, max(x1, 0):x2]
-            if crop.size == 0:
-                continue
-            colors.append(c)
-            crops.append(cv2.resize(crop, (50, 110)))
+    model = None
+    with _open_scheduled_clip(cfg) as cap:
+        for source_frame in picks:
+            frame = _read_frame_at(cap, source_frame)
+            if frame is None:
+                raise ValueError(f"Video ended early while sampling source frame {source_frame}")
+            if cached_boxes is None:
+                if model is None:
+                    model = get_model(cfg.get("weights", DEFAULT_WEIGHTS))
+                res = model(frame, classes=[0], conf=cfg["conf"], imgsz=cfg["imgsz"], verbose=False)[0]
+                boxes = res.boxes.xyxy.cpu().numpy()
+            else:
+                boxes = cached_boxes[source_frame]
+            mask = pitch_mask(frame)
+            for b in boxes:
+                if not in_pitch_dynamic(mask, b):
+                    continue
+                c = torso_color(frame, b)
+                if c is None:
+                    continue
+                x1, y1, x2, y2 = map(int, b)
+                crop = frame[max(y1, 0):y2, max(x1, 0):x2]
+                if crop.size == 0:
+                    continue
+                colors.append(c)
+                crops.append(cv2.resize(crop, (50, 110)))
     log(f"Collected {len(colors)} player samples from {len(picks)} frames")
     return np.array(colors), crops
 
@@ -216,17 +521,17 @@ def contact_sheet(crops, labels, k, per_row=14):
     return np.vstack(rows)
 
 
-def check_team_map(team_map, k):
-    allowed = {"barca", "madrid", "other"}
+def check_team_map(team_map, k, teams=None):
+    allowed = set(teams) | {"other"} if teams is not None else None
     bad = [c for c in range(k) if str(c) not in team_map and c not in team_map]
     if bad:
         raise ValueError(f"team_map is missing clusters {bad}")
     out = {}
     for c in range(k):
-        v = team_map.get(c, team_map.get(str(c)))
-        if v not in allowed:
-            raise ValueError(f"Cluster {c} is '{v}'. Use one of {sorted(allowed)}.")
-        out[str(c)] = v
+        name = _config_text(team_map.get(c, team_map.get(str(c))), f"team_map cluster {c}")
+        if allowed is not None and name not in allowed:
+            raise ValueError(f"Unknown team {name!r} for cluster {c}. Use one of {sorted(allowed)}.")
+        out[str(c)] = name
     return out
 
 
@@ -237,122 +542,553 @@ def _checkpoints(run_dir):
     return sorted(glob.glob(os.path.join(run_dir, "checkpoints", "ckpt_*.pkl")))
 
 
+class CheckpointMismatchError(ValueError):
+    """A checkpoint cannot be reused safely with the current inputs."""
+
+
+def _reject_checkpoint(run_dir, reason):
+    raise CheckpointMismatchError(f"Cannot reuse checkpoints in {run_dir}: {reason}. "
+                                  "Start a new run directory.")
+
+
+def _saved_identity(checkpoint, run_dir):
+    if checkpoint is None:
+        return None
+    version = checkpoint.get("schema_version")
+    identity = checkpoint.get("run_identity")
+    if version is None:
+        _reject_checkpoint(run_dir, "the checkpoints lack a versioned run identity; "
+                           "load_run() can still inspect their contents")
+    if version != CHECKPOINT_SCHEMA_VERSION or not isinstance(identity, dict):
+        _reject_checkpoint(run_dir, f"the checkpoint schema or identity is unsupported (version {version!r})")
+    return identity
+
+
+def _verify_identity(saved, current, run_dir):
+    if saved is not None:
+        changed = [name for name, value in current.items() if name not in saved or saved[name] != value]
+        if changed:
+            _reject_checkpoint(run_dir, "changed input(s): " + ", ".join(changed))
+
+
+@contextmanager
+def _chunk_write_lock(directory):
+    directory.mkdir(parents=True, exist_ok=True)
+    # Closing the handle releases the lock, including after a runtime disconnect.
+    with (directory / ".writer.lock").open("a+b") as lock:
+        if os.name == "nt":
+            import msvcrt
+
+            msvcrt.locking(lock.fileno(), msvcrt.LK_LOCK, 1)
+        else:
+            import fcntl
+
+            fcntl.flock(lock.fileno(), fcntl.LOCK_EX)
+        yield
+
+
+def _append_checkpoint(run_dir, files, first, checkpoint):
+    with _chunk_write_lock(Path(run_dir) / "checkpoints"):
+        if _checkpoints(run_dir) != files:
+            _reject_checkpoint(run_dir, "the checkpoint set changed during processing")
+        if files:
+            saved = _saved_identity(load_pickle(files[-1]), run_dir)
+            _verify_identity(saved, checkpoint["run_identity"], run_dir)
+        path = os.path.join(run_dir, "checkpoints", f"ckpt_{first:06d}.pkl")
+        save_pickle(checkpoint, path)
+        files.append(path)
+
+
+def _run_identity(cfg, H0, kmeans, team_map, source_hash):
+    if H0.shape != (3, 3) or not np.isfinite(H0).all():
+        raise ValueError("Calibration homography must be a finite 3x3 matrix")
+    centres = None
+    if kmeans is not None:
+        fitted = np.asarray(getattr(kmeans, "cluster_centers_", None))
+        if (fitted.ndim != 2 or not len(fitted) or fitted.shape[1] != 3
+                or fitted.dtype.kind not in "iuf" or not np.isfinite(fitted).all()):
+            raise ValueError("The fitted K-means model must provide finite LAB cluster centres")
+        centres = {"values": fitted.tolist(), "dtype": fitted.dtype.name}
+    return {
+        "source video": source_hash,
+        "frame range": {"start": cfg["start"], "n_frames": cfg["n_frames"], "fps": cfg["fps"]},
+        "stride": cfg["stride"],
+        "calibration": {"homography": H0.tolist(), "landmarks": cfg.get("calibration"),
+                        "pitch": cfg.get("pitch")},
+        "team cluster centres": centres,
+        "team labels": {"teams": cfg.get("teams"), "clusters": team_map},
+        "detector settings": {"confidence": cfg["conf"], "image size": cfg["imgsz"]},
+    }
+
+
+def _changed_input_files(files):
+    for name, (path, stamp) in files.items():
+        try:
+            unchanged = _file_stamp(path.stat()) == stamp
+        except OSError:
+            unchanged = False
+        if not unchanged:
+            yield name
+
+
+def _verify_input_files(files, run_dir):
+    changed = next(_changed_input_files(files), None)
+    if changed is not None:
+        _reject_checkpoint(run_dir, f"{changed} changed during processing")
+
+
 def progress(cfg, run_dir):
-    n_proc = cfg["n_frames"] // cfg["stride"]
+    n_proc = len(_source_frame_schedule(cfg))
     files = _checkpoints(run_dir)
     done = load_pickle(files[-1])["state"]["f_next"] if files else 0
     return done, n_proc
 
 
-def run(cfg, run_dir, H0, kmeans, team_map, log=print):
-    """Process the clip in chunks. Safe to call again after a disconnect: it resumes."""
-    ensure_local_clip(cfg)
-    model = get_model()
-    stride, chunk = cfg["stride"], cfg["chunk"]
-    n_proc = cfg["n_frames"] // stride
-    team_map = {str(k): v for k, v in team_map.items()}
+def _frame_info(source_frame, fps):
+    return dict(source_frame=source_frame, timestamp_s=source_frame / fps)
 
+
+def _classify_track_rows(frame, mask, boxes, ids, homography, kmeans, team_map):
+    if ids is None:
+        return []
+    keep, colours = [], []
+    for box, track_id in zip(boxes, ids):
+        if in_pitch_dynamic(mask, box):
+            colour = torso_color(frame, box)
+            if colour is not None:
+                keep.append((int(track_id), box))
+                colours.append(colour)
+    if not keep:
+        return []
+
+    teams = ["other"] * len(keep)
+    if kmeans is not None:
+        teams = [team_map[str(int(label))] for label in kmeans.predict(np.asarray(colours))]
+    points = [(None, None)] * len(keep)
+    if _has_pitch_transform(homography):
+        feet = np.array([[(box[0] + box[2]) / 2, box[3]] for _, box in keep], dtype=np.float32)
+        points = cv2.perspectiveTransform(feet[:, None, :], homography)[:, 0, :].tolist()
+    return [(track_id, *map(float, box), team, *point)
+            for (track_id, box), team, point in zip(keep, teams, points, strict=True)]
+
+
+def run(cfg, run_dir, H0=None, kmeans=None, team_map=None, log=print):
+    """Resume by sampled-frame offset and return 'complete' or 'incomplete'.
+
+    A loaded clip config provides H0 and team_map when they are omitted.
+    """
+    schedule = _source_frame_schedule(cfg)
+    n_proc = len(schedule)
+    chunk = cfg["chunk"]
+    if H0 is None:
+        H0 = cfg["H0"]
+    if team_map is None:
+        team_map = cfg["team_map"]
+        if getattr(kmeans, "n_clusters", None) != len(team_map):
+            raise ValueError("Fit a K-means model with one cluster per team_map entry before running")
+    else:
+        team_map = {str(k): v for k, v in team_map.items()}
+
+    team_map = dict(team_map)
+    H0 = np.array(H0, dtype=np.float64)
     files = _checkpoints(run_dir)
-    state = load_pickle(files[-1])["state"] if files else None
+    checkpoint = load_pickle(files[-1]) if files else None
+    saved = _saved_identity(checkpoint, run_dir)
+    source = Path(cfg["drive_clip"]).resolve()
+    source_hash, source_stamp = _fingerprint(source, "source video")
+    identity = deepcopy(_run_identity(cfg, H0, kmeans, team_map, source_hash))
+    _verify_identity(saved, identity, run_dir)
+
+    path, cache_stamp = _verified_local_clip(cfg, source_hash)
+    input_files = {"source video": (source, source_stamp)}
+    if cache_stamp is not None:
+        input_files["local video cache"] = path, cache_stamp
+
+    state = checkpoint["state"] if checkpoint else None
     f = state["f_next"] if state else 0
     session = (state["session"] + 1) if state else 0
-    if f >= n_proc:
-        log(f"Already finished ({f}/{n_proc} frames). Nothing to do.")
-        return
-    log(f"Starting at frame {f}/{n_proc} (session {session})"
-        + (" - resuming from the last saved chunk" if state else ""))
 
-    cap = cv2.VideoCapture(cfg["clip"])
-    prev_gray = prev_mask = None
-    prev_boxes = []
-    if state:
-        # rebuild the previous frame so camera tracking continues without a jump
-        cap.set(cv2.CAP_PROP_POS_FRAMES, cfg["start"] + (f - 1) * stride)
-        ok, pf = cap.read()
-        if ok:
-            prev_gray = cv2.cvtColor(pf, cv2.COLOR_BGR2GRAY)
-            prev_mask = pitch_mask(pf)
+    with _open_scheduled_clip(cfg, path) as cap:
+        tracker_path = _tracker_file(cfg["tracker"])
+        tracker_hash, tracker_stamp = _fingerprint(tracker_path, "tracker YAML")
+        _verify_identity(saved, {"tracker YAML": tracker_hash}, run_dir)
+        weights_path = _weights_file(cfg.get("weights", DEFAULT_WEIGHTS))
+        weights_hash, weights_stamp = _fingerprint(weights_path, "detector weights")
+        identity.update({"detector weights": weights_hash, "tracker YAML": tracker_hash})
+        _verify_identity(saved, identity, run_dir)
+        input_files.update({"detector weights": (weights_path, weights_stamp),
+                            "tracker YAML": (tracker_path, tracker_stamp)})
+        _verify_input_files(input_files, run_dir)
+        if f >= n_proc:
+            log(f"Already finished ({f}/{n_proc} sampled frames).")
+            return "complete"
+        log(f"Starting at source frame {schedule[f]} ({f}/{n_proc} sampled frames saved, "
+            f"session {session})")
+
+        prev_gray = prev_mask = None
+        prev_boxes = []
+        decoded = _decode_schedule(cap, schedule[max(0, f - 1):])
+        if f:
+            # Restore the previous sampled frame before advancing to the next one.
+            previous_index, previous_frame = next(decoded)
+            if previous_frame is None:
+                log(f"Incomplete: could not decode checkpoint source frame {previous_index} "
+                    f"({f}/{n_proc} sampled frames saved).")
+                return "incomplete"
+            prev_gray = cv2.cvtColor(previous_frame, cv2.COLOR_BGR2GRAY)
+            prev_mask = pitch_mask(previous_frame)
             prev_boxes = state["prev_boxes"]
-            for _ in range(stride - 1):
-                cap.grab()
-        Hcur = np.array(state["Hcur"], dtype=np.float64)
-    else:
-        cap.set(cv2.CAP_PROP_POS_FRAMES, cfg["start"])
-        Hcur = np.array(H0, dtype=np.float64)
+        Hcur = np.array(state["Hcur"] if state else H0, dtype=np.float64)
 
-    buf_rows, buf_H = {}, {}
-    t0, f_at_t0 = time.time(), f
+        buf_rows, buf_H, buf_info = {}, {}, {}
+        settings = identity["detector settings"]
+        fps = identity["frame range"]["fps"]
+        t0, f_at_t0 = time.time(), f
 
-    def flush():
-        if not buf_rows:
-            return
-        first = min(buf_rows)
-        state_out = dict(f_next=f, Hcur=Hcur.tolist(), session=session,
-                         prev_boxes=np.array(prev_boxes).tolist())
-        save_pickle(dict(frames=dict(buf_rows), Hs=dict(buf_H), state=state_out),
-                    os.path.join(run_dir, "checkpoints", f"ckpt_{first:06d}.pkl"))
-        rate = (f - f_at_t0) / max(time.time() - t0, 1e-6)
-        left = (n_proc - f) / max(rate, 1e-6) / 60
-        log(f"saved up to frame {f}/{n_proc}  |  {rate:.1f} frames/s  |  about {left:.0f} min left")
-        buf_rows.clear()
-        buf_H.clear()
+        def flush():
+            if not buf_rows:
+                return
+            _verify_input_files(input_files, run_dir)
+            _verify_identity(identity, _run_identity(cfg, H0, kmeans, team_map, source_hash), run_dir)
+            state_out = dict(f_next=f, Hcur=Hcur.tolist(), session=session,
+                             prev_boxes=np.array(prev_boxes).tolist())
+            _append_checkpoint(
+                run_dir, files, min(buf_rows),
+                dict(schema_version=CHECKPOINT_SCHEMA_VERSION, run_identity=identity,
+                     frames=buf_rows, Hs=buf_H, frame_info=buf_info, state=state_out),
+            )
+            rate = (f - f_at_t0) / max(time.time() - t0, 1e-6)
+            left = (n_proc - f) / max(rate, 1e-6) / 60
+            log(f"Saved {f}/{n_proc} sampled frames at {rate:.1f} frames/s "
+                f"(about {left:.0f} min left)")
+            buf_rows.clear()
+            buf_H.clear()
+            buf_info.clear()
 
-    while f < n_proc:
-        ok, frame = cap.read()
-        if not ok:
-            break
-        for _ in range(stride - 1):
-            cap.grab()
+        model = None
+        for source_frame, frame in decoded:
+            if frame is None:
+                break
+            if model is None:
+                model = get_model(str(weights_path))
+            gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+            mask = pitch_mask(frame)
+            if prev_gray is not None:
+                Hcur = Hcur @ camera_step(prev_gray, gray, prev_mask, prev_boxes)
 
-        gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
-        mask = pitch_mask(frame)
-        if prev_gray is not None:
-            Hcur = Hcur @ camera_step(prev_gray, gray, prev_mask, prev_boxes)
+            res = model.track(frame, persist=True, tracker=str(tracker_path), classes=[0],
+                              conf=settings["confidence"], imgsz=settings["image size"], verbose=False)[0]
+            boxes_all = res.boxes.xyxy.cpu().numpy() if len(res.boxes) else np.zeros((0, 4))
+            ids = res.boxes.id.cpu().numpy().astype(int) if res.boxes.id is not None else None
 
-        res = model.track(frame, persist=True, tracker=cfg["tracker"], classes=[0],
-                          conf=cfg["conf"], imgsz=cfg["imgsz"], verbose=False)[0]
-        boxes_all = res.boxes.xyxy.cpu().numpy() if len(res.boxes) else np.zeros((0, 4))
-        ids = res.boxes.id.cpu().numpy().astype(int) if res.boxes.id is not None else None
+            rows = _classify_track_rows(frame, mask, boxes_all, ids, Hcur, kmeans, team_map)
+            buf_rows[f] = [(track_id + session * SESSION_STEP, *data) for track_id, *data in rows]
+            buf_H[f] = Hcur.copy()
+            buf_info[f] = _frame_info(source_frame, fps)
+            prev_gray, prev_mask, prev_boxes = gray, mask, boxes_all
+            f += 1
+            if len(buf_rows) >= chunk:
+                flush()
+        flush()
 
-        rows = []
-        if ids is not None:
-            keep, colors = [], []
-            for b, tid in zip(boxes_all, ids):
-                if not in_pitch_dynamic(mask, b):
-                    continue
-                c = torso_color(frame, b)
-                if c is None:
-                    continue
-                keep.append((int(tid), b))
-                colors.append(c)
-            if keep:
-                labs = kmeans.predict(np.array(colors))
-                feet = np.array([[((b[0] + b[2]) / 2, b[3])] for _, b in keep], dtype=np.float32)
-                pts = cv2.perspectiveTransform(feet, Hcur)[:, 0, :]
-                for (tid, b), lab, (px, py) in zip(keep, labs, pts):
-                    rows.append((tid + session * SESSION_STEP, float(b[0]), float(b[1]),
-                                 float(b[2]), float(b[3]), team_map[str(int(lab))],
-                                 float(px), float(py)))
-        buf_rows[f] = rows
-        buf_H[f] = Hcur.copy()
-        prev_gray, prev_mask, prev_boxes = gray, mask, boxes_all
-        f += 1
-        if len(buf_rows) >= chunk:
-            flush()
-    flush()
-    cap.release()
-    log("Finished." if f >= n_proc else f"Video ended early at frame {f}.")
+    if f < n_proc:
+        log(f"Incomplete: could not decode source frame {schedule[f]} "
+            f"({f}/{n_proc} sampled frames saved).")
+        return "incomplete"
+    log(f"Finished ({f}/{n_proc} sampled frames).")
+    return "complete"
 
 
-def load_run(run_dir):
-    """Merge every saved chunk. Returns frames {f: rows}, Hs {f: 3x3}.
-    A row is (id, x1, y1, x2, y2, team_guess, pitch_x, pitch_y)."""
-    frames, Hs = {}, {}
-    for p in _checkpoints(run_dir):
-        d = load_pickle(p)
-        frames.update(d["frames"])
-        Hs.update(d["Hs"])
-    return dict(frames=frames, Hs=Hs)
+def load_run(run_dir, cfg=None):
+    """Load frames, homographies and source timings keyed by sampled-frame offset.
+
+    Each row is (id, x1, y1, x2, y2, team_guess, pitch_x, pitch_y).
+    Older chunks can still be inspected. Pass the original cfg to recover
+    timings from chunks without frame_info.
+    """
+    data, _ = _load_run_chunks(_checkpoints(run_dir), cfg)
+    return data
+
+
+def _load_run_chunks(files, cfg):
+    frames, Hs, frame_info = {}, {}, {}
+    checkpoint = None
+    for path in files:
+        checkpoint = load_pickle(path)
+        frames.update(checkpoint["frames"])
+        Hs.update(checkpoint["Hs"])
+        frame_info.update(checkpoint.get("frame_info", {}))
+    if cfg is not None:
+        schedule = _source_frame_schedule(cfg)
+        for f in frames:
+            if f not in frame_info:
+                frame_info[f] = _frame_info(schedule[f], cfg["fps"])
+    return dict(frames=frames, Hs=Hs, frame_info=frame_info), checkpoint
+
+
+# --------------------------------------------------------------------------
+# resumable raw detections
+# --------------------------------------------------------------------------
+class DetectionCacheError(ValueError):
+    """Cached detections cannot be safely resumed or read."""
+
+
+def _identity_key(identity):
+    encoded = json.dumps(identity, sort_keys=True, separators=(",", ":"), allow_nan=False)
+    return hashlib.sha256(encoded.encode("utf-8")).hexdigest()
+
+
+def _detection_chunk_name(offset):
+    return f"chunk_{offset:012d}.json"
+
+
+def _detection_paths(directory):
+    return sorted(directory.glob("chunk_*.json"))
+
+
+def _invalid_detection_chunk(path, reason):
+    raise DetectionCacheError(f"Invalid detection chunk {path}: {reason}")
+
+
+def _load_detection_chunk(path):
+    try:
+        chunk = load_json(path)
+    except (ValueError, OSError) as exc:
+        raise DetectionCacheError(f"Invalid detection chunk {path}: cannot read JSON ({exc})") from exc
+    if not isinstance(chunk, dict):
+        _invalid_detection_chunk(path, "expected a JSON object")
+    return chunk
+
+
+def _is_finite_number(value):
+    if type(value) not in (int, float):
+        return False
+    try:
+        return math.isfinite(value)
+    except OverflowError:
+        return False
+
+
+def _validate_detection_rows(records, schedule, offset, fps, path):
+    if not isinstance(records, list) or not records:
+        _invalid_detection_chunk(path, "expected a nonempty frames list")
+    stop = offset + len(records)
+    if stop > len(schedule):
+        _invalid_detection_chunk(path, "frame coverage extends beyond the source-frame schedule")
+    for source_frame, record in zip(schedule[offset:stop], records, strict=True):
+        if (not isinstance(record, dict) or type(record.get("source_frame")) is not int
+                or record["source_frame"] != source_frame):
+            _invalid_detection_chunk(path, f"expected source frame {source_frame} in schedule order")
+        seconds = record.get("timestamp_s")
+        if not _is_finite_number(seconds) or seconds != source_frame / fps:
+            _invalid_detection_chunk(path, f"wrong timestamp for source frame {source_frame}")
+        detections = record.get("detections")
+        if not isinstance(detections, list):
+            _invalid_detection_chunk(path, f"expected a detections list for source frame {source_frame}")
+        for item in detections:
+            if not isinstance(item, dict):
+                _invalid_detection_chunk(path, f"expected a detection object at source frame {source_frame}")
+            box, class_id, confidence = item.get("xyxy"), item.get("class_id"), item.get("confidence")
+            if (not isinstance(box, list) or len(box) != 4
+                    or not all(_is_finite_number(value) for value in box)
+                    or box[0] > box[2] or box[1] > box[3]):
+                _invalid_detection_chunk(path, f"invalid xyxy box at source frame {source_frame}")
+            if type(class_id) is not int or class_id != PERSON_CLASS_ID:
+                _invalid_detection_chunk(path, f"invalid person class at source frame {source_frame}")
+            if not _is_finite_number(confidence) or not 0 <= confidence <= 1:
+                _invalid_detection_chunk(path, f"invalid confidence at source frame {source_frame}")
+
+
+def _read_detection_chunks(paths, identity, schedule):
+    offset = 0
+    for path in paths:
+        if path.name != _detection_chunk_name(offset):
+            _invalid_detection_chunk(path, f"expected {_detection_chunk_name(offset)} for contiguous coverage")
+        chunk = _load_detection_chunk(path)
+        if chunk.get("identity") != identity:
+            _invalid_detection_chunk(path, "cache identity does not match")
+        records = chunk.get("frames")
+        _validate_detection_rows(records, schedule, offset, identity["sampling"]["fps"], path)
+        offset += len(records)
+        yield records
+
+
+def _cached_frame_count(paths, identity, schedule):
+    return sum(len(records) for records in _read_detection_chunks(paths, identity, schedule))
+
+
+def _raw_person_detections(model, frame, settings):
+    boxes = model(frame, classes=[PERSON_CLASS_ID], conf=settings["conf"],
+                  imgsz=settings["imgsz"], verbose=False)[0].boxes
+    if boxes is None:
+        raise ValueError("Expected YOLO detection boxes for the raw person detection cache")
+    return [
+        dict(xyxy=xyxy.tolist(), class_id=int(class_id), confidence=float(confidence))
+        for xyxy, class_id, confidence in zip(
+            boxes.xyxy.cpu().numpy(), boxes.cls.cpu().numpy(), boxes.conf.cpu().numpy(), strict=True
+        )
+    ]
+
+
+def run_detection(cfg, cache_root, log=print):
+    """Save raw person detections and return ('complete' or 'incomplete', cache_dir)."""
+    schedule = _source_frame_schedule(cfg)
+    chunk_size = _config_integer(cfg["chunk"], "chunk", 1)
+    source = Path(cfg["drive_clip"]).resolve()
+    source_hash, source_stamp = _fingerprint(source, "source video")
+    path, cache_stamp = _verified_local_clip(cfg, source_hash)
+    input_files = {"source video": (source, source_stamp)}
+    if cache_stamp is not None:
+        input_files["local video cache"] = path, cache_stamp
+
+    with _open_scheduled_clip(cfg, path) as cap:
+        weights = _weights_file(cfg.get("weights", DEFAULT_WEIGHTS))
+        weights_hash, weights_stamp = _fingerprint(weights, "detector weights")
+        input_files["detector weights"] = weights, weights_stamp
+        fps = cfg["fps"]
+        settings = {"class_id": PERSON_CLASS_ID, "conf": cfg["conf"], "imgsz": cfg["imgsz"]}
+        identity = {
+            "schema_version": DETECTION_CACHE_SCHEMA_VERSION,
+            "source_video_sha256": source_hash,
+            "weights_sha256": weights_hash,
+            "sampling": {key: cfg[key] for key in ("start", "n_frames", "stride", "fps", "total_frames")},
+            "detector": settings,
+        }
+        directory = Path(cache_root) / _identity_key(identity)
+        paths = _detection_paths(directory)
+        done = _cached_frame_count(paths, identity, schedule)
+
+        def verify_inputs():
+            changed = next(_changed_input_files(input_files), None)
+            if changed is not None:
+                raise DetectionCacheError(f"{changed} changed during detection. Rerun with stable inputs.")
+
+        verify_inputs()
+        if done == len(schedule):
+            log(f"Detection cache complete ({done}/{len(schedule)} sampled frames).")
+            return "complete", directory
+
+        log(f"Detecting from source frame {schedule[done]} ({done}/{len(schedule)} sampled frames saved).")
+        buffer = []
+
+        def flush():
+            if not buffer:
+                return
+            offset = done - len(buffer)
+            chunk_path = directory / _detection_chunk_name(offset)
+            _validate_detection_rows(buffer, schedule, offset, fps, chunk_path)
+            with _chunk_write_lock(directory):
+                verify_inputs()
+                if _detection_paths(directory) != paths:
+                    raise DetectionCacheError(f"Detection cache {directory} changed while writing. "
+                                              "Rerun detection to resume from the saved chunks.")
+                save_json(dict(identity=identity, frames=buffer), str(chunk_path))
+                paths.append(chunk_path)
+            buffer.clear()
+            log(f"Saved detections for {done}/{len(schedule)} sampled frames.")
+
+        model = None
+        for source_frame, frame in _decode_schedule(cap, schedule[done:]):
+            if frame is None:
+                break
+            if model is None:
+                model = get_model(str(weights))
+            record = _frame_info(source_frame, fps)
+            record["detections"] = _raw_person_detections(model, frame, settings)
+            buffer.append(record)
+            done += 1
+            if len(buffer) >= chunk_size:
+                flush()
+        flush()
+
+    if done < len(schedule):
+        log(f"Incomplete detection cache: could not decode source frame {schedule[done]} "
+            f"({done}/{len(schedule)} sampled frames saved).")
+        return "incomplete", directory
+    return "complete", directory
+
+
+def _detection_catalog(cache_dir):
+    directory = Path(cache_dir)
+    paths = _detection_paths(directory)
+    if not paths:
+        raise DetectionCacheError(f"No detection chunks in {directory}. Run detection first.")
+    identity = _load_detection_chunk(paths[0]).get("identity")
+    try:
+        if (not isinstance(identity, dict)
+                or identity.get("schema_version") != DETECTION_CACHE_SCHEMA_VERSION
+                or directory.name != _identity_key(identity)):
+            raise ValueError("unknown schema or cache key")
+        sampling = identity["sampling"]
+        if not isinstance(sampling, dict) or not _is_finite_number(sampling.get("fps")) or sampling["fps"] <= 0:
+            raise ValueError("invalid video sampling metadata")
+        schedule = _source_frame_schedule(sampling)
+    except (KeyError, TypeError, ValueError) as exc:
+        raise DetectionCacheError(f"Invalid detection cache identity in {paths[0]}: {exc}") from exc
+    return paths, identity, schedule
+
+
+def iter_cached_detections(cache_dir):
+    """Yield source-ordered frame records from a complete detection cache."""
+    paths, identity, schedule = _detection_catalog(cache_dir)
+    done = _cached_frame_count(paths, identity, schedule)
+    if done != len(schedule):
+        raise DetectionCacheError(f"Incomplete detection cache {cache_dir}: {done}/{len(schedule)} "
+                                  "sampled frames saved. Rerun detection to finish it.")
+    for records in _read_detection_chunks(paths, identity, schedule):
+        yield from records
+
+
+# --------------------------------------------------------------------------
+# ByteTrack replay from raw detections
+# --------------------------------------------------------------------------
+def _read_bytetrack_settings(tracker_path):
+    from ultralytics.utils import YAML
+
+    if tracker_path.suffix.lower() not in {".yaml", ".yml"}:
+        raise ValueError(f"Expected a ByteTrack YAML file: {tracker_path}")
+    settings = YAML.load(tracker_path)
+    if settings.get("tracker_type") != "bytetrack":
+        raise ValueError(f"Set tracker_type to bytetrack in {tracker_path} to replay detections")
+    required = {"track_high_thresh", "track_low_thresh", "new_track_thresh",
+                "track_buffer", "match_thresh", "fuse_score"}
+    missing = sorted(required - settings.keys())
+    if missing:
+        raise ValueError(f"Missing ByteTrack settings in {tracker_path}: {', '.join(missing)}")
+    for key in ("track_high_thresh", "track_low_thresh", "new_track_thresh", "match_thresh"):
+        if not 0 <= _config_number(settings[key], key) <= 1:
+            raise ValueError(f"{key} must be between 0 and 1 in {tracker_path}")
+    _config_integer(settings["track_buffer"], "track_buffer", 0)
+    if not isinstance(settings["fuse_score"], bool):
+        raise ValueError(f"fuse_score must be true or false in {tracker_path}")
+    return settings
+
+
+def replay_tracks(cache_dir, tracker_yaml):
+    """Return one ByteTrack result per cached source frame, in source order."""
+    from ultralytics.engine.results import Boxes
+    from ultralytics.trackers.byte_tracker import BYTETracker
+    from ultralytics.utils import IterableSimpleNamespace
+
+    settings = _read_bytetrack_settings(_tracker_file(tracker_yaml))
+    tracker = BYTETracker(IterableSimpleNamespace(**settings))
+
+    frames = []
+    for frame in iter_cached_detections(cache_dir):
+        rows = np.asarray(
+            [(*item["xyxy"], item["confidence"], item["class_id"]) for item in frame["detections"]],
+            dtype=np.float32,
+        ).reshape(-1, 6)
+        # ByteTrack consumes pixel coordinates. Boxes uses orig_shape for normalization.
+        tracked = tracker.update(Boxes(rows, orig_shape=(0, 0)))
+        tracks = [
+            dict(raw_track_id=int(track_id), xyxy=[float(x1), float(y1), float(x2), float(y2)],
+                 confidence=float(confidence), class_id=int(class_id))
+            for x1, y1, x2, y2, track_id, confidence, class_id, _ in tracked
+        ]
+        frames.append(dict(source_frame=frame["source_frame"], timestamp_s=frame["timestamp_s"],
+                           tracks=tracks))
+    return frames
 
 
 # --------------------------------------------------------------------------
@@ -437,32 +1173,515 @@ def describe_ids(final_team, final_traj, fps):
     return sorted(out, key=lambda r: (r["team"], r["id"]))
 
 
-def compute_stats(final_team, final_traj, fps, min_seconds=2.0):
-    """Distance and top speed per player. Fills gaps, smooths, measures speed over 1 second."""
+def _stats_timing(paths, fps, frame_info, invalid_frames):
+    if frame_info is None:
+        # Legacy callers use dense frame keys and the FPS for those keys.
+        fps = _config_number(fps, "fps")
+        if fps <= 0:
+            raise ValueError("fps must be positive")
+        keys = set(invalid_frames).union(*(path.keys() for path in paths))
+        keys = range(min(keys), max(keys) + 1)
+        timestamps = np.asarray(keys, dtype=float) / fps
+    else:
+        keys = sorted(frame_info)
+        try:
+            timestamps = np.asarray([frame_info[key]["timestamp_s"] for key in keys], dtype=float)
+        except (KeyError, TypeError, ValueError) as exc:
+            raise ValueError("Each scheduled frame must have a numeric timestamp_s") from exc
+    if timestamps.ndim != 1 or not np.isfinite(timestamps).all() or np.any(np.diff(timestamps) <= 0):
+        raise ValueError("Scheduled frame timestamps must be finite and strictly increasing")
+
+    offsets = {key: offset for offset, key in enumerate(keys)}
+    invalid = np.asarray([key in invalid_frames for key in keys], dtype=bool)
+    groups = np.cumsum(invalid)
+    groups[invalid] = -1
+    return offsets, timestamps, groups
+
+
+def _finite_position(position):
+    try:
+        xy = np.asarray(position, dtype=float)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    return xy if xy.shape == (2,) and np.isfinite(xy).all() else None
+
+
+def _movement_segments(path, offsets, timestamps, groups, gap_limit):
+    segment = []
+    for frame, position in sorted(path.items()):
+        if frame not in offsets:
+            raise ValueError(f"Missing source timestamp for trajectory frame {frame}")
+        offset = offsets[frame]
+        xy = _finite_position(position)
+        if groups[offset] < 0 or xy is None:
+            if segment:
+                yield segment
+                segment = []
+            continue
+        if segment:
+            previous = segment[-1][0]
+            missed_frames = offset - previous > 1
+            elapsed = timestamps[offset] - timestamps[previous]
+            if groups[offset] != groups[previous] or (missed_frames and elapsed > gap_limit + _TIME_EPSILON_S):
+                yield segment
+                segment = []
+        segment.append((offset, xy))
+    if segment:
+        yield segment
+
+
+def _interpolate_positions(timestamps, observed_times, positions):
+    return np.column_stack([
+        np.interp(timestamps, observed_times, positions[:, axis]) for axis in (0, 1)
+    ])
+
+
+def _smooth_positions(timestamps, positions):
+    # Center a half-second moving average and narrow it at the segment edges.
+    radius = np.minimum(0.25, np.minimum(timestamps, timestamps[-1] - timestamps))
+    left = np.searchsorted(timestamps, timestamps - radius, side="left")
+    right = np.searchsorted(timestamps, timestamps + radius, side="right")
+    sums = np.vstack((np.zeros((1, 2)), np.cumsum(positions, axis=0)))
+    return (sums[right] - sums[left]) / (right - left)[:, None]
+
+
+def _segment_motion(segment, timestamps):
+    indices, xy = zip(*segment)
+    times = timestamps[indices[0]:indices[-1] + 1] - timestamps[indices[0]]
+    observed_times = timestamps[list(indices)] - timestamps[indices[0]]
+    observed = float(np.diff(observed_times)[np.diff(indices) == 1].sum())
+    filled = _interpolate_positions(times, observed_times, np.asarray(xy))
+    smoothed = _smooth_positions(times, filled)
+    distance = float(np.linalg.norm(np.diff(smoothed, axis=0), axis=1).sum())
+
+    if times[-1] < 1.0 - _TIME_EPSILON_S:
+        return observed, distance, 0.0
+    # The displacement changes piecewise linearly when either window edge passes a sample.
+    candidates = np.concatenate((times, times - 1.0))
+    last_start = max(0.0, times[-1] - 1.0)
+    starts = candidates[(candidates >= -_TIME_EPSILON_S)
+                        & (candidates <= last_start + _TIME_EPSILON_S)].clip(0.0, last_start)
+    start_xy = _interpolate_positions(starts, times, smoothed)
+    end_xy = _interpolate_positions(starts + 1.0, times, smoothed)
+    top_speed = float(np.linalg.norm(end_xy - start_xy, axis=1).max() * 3.6)
+    return observed, distance, top_speed
+
+
+def compute_stats(final_team, final_traj, fps=None, min_seconds=2.0, *,
+                  frame_info=None, invalid_frames=(), max_gap_seconds=MAX_INTERPOLATION_GAP_S):
+    """Measure valid pitch paths over source timestamps and report seconds_visible.
+
+    Pass the full scheduled frame_info from load_run(), keyed like final_traj.
+    Adjacent valid observations contribute their elapsed time to seconds_visible.
+    A missed scheduled frame can be interpolated when its bracketing observations
+    are at most max_gap_seconds apart. Null or non-finite positions and keys in
+    invalid_frames always split the path. Legacy callers can pass dense-key FPS.
+    """
     import pandas as pd
-    from scipy.ndimage import uniform_filter1d
+
+    gap_limit = _config_number(max_gap_seconds, "max_gap_seconds")
+    min_seconds = _config_number(min_seconds, "min_seconds")
+    if gap_limit < 0 or min_seconds < 0:
+        raise ValueError("max_gap_seconds and min_seconds must be nonnegative")
+    columns = {
+        "player_id": "int64", "team": "string", "seconds_visible": "float64",
+        "distance_m": "float64", "top_speed_kmh": "float64",
+    }
+    players = {pid: path for pid, path in final_traj.items() if path and final_team[pid] != "other"}
     rows = []
-    win = max(3, int(round(0.5 * fps)))
-    one_sec = max(1, int(round(fps)))
-    for pid, path in final_traj.items():
-        if final_team[pid] == "other":
-            continue
-        frs = np.array(sorted(path))
-        if len(frs) < min_seconds * fps:
-            continue
-        xy = np.array([path[f] for f in frs])
-        full = np.arange(frs[0], frs[-1] + 1)
-        x = np.interp(full, frs, xy[:, 0])
-        y = np.interp(full, frs, xy[:, 1])
-        xs = uniform_filter1d(x, win, mode="nearest")
-        ys = uniform_filter1d(y, win, mode="nearest")
-        step = np.hypot(np.diff(xs), np.diff(ys))
-        if len(xs) > one_sec:
-            disp = np.hypot(xs[one_sec:] - xs[:-one_sec], ys[one_sec:] - ys[:-one_sec])
-            top = float(disp.max() * 3.6)
-        else:
-            top = 0.0
-        rows.append(dict(player_id=pid, team=final_team[pid],
-                         seconds_visible=round(len(frs) / fps, 1),
-                         distance_m=round(float(step.sum()), 1), top_speed_kmh=round(top, 1)))
-    return pd.DataFrame(rows).sort_values(["team", "player_id"]).reset_index(drop=True)
+    if players:
+        offsets, timestamps, groups = _stats_timing(players.values(), fps, frame_info, set(invalid_frames))
+        for pid, path in players.items():
+            observed = distance = top_speed = 0.0
+            has_valid_position = False
+            for segment in _movement_segments(path, offsets, timestamps, groups, gap_limit):
+                seconds, metres, speed = _segment_motion(segment, timestamps)
+                observed += seconds
+                distance += metres
+                top_speed = max(top_speed, speed)
+                has_valid_position = True
+            if has_valid_position and observed + _TIME_EPSILON_S >= min_seconds:
+                rows.append(dict(player_id=pid, team=final_team[pid],
+                                 seconds_visible=round(observed, 3), distance_m=round(distance, 1),
+                                 top_speed_kmh=round(top_speed, 1)))
+    table = pd.DataFrame.from_records(rows, columns=list(columns))
+    if table.empty:
+        return table.astype(columns)
+    return table.sort_values(["team", "player_id"]).reset_index(drop=True)
+
+# --------------------------------------------------------------------------
+# versioned analytics exports
+# --------------------------------------------------------------------------
+def _export_timing(data, schedule):
+    frames, frame_info = data["frames"], data["frame_info"]
+    offsets = sorted(frames)
+    if (len(offsets) > len(schedule) or offsets != list(range(len(offsets)))
+            or frames.keys() != frame_info.keys()):
+        raise ValueError("Saved frame coverage must be a contiguous prefix of the sampling schedule")
+    previous_time = -math.inf
+    for offset, source_frame in zip(offsets, schedule):
+        info = frame_info[offset]
+        if info.get("source_frame") != source_frame:
+            raise ValueError(f"Saved source frame at offset {offset} must be {source_frame}")
+        timestamp = info.get("timestamp_s")
+        if not _is_finite_number(timestamp) or timestamp <= previous_time:
+            raise ValueError(f"Invalid saved timestamp at source frame {source_frame}")
+        previous_time = timestamp
+    return offsets
+
+
+def _has_pitch_transform(matrix):
+    try:
+        homography = np.asarray(matrix, dtype=float)
+        return (homography.shape == (3, 3) and np.isfinite(homography).all()
+                and np.linalg.matrix_rank(homography) == 3)
+    except (TypeError, ValueError, OverflowError, np.linalg.LinAlgError):
+        return False
+
+
+def _export_track_rows(data, offsets, invalid_frames):
+    frames, frame_info = data["frames"], data["frame_info"]
+    teams, _ = vote_teams(frames, min_frames=1)
+    paths = defaultdict(dict)
+    rows = []
+    for offset in offsets:
+        mapped_frame = offset not in invalid_frames and _has_pitch_transform(data["Hs"].get(offset))
+        if not mapped_frame:
+            invalid_frames.add(offset)
+
+        for track_id, x1, _, x2, y2, _, pitch_x, pitch_y in frames[offset]:
+            if offset in paths[track_id]:
+                raise ValueError(f"Duplicate track ID {track_id} at source frame "
+                                 f"{frame_info[offset]['source_frame']}")
+            foot = _finite_position(((x1 + x2) / 2, y2))
+            if foot is None:
+                raise ValueError(f"Invalid image-space foot position for track ID {track_id} "
+                                 f"at source frame {frame_info[offset]['source_frame']}")
+            point = _finite_position((pitch_x, pitch_y)) if mapped_frame else None
+            paths[track_id][offset] = point
+            rows.append(dict(
+                source_frame=frame_info[offset]["source_frame"],
+                timestamp_s=frame_info[offset]["timestamp_s"],
+                track_id=track_id, team=teams[track_id], image_x_px=foot[0], image_y_px=foot[1],
+                pitch_x_m=point[0] if point is not None else None,
+                pitch_y_m=point[1] if point is not None else None,
+                mapping_status="mapped" if point is not None else "unmapped",
+            ))
+    return rows, teams, paths
+
+
+def export_run(cfg, run_dir, output_dir, *, invalid_frames=(), min_seconds=2.0,
+               max_gap_seconds=MAX_INTERPOLATION_GAP_S):
+    """Export saved tracks, movement stats and run provenance. Return their paths."""
+    import pandas as pd
+
+    schedule = _source_frame_schedule(cfg)
+    data, checkpoint = _load_run_chunks(_checkpoints(run_dir), cfg)
+    offsets = _export_timing(data, schedule)
+    source = Path(cfg["drive_clip"]).resolve()
+    source_hash, _ = _fingerprint(source, "source video")
+    identity = checkpoint.get("run_identity") if checkpoint is not None else None
+    if identity is not None:
+        _verify_identity(_saved_identity(checkpoint, run_dir), {
+            "source video": source_hash,
+            "frame range": {"start": cfg["start"], "n_frames": cfg["n_frames"], "fps": cfg["fps"]},
+            "stride": cfg["stride"],
+        }, run_dir)
+
+    invalid_frames = set(invalid_frames)
+    rows, teams, paths = _export_track_rows(data, offsets, invalid_frames)
+    tracks = pd.DataFrame.from_records(rows, columns=TRACK_EXPORT_COLUMNS)
+    stats = compute_stats(teams, paths, frame_info=data["frame_info"], invalid_frames=invalid_frames,
+                          min_seconds=min_seconds, max_gap_seconds=max_gap_seconds)
+    metadata = {
+        "schema_version": TRACK_EXPORT_SCHEMA_VERSION,
+        "source_video": {"path": str(source), "sha256": source_hash},
+        "sampling": {
+            "start": schedule.start,
+            "n_frames": schedule.stop - schedule.start,
+            "stride": schedule.step,
+            "source_fps": float(cfg["fps"]),
+            "expected_sampled_frames": len(schedule),
+            "processed_sampled_frames": len(offsets),
+        },
+        "status": "complete" if len(offsets) == len(schedule) else "incomplete",
+        "provenance": {
+            "pipeline_version": __version__,
+            "run_dir": str(Path(run_dir).resolve()),
+            "checkpoint_schema_version": checkpoint.get("schema_version") if checkpoint else None,
+            "checkpoint_identity": identity,
+            "stats": {"min_seconds": float(min_seconds), "max_gap_seconds": float(max_gap_seconds)},
+        },
+    }
+    # Validate the manifest before publishing either CSV.
+    json.dumps(metadata, allow_nan=False)
+    directory = Path(output_dir)
+    outputs = {
+        "tracks": directory / "tracks.csv",
+        "player_stats": directory / "player_stats.csv",
+        "run": directory / "run.json",
+    }
+    with _chunk_write_lock(directory):
+        files = {}
+        for key, table in (("tracks", tracks), ("player_stats", stats)):
+            path = outputs[key]
+            _atomic_write(str(path), lambda handle: table.to_csv(
+                handle, index=False, na_rep="", encoding="utf-8", lineterminator="\n"
+            ))
+            digest, _ = _fingerprint(path, key)
+            files[path.name] = {"sha256": digest, "rows": len(table)}
+        metadata["files"] = files
+        save_json(metadata, str(outputs["run"]))
+    return outputs
+
+# --------------------------------------------------------------------------
+# synchronized footage and pitch minimap
+# --------------------------------------------------------------------------
+def _render_observations(tracks_csv, schedule):
+    observations = defaultdict(list)
+    with open(tracks_csv, encoding="utf-8", newline="") as handle:
+        reader = csv.DictReader(handle)
+        missing = set(TRACK_EXPORT_COLUMNS) - set(reader.fieldnames or ())
+        if missing:
+            raise ValueError(f"Tracks CSV {tracks_csv} is missing columns: {', '.join(sorted(missing))}")
+        for row in reader:
+            try:
+                source_frame = int(row["source_frame"])
+            except (TypeError, ValueError) as exc:
+                raise ValueError(f"Invalid source_frame in {tracks_csv} at line {reader.line_num}") from exc
+            if source_frame in schedule:
+                foot = _finite_position((row["image_x_px"], row["image_y_px"]))
+                pitch = None
+                if row["mapping_status"] == "mapped":
+                    pitch = _finite_position((row["pitch_x_m"], row["pitch_y_m"]))
+                observations[source_frame].append((row["track_id"], row["team"], foot, pitch))
+    return observations
+
+
+def _pitch_background(height, length, width):
+    margin = max(4, min(24, height // 16))
+    scale = min((height - 2 * margin - 1) / width, (2 * height - 2 * margin - 1) / length)
+    pitch_length = round(length * scale)
+    pitch_width = round(width * scale)
+    left, top = margin, (height - pitch_width) // 2
+    right, bottom = left + pitch_length, top + pitch_width
+    panel_width = right + margin + 1
+    panel_width += panel_width % 2
+    panel = np.full((height, panel_width, 3), (50, 110, 40), dtype=np.uint8)
+    centre = (left + pitch_length // 2, top + pitch_width // 2)
+    white = (245, 245, 245)
+    cv2.rectangle(panel, (left, top), (right, bottom), white, 1)
+    cv2.line(panel, (centre[0], top), (centre[0], bottom), white, 1)
+    circle_radius = min(round(9.15 * scale), pitch_length // 2, pitch_width // 2)
+    cv2.circle(panel, centre, circle_radius, white, 1)
+    return panel, (left, top), scale
+
+
+def _draw_player(image, point, player_id, colour, radius):
+    x, y = map(round, point)
+    if 0 <= x < image.shape[1] and 0 <= y < image.shape[0]:
+        cv2.circle(image, (x, y), radius, colour, -1, cv2.LINE_AA)
+        cv2.putText(image, player_id, (x + radius + 2, max(9, y - radius)),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.35, (245, 245, 245), 1, cv2.LINE_AA)
+
+
+@contextmanager
+def _minimap_writer(output, codec, fps, size, expected_frames):
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(dir=output.parent, suffix=output.suffix, delete=False) as handle:
+        temporary = Path(handle.name)
+    try:
+        try:
+            writer = cv2.VideoWriter(str(temporary), cv2.VideoWriter_fourcc(*codec), fps, size)
+        except cv2.error as exc:
+            raise OSError(f"Could not open video writer for {output} ({codec} at {fps:g} FPS)") from exc
+        try:
+            if not writer.isOpened():
+                raise OSError(f"Could not open video writer for {output} ({codec} at {fps:g} FPS)")
+            yield writer
+        finally:
+            writer.release()
+        try:
+            with _open_video(temporary) as (_, written_fps, written_frames):
+                if written_frames != expected_frames or not math.isclose(written_fps, fps, rel_tol=1e-3, abs_tol=1e-3):
+                    raise ValueError(f"expected {expected_frames} frames at {fps:g} FPS, "
+                                     f"got {written_frames} at {written_fps:g} FPS")
+        except ValueError as exc:
+            raise OSError(f"Video writer produced an invalid or incomplete video for {output}: {exc}") from exc
+        os.replace(temporary, output)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
+def render_minimap(cfg, tracks_csv, output_path):
+    """Write scheduled source frames beside a pitch minimap joined by source_frame."""
+    schedule = _source_frame_schedule(cfg)
+    length, width = _pitch_dimensions(cfg.get("pitch"))
+    output = Path(output_path)
+    codec = {".mp4": "mp4v", ".avi": "MJPG"}.get(output.suffix.lower())
+    if codec is None:
+        raise ValueError("Minimap output must have an .mp4 or .avi extension")
+    inputs = {Path(path).resolve() for path in (cfg["drive_clip"], cfg["clip"], tracks_csv)}
+    if output.resolve() in inputs:
+        raise ValueError(f"Minimap output path would replace an input: {output}")
+
+    observations = _render_observations(tracks_csv, schedule)
+    colours = dict(zip(cfg.get("teams", ()), ((255, 55, 25), (245, 245, 245))))
+    output_fps = cfg["fps"] / schedule.step
+    with _open_scheduled_clip(cfg) as capture:
+        decoded = _decode_schedule(capture, schedule)
+        first_index, first_frame = next(decoded)
+        if first_frame is None:
+            raise ValueError(f"Could not decode source frame {first_index} from {cfg['clip']}")
+        source_height, source_width = first_frame.shape[:2]
+        height = max(24, source_height + source_height % 2)
+        left_width = source_width + source_width % 2
+        background, (left, top), scale = _pitch_background(height, length, width)
+        size = (left_width + background.shape[1], height)
+        radius = max(2, min(6, round(scale)))
+
+        with _minimap_writer(output, codec, output_fps, size, len(schedule)) as writer:
+            for source_frame, frame in chain(((first_index, first_frame),), decoded):
+                if frame is None:
+                    raise ValueError(f"Could not decode source frame {source_frame} from {cfg['clip']}")
+                left_panel = cv2.copyMakeBorder(frame, 0, height - source_height, 0,
+                                                left_width - source_width, cv2.BORDER_CONSTANT)
+                pitch_panel = background.copy()
+                for track_id, team, foot, pitch in observations.get(source_frame, ()):
+                    colour = colours.get(team, (40, 65, 245))
+                    if foot is not None:
+                        _draw_player(left_panel, foot, track_id, colour, radius)
+                    if pitch is not None and 0 <= pitch[0] <= length and 0 <= pitch[1] <= width:
+                        point = (left + pitch[0] * scale, top + pitch[1] * scale)
+                        _draw_player(pitch_panel, point, track_id, colour, radius)
+                try:
+                    writer.write(np.hstack((left_panel, pitch_panel)))
+                except cv2.error as exc:
+                    raise OSError(f"Could not write source frame {source_frame} to {output}") from exc
+    return output
+
+# --------------------------------------------------------------------------
+# shared clip analyzer
+# --------------------------------------------------------------------------
+class IncompleteProcessingError(RuntimeError):
+    """A required stage ended before the complete clip could be processed."""
+
+
+def _analyzer_inputs(config_path, output_dir, log):
+    cfg = load_clip_config(config_path)
+    tracker_path = _tracker_file(cfg["tracker"])
+    _read_bytetrack_settings(tracker_path)
+    work = Path(output_dir) / ".work"
+    cache_root = work / "detections"
+    cache_root.mkdir(parents=True, exist_ok=True)
+    status, cache_dir = run_detection(cfg, cache_root, log=log)
+    if status != "complete":
+        raise IncompleteProcessingError(
+            f"Detection incomplete. Saved chunks are in {cache_dir}. "
+            "Rerun with the same config and output directory to resume."
+        )
+    return cfg, work, cache_dir, tracker_path
+
+
+def _fit_cached_team_clusters(cfg, cache_dir, log):
+    from sklearn.cluster import KMeans
+
+    colours, crops = collect_color_samples(cfg, cache_dir=cache_dir, log=log)
+    if not len(colours):
+        return None, crops
+    count = len(cfg["team_map"])
+    available = len(np.unique(colours, axis=0))
+    if available < count:
+        raise ValueError(f"Cannot fit {count} team clusters from {available} distinct colour samples. "
+                         "Use a clip with more visible kits or reduce the number of team_map entries.")
+    return KMeans(n_clusters=count, n_init=10, random_state=0).fit(colours), crops
+
+
+def preview_team_clusters(config_path, output_dir, *, log=print):
+    """Return the kit contact sheet for the clusters used by analyze_clip()."""
+    cfg, _, cache_dir, _ = _analyzer_inputs(config_path, output_dir, log)
+    kmeans, crops = _fit_cached_team_clusters(cfg, cache_dir, log)
+    if kmeans is None:
+        raise ValueError("No usable shirt-colour samples. Check the footage and pitch visibility.")
+    return contact_sheet(crops, kmeans.labels_, kmeans.n_clusters)
+
+
+def _project_replayed_tracks(cfg, cache_dir, replayed, kmeans):
+    schedule = _source_frame_schedule(cfg)
+    frames, homographies, frame_info = {}, {}, {}
+    previous_gray = previous_mask = previous_boxes = None
+    homography = np.asarray(cfg["H0"], dtype=float)
+    with _open_scheduled_clip(cfg) as capture:
+        decoded = _decode_schedule(capture, schedule)
+        cached = iter_cached_detections(cache_dir)
+        for offset, ((source_frame, image), detection, tracked) in enumerate(
+            zip(decoded, cached, replayed, strict=True)
+        ):
+            if image is None:
+                raise IncompleteProcessingError(f"Pitch mapping incomplete at source frame {source_frame}. "
+                                                "Saved detection chunks are available for retry.")
+            if source_frame != detection["source_frame"] or source_frame != tracked["source_frame"]:
+                raise ValueError(f"Cached detections and replay are out of sync at source frame {source_frame}")
+            gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+            mask = pitch_mask(image)
+            if previous_gray is not None:
+                homography = homography @ camera_step(previous_gray, gray, previous_mask, previous_boxes)
+            tracks = tracked["tracks"]
+            frames[offset] = _classify_track_rows(
+                image, mask, [item["xyxy"] for item in tracks], [item["raw_track_id"] for item in tracks],
+                homography, kmeans, cfg["team_map"],
+            )
+            homographies[offset] = homography.copy()
+            frame_info[offset] = dict(source_frame=source_frame, timestamp_s=tracked["timestamp_s"])
+            previous_gray, previous_mask = gray, mask
+            previous_boxes = np.array([item["xyxy"] for item in detection["detections"]]).reshape(-1, 4)
+    state = dict(f_next=len(frames), session=0, Hcur=homography.tolist(), prev_boxes=previous_boxes.tolist())
+    return dict(frames=frames, Hs=homographies, frame_info=frame_info, state=state)
+
+
+def analyze_clip(config_path, output_dir, *, log=print):
+    """Run the shared CLI and Colab workflow and return paths to its four artifacts."""
+    cfg, work, cache_dir, tracker_path = _analyzer_inputs(config_path, output_dir, log)
+    _, detection_identity, _ = _detection_catalog(cache_dir)
+    source = Path(cfg["drive_clip"]).resolve()
+    source_hash, source_stamp = _fingerprint(source, "source video")
+    if source_hash != detection_identity["source_video_sha256"]:
+        raise IncompleteProcessingError("Source video changed after detection. Rerun with the intended clip.")
+    tracker_hash, tracker_stamp = _fingerprint(tracker_path, "tracker YAML")
+    inputs = {"source video": (source, source_stamp), "tracker YAML": (tracker_path, tracker_stamp)}
+
+    log("Replaying ByteTrack and mapping players to the pitch.")
+    replayed = replay_tracks(cache_dir, tracker_path)
+    kmeans, _ = _fit_cached_team_clusters(cfg, cache_dir, log)
+    checkpoint = _project_replayed_tracks(cfg, cache_dir, replayed, kmeans)
+    identity = _run_identity(cfg, np.asarray(cfg["H0"]), kmeans, cfg["team_map"], source_hash)
+    identity.update({
+        "detector weights": detection_identity["weights_sha256"],
+        "tracker YAML": tracker_hash,
+        "processing mode": "cached ByteTrack replay",
+        "detection cache key": cache_dir.name,
+    })
+    checkpoint.update(schema_version=CHECKPOINT_SCHEMA_VERSION, run_identity=identity)
+    run_dir = work / "tracking" / _identity_key(identity)
+    _verify_input_files(inputs, run_dir)
+    checkpoint_dir = run_dir / "checkpoints"
+    with _chunk_write_lock(checkpoint_dir):
+        save_pickle(checkpoint, str(checkpoint_dir / "ckpt_000000.pkl"))
+
+    output = Path(output_dir)
+    with tempfile.TemporaryDirectory(dir=work, prefix="export-") as temporary:
+        log("Writing tracks, movement stats, and the synchronized minimap.")
+        staging = Path(temporary)
+        files = export_run(cfg, run_dir, staging)
+        files["minimap"] = render_minimap(cfg, files["tracks"], staging / "minimap.mp4")
+        manifest = load_json(files["run"])
+        video_hash, _ = _fingerprint(files["minimap"], "minimap video")
+        manifest["files"]["minimap.mp4"] = {"sha256": video_hash}
+        save_json(manifest, str(files["run"]))
+        _verify_input_files(inputs, run_dir)
+
+        outputs = {name: output / path.name for name, path in files.items()}
+        with _chunk_write_lock(output):
+            for name in ("tracks", "player_stats", "minimap", "run"):
+                os.replace(files[name], outputs[name])
+    return outputs

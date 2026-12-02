@@ -38,10 +38,10 @@ Supply your own MP4 of a continuous, elevated tactical-camera shot with no cuts 
 Start with a short clip. The example footage and YOLO weights are excluded from the repository.
 The default weights download on first use.
 
-### Local CLI · Screen pixels
+### Local installation
 
-The local setup was smoke-tested on Windows with Python 3.14.7. From PowerShell, clone the repo
-and install the dependencies in a fresh virtual environment:
+The local setup was smoke-tested on Windows with Python 3.14.7. In PowerShell, install the
+dependencies in a fresh environment.
 
 ```powershell
 git clone https://github.com/the-rogue-developer/football_analytics.git
@@ -50,71 +50,189 @@ py -3.14 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
-On macOS or Linux, create the environment with `python3.14 -m venv .venv` and use
-`.venv/bin/python` in place of `.\.venv\Scripts\python.exe` below and in the install command.
+On macOS or Linux, use `python3.14 -m venv .venv` and `.venv/bin/python`.
 
-Put `clip.mp4` in the repository root or pass its path to both commands. Run from the repository
-root so the tracker can find `bytetrack_football.yaml`.
+### Analyze a clip
+
+From the repository root, run this command with a prepared clip config and an output directory.
+
+```powershell
+.\.venv\Scripts\python.exe analyze.py configs/match.json runs/match
+```
+
+The analyzer writes `tracks.csv`, `player_stats.csv`, `run.json`, and `minimap.mp4` directly
+under `runs/match`. It caches YOLO person detections, replays ByteTrack, classifies teams from
+shirt colours, and maps foot positions to the pitch. Invalid inputs and incomplete processing
+exit with an error. Rerun with the same config and output directory to reuse the saved detection
+chunks in `.work/detections` inside that directory.
+
+### Prepare a clip config
+
+Copy [`configs/example.json`](configs/example.json) to a new JSON file and set the video and
+tracker paths relative to that file. Set `start` to the first source frame, `n_frames` to the
+source-frame range length, and `stride` to the sampling step.
+
+| JSON fields | Values |
+|---|---|
+| `video_path`, optional `local_clip` | Source video and an optional local copy path for Colab. |
+| `start`, `n_frames`, `stride`, optional `chunk` | Zero-based source start, source-frame count, sampling step, and detection checkpoint size in sampled frames. `chunk` defaults to 300. |
+| `pitch.length_m`, `pitch.width_m` | Positive pitch dimensions in metres. Use a pitch corner as the origin, with x along the length and y along the width. |
+| `calibration.source_frame`, `calibration.image_points`, `calibration.pitch_points` | The source frame must equal `start`. Supply at least four usable image and pitch points in matching order. |
+| `teams`, `team_map` | Two distinct team names and a map from contiguous cluster IDs starting at `"0"` to a team name or `"other"`. |
+| `detector.weights`, `detector.conf`, `detector.imgsz` | Ultralytics weights name or a path relative to the JSON file, confidence in `(0, 1]`, and positive integer inference size. |
+| `tracker` | A ByteTrack YAML path relative to the JSON file or `"bytetrack.yaml"`. |
+
+1. View the original source frame at `start`, using the notebook's landmark preview if helpful.
+   Pick at least four pitch-line intersections spread across the image. Record the pixel
+   coordinates from the top-left and the corresponding pitch coordinates in metres.
+2. Set both team names and choose a provisional `team_map` with one entry per cluster. Generate
+   a contact sheet using the same config and output directory you will analyze.
+
+   ```python
+   import cv2
+   import pipeline
+
+   sheet = pipeline.preview_team_clusters("configs/match.json", "runs/match")
+   cv2.imwrite("team_clusters.jpg", sheet)
+   ```
+
+3. Inspect the contact sheet and assign each cluster to a team or `"other"` for officials and
+   staff. Keep the number of clusters fixed when relabelling. Recheck the sheet if the video,
+   frame sampling, detector settings, or number of clusters changes.
+
+### Colab notebook
+
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/the-rogue-developer/football_analytics/blob/main/notebooks/football_analytics.ipynb)
+
+Run the notebook setup cell, set `config_path` and `output_dir`, and run the shared analysis
+cell. The notebook calls `pipeline.analyze_clip(config_path, output_dir)` and produces the same
+four files as the CLI. Use the optional landmark preview and kit contact sheet to prepare a
+new clip. Keep the output directory on mounted Google Drive to resume after a runtime reset.
+
+### Screen-pixel utilities
+
+Run these commands from the repository root for the original pixel-based workflow.
 
 ```powershell
 .\.venv\Scripts\python.exe track.py --video clip.mp4
 .\.venv\Scripts\python.exe analytics.py --video clip.mp4 --team "Real Madrid"
 ```
 
-- `track.py` writes `output.mp4` (annotated video), `positions.csv` (player foot positions), and
-  `ball.csv` (ball centres) to the current directory. The CSV coordinates are screen pixels.
-- `analytics.py` reads the same clip and both CSVs. With usable ball and player detections, it
-  writes `possession.png` (nearest-player estimate) and `heatmap.png` (the selected team's
-  screen positions over the first video frame). The CLI's shirt-colour rules are tuned to
-  Real Madrid and Barcelona.
+- `track.py` writes `output.mp4`, player foot positions in `positions.csv`, and ball centres in
+  `ball.csv`. Coordinates are screen pixels. The kit rules are tuned to Real Madrid and Barcelona.
+- `analytics.py` reads the clip and both CSVs and writes `possession.png` and `heatmap.png` when
+  there are usable ball and player detections. The heatmap overlays the first video frame.
 
-### Colab notebook · Pitch metres and minimap
+### Raw person detection cache
 
-[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/the-rogue-developer/football_analytics/blob/main/notebooks/football_analytics.ipynb)
-
-Open `notebooks/football_analytics.ipynb` in a Colab Python 3 runtime and select a GPU under
-**Runtime → Change runtime type**. Run the first cell (`!pip install ultralytics supervision`).
-The notebook uses Colab's scientific Python packages and FFmpeg for video and GIF export.
-
-Upload your clip as `/content/testclip.mp4`, or update both `video_path` assignments and the
-path check to use your file. The demo processes the first 300 frames of a 30 FPS clip.
-For new footage, review the shirt-colour cluster assignments, update the manual track overrides,
-and skip or update the diagnostic cell that compares specific demo track IDs.
-Match the first processed frame's pitch landmarks (`img_pts`) to their pitch coordinates in
-metres (`pitch_pts`), then inspect the notebook's landmark overlay before continuing.
-
-On a fresh runtime, add a code cell before the player statistics cell and run:
+Call the detection stage separately to save YOLO person boxes before pitch filtering or tracking.
 
 ```python
-from scipy.ndimage import uniform_filter1d
-
-fps = int(round(fps))
+status, cache_dir = pipeline.run_detection(cfg, "runs/detections")
+if status == "complete":
+    for frame in pipeline.iter_cached_detections(cache_dir):
+        print(frame["source_frame"], frame["timestamp_s"], frame["detections"])
 ```
 
-The statistics cell needs that import and uses FPS as an integer slice index.
-The notebook writes `/content/player_stats.csv` (visible time in seconds, distance in metres,
-and top speed in km/h), `/content/heatmaps.png`, `/content/avg_positions.png`, and
-`/content/minimap.jpg`. It also produces `/content/tracked.mp4` (video with player IDs) and
-`/content/demo.mp4` and `/content/demo.gif` (side-by-side views).
+Each frame record has an original source index, a timestamp in seconds, and a list of detections.
+Each detection has `xyxy` coordinates in pixels, a person `class_id` of 0, and a `confidence`.
+Frames with zero detections have an empty list. The reader validates coverage before yielding
+records in source order and can read the cache directory without loading a detector.
 
-### Resumable Python module
+Call `run_detection()` again with the same config and cache root to resume from the first unsaved
+frame. Changes to the video, frame schedule, weights, confidence, or inference size select a new
+cache directory. Calibration, team labels, and tracker settings can share the same detections.
+Malformed or noncontiguous chunks raise `pipeline.DetectionCacheError` with the affected path.
 
-[`pipeline.py`](pipeline.py) is the current resumable module for player tracking and pitch
-mapping. Use it from Python with the dependencies above. The CLI and notebooks currently run
-their own processing code.
+### ByteTrack replay
 
-Use `make_config()` with the source clip and a local video path. Create the first-frame homography
-with `calibrate()` and supply a fitted K-means shirt-colour model and a cluster-to-team map.
-To fit the colour model for a clip, call `ensure_local_clip(cfg)` before
-`collect_color_samples(cfg)`. Use the sample crops to label each cluster `barca`, `madrid`, or
-`other`.
-Call `run(cfg, run_dir, H0, kmeans, team_map)` with a persistent run directory, such as one on
-mounted Google Drive in Colab. It writes player observations and camera transforms to
-`run_dir/checkpoints/ckpt_*.pkl`. Call `run()` again with the same inputs to continue from the
-last saved chunk, and use `load_run(run_dir)` to read the saved data. The module provides
-post-processing functions for player statistics.
+Replay a complete detection cache using the tracker YAML from the clip config.
+
+```python
+tracked_frames = pipeline.replay_tracks(cache_dir, cfg["tracker"])
+```
+
+Each result carries the original `source_frame`, `timestamp_s`, and a `tracks` list with
+`raw_track_id`, pixel `xyxy`, `confidence`, and `class_id`. ByteTrack advances once per
+scheduled frame, including any frame with zero detections. Tracker buffer sizes are measured in
+sampled frames. Each replay starts with a fresh tracker. Pass another ByteTrack YAML to compare
+settings using the same cache. Replay reads the cached boxes and tracker YAML on CPU.
+
+### Movement statistics
+
+Use the pitch-metre trajectories returned by `finalize()` and the full `frame_info` schedule
+from `load_run()`. Both use the same sampled-frame keys.
+
+```python
+stats = pipeline.compute_stats(final_team, final_traj, frame_info=data["frame_info"])
+```
+
+Distance follows the smoothed path. Top speed is the largest displacement over a one-second
+window inside a valid segment, reported in km/h. A centred half-second moving average narrows
+at each segment's edges. If no segment spans a full second, top speed is reported as zero.
+
+The default interpolation limit is **1.0 second** between the valid observations bracketing
+a missed scheduled frame. Adjacent scheduled frames can be farther apart when using stride.
+Longer gaps and invalid pitch mappings split the path. Pass invalid sampled-frame keys as
+`invalid_frames` to split paths even when the player has no observation on those frames.
+
+`seconds_visible` sums the elapsed time between adjacent scheduled frames that both have a
+valid player position. It excludes interpolated intervals and is the basis for the two-second
+minimum by default. The CPU fixture checks 2 m/s at stride 1 and 2 against 7.2 km/h with a
+tolerance of **0.1 km/h**.
+
+### Saved run exports
+
+Export a saved tracking run to a directory you choose. Use the config from that run so the
+exporter can verify the source video and sampling schedule.
+
+```python
+files = pipeline.export_run(cfg, "runs/match", "exports/match")
+```
+
+The function returns paths keyed by `tracks`, `player_stats`, and `run`. Both CSVs use UTF-8
+and have headers even when there are no rows.
+
+#### Export schema version 1
+
+| `tracks.csv` columns | Meaning |
+|---|---|
+| `source_frame`, `timestamp_s` | Zero-based frame index and timestamp in seconds in the original video. Frames with no track observations produce no rows. |
+| `track_id`, `team` | Saved player track ID and the majority-vote team label for that ID. |
+| `image_x_px`, `image_y_px` | Foot position in image pixels, measured at the bottom centre of the bounding box from the top-left of the image. |
+| `pitch_x_m`, `pitch_y_m` | Foot position in metres along the pitch length and width. Both fields are blank when the mapping is unavailable. |
+| `mapping_status` | `mapped` when both pitch coordinates are usable, or `unmapped` when the transform or projected point is unavailable or invalid. Image coordinates are present in either case. |
+
+Pass `invalid_frames` as sampled-frame keys to mark an additional frame as unmapped.
+`player_stats.csv` has `player_id`, `team`, `seconds_visible` (seconds), `distance_m` (metres),
+and `top_speed_kmh` (km/h). Join `player_id` to `tracks.csv`'s `track_id`. Stats cover the IDs
+that qualify under `compute_stats()` and use the same invalid mappings as the track export.
+
+`run.json` records the schema version, source video path and SHA-256, source frame range and
+stride, source FPS, and expected and processed sampled-frame counts. Its status is `complete`
+when every scheduled frame was saved, including frames with no tracks. Provenance includes the
+pipeline version, checkpoint directory and identity, and movement stats settings. The shared analyzer also records the detection cache key and
+minimap SHA-256. Checkpoint
+identity fields are null for an older run without a versioned identity. The exporter writes
+`run.json` last with each CSV's SHA-256 and row count.
+
+### Synchronized minimap video
+
+Render the source footage and top-down pitch side by side from a clip config and its exported
+`tracks.csv`. Set the destination to an `.mp4` or `.avi` file.
+
+```python
+video = pipeline.render_minimap(cfg, files["tracks"], "exports/match/minimap.mp4")
+```
+
+The function returns the destination path. It uses the configured pitch dimensions, matches
+markers to the original `source_frame`, and writes all scheduled frames at source FPS divided
+by stride. The footage shows image-space foot positions. Players without usable pitch
+coordinates stay off the minimap. A frame with no observations still shows the footage and pitch.
 
 ## Results
+
+See [the clip benchmark](docs/BENCHMARK.md) for annotation, evaluation, and baseline instructions.
 
 Tested on a 10-second clip with 20 outfield players visible (10 per team).
 
