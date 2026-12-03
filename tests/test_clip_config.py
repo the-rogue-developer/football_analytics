@@ -56,7 +56,46 @@ class ClipConfigTest(unittest.TestCase):
         path.write_text(json.dumps(spec, ensure_ascii=False), encoding="utf-8")
         return pipeline.load_clip_config(path)
 
+    def test_calibration_keyframes_use_original_frame_numbers_and_change_run_identity(self):
+        path, spec = self.make_match("keyframes")
+        spec.update(start=1, n_frames=4, chunk=1)
+        spec["calibration"]["source_frame"] = 1
+        spec["calibration_keyframes"] = [dict(spec["calibration"], source_frame=3)]
+        cfg = self.load_match(path, spec)
+        anchor = cfg["calibration_keyframes"][3]
+        self.assertEqual(anchor["timestamp_s"], 1.5)
+        run = path.parent / "run"
+        detector = stub_detector()
+        with patch.object(pipeline, "get_model", return_value=detector):
+            detector.track.side_effect = [detector.track.return_value, RuntimeError("interrupted")]
+            with self.assertRaisesRegex(RuntimeError, "interrupted"):
+                pipeline.run(cfg, run, team_map={}, log=Mock())
+            detector.track.side_effect = None
+            self.assertEqual(pipeline.run(cfg, run, team_map={}, log=Mock()), "complete")
+        data = pipeline.load_run(run)
+        self.assertEqual(data["mapping_quality"][1]["status"], "calibrated")
+        self.assertIsNone(data["mapping_quality"][1]["reference_source_frame"])
+        spec["calibration_keyframes"][0]["pitch_points"] = [[5, 0], [45, 0], [45, 40], [5, 40]]
+        changed = self.load_match(path, spec)
+        with patch.object(pipeline, "get_model") as get_model:
+            with self.assertRaisesRegex(pipeline.CheckpointMismatchError, "changed input.*calibration"):
+                pipeline.run(changed, run, team_map={}, log=Mock())
+            get_model.assert_not_called()
 
+    def test_invalid_calibration_keyframes_fail_validation(self):
+        path, spec = self.make_match("invalid_keyframes")
+        anchor = dict(spec["calibration"], source_frame=2)
+        for anchors, error in (
+            (None, "must be an array"),
+            ([dict(anchor, source_frame=3)], "must be a sampled source frame"),
+            ([dict(anchor, source_frame=6)], "must be a sampled source frame"),
+            ([dict(anchor, source_frame=0)], "duplicates"),
+            ([anchor, anchor], "duplicates"),
+            ([dict(anchor, image_points=[[0, 0], [10, 0], [20, 0], [30, 0]])], "usable landmark"),
+            ([dict(anchor, pitch_points=[[0, 0], [400, 0], [40, 40], [0, 40]])], "pitch dimensions"),
+        ):
+            with self.subTest(anchors=anchors), self.assertRaisesRegex(ValueError, error):
+                self.load_match(path, dict(spec, calibration_keyframes=anchors))
 
     def test_two_matches_use_their_own_calibration_teams_and_models(self):
         first_path, first_spec = self.make_match("first")

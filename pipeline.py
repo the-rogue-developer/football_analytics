@@ -165,6 +165,21 @@ def _pitch_dimensions(pitch):
     return length, width
 
 
+def _calibration_anchor(value, name, pitch_dimensions):
+    anchor = _config_object(value, name)
+    source_frame = _config_integer(anchor.get("source_frame"), f"{name}.source_frame", 0)
+    image_points = _landmark_array(anchor.get("image_points"), f"{name}.image_points")
+    pitch_points = _landmark_array(anchor.get("pitch_points"), f"{name}.pitch_points")
+    if np.any(pitch_points < 0) or np.any(pitch_points > pitch_dimensions):
+        raise ValueError(f"{name}.pitch_points must be within the configured pitch dimensions")
+    try:
+        homography = calibrate(image_points, pitch_points)
+    except ValueError as exc:
+        raise ValueError(f"{name}: {exc}") from exc
+    return {"source_frame": source_frame, "image_points": image_points.tolist(),
+            "pitch_points": pitch_points.tolist()}, homography.tolist()
+
+
 def load_clip_config(path):
     """Read and validate a per-clip JSON file before loading any detector."""
     spec = _config_object(load_json(path), "Clip config")
@@ -174,13 +189,7 @@ def load_clip_config(path):
 
     length, width = _pitch_dimensions(spec.get("pitch"))
 
-    calibration = _config_object(spec.get("calibration"), "calibration")
-    source_frame = _config_integer(calibration.get("source_frame"), "calibration.source_frame", 0)
-    image_points = _landmark_array(calibration.get("image_points"), "calibration.image_points")
-    pitch_points = _landmark_array(calibration.get("pitch_points"), "calibration.pitch_points")
-    if np.any(pitch_points < 0) or np.any(pitch_points > (length, width)):
-        raise ValueError("calibration.pitch_points must be within the configured pitch dimensions")
-    H0 = calibrate(image_points, pitch_points)
+    calibration, H0 = _calibration_anchor(spec.get("calibration"), "calibration", (length, width))
 
     teams = spec.get("teams")
     if not isinstance(teams, list) or len(teams) != 2:
@@ -218,15 +227,31 @@ def load_clip_config(path):
         chunk=_config_integer(spec.get("chunk", 300), "chunk", 1),
         conf=conf, imgsz=imgsz, tracker=tracker, weights=weights,
     )
-    if source_frame != _source_frame_schedule(cfg)[0]:
+    schedule = _source_frame_schedule(cfg)
+    source_frame = calibration["source_frame"]
+    if source_frame != schedule.start:
         raise ValueError(f"calibration.source_frame must match the first scheduled source frame "
                          f"({cfg['start']}), got {source_frame}")
 
+    keyframes = spec.get("calibration_keyframes", [])
+    if not isinstance(keyframes, list):
+        raise ValueError("calibration_keyframes must be an array")
+    anchors = {}
+    for index, value in enumerate(keyframes):
+        name = f"calibration_keyframes[{index}]"
+        anchor, homography = _calibration_anchor(value, name, (length, width))
+        frame = anchor["source_frame"]
+        if frame not in schedule:
+            raise ValueError(f"{name}.source_frame {frame} must be a sampled source frame")
+        if frame == source_frame or frame in anchors:
+            raise ValueError(f"{name}.source_frame {frame} duplicates a calibration anchor")
+        anchors[frame] = dict(anchor, timestamp_s=frame / cfg["fps"], homography=homography)
+
     cfg.update(
         pitch={"length_m": length, "width_m": width},
-        calibration={"source_frame": source_frame, "image_points": image_points.tolist(),
-                     "pitch_points": pitch_points.tolist()},
-        H0=H0.tolist(),
+        calibration=calibration,
+        calibration_keyframes=dict(sorted(anchors.items())),
+        H0=H0,
         teams=teams,
         team_map=team_map,
     )
@@ -497,8 +522,9 @@ def camera_step(prev_gray, gray, prev_mask, prev_boxes):
 class _PitchMapping:
     """Only the last calibrated or accepted frame can become a motion reference."""
 
-    def __init__(self, homography):
+    def __init__(self, homography, keyframes):
         self.homography = homography
+        self.keyframes = keyframes
         self.source_frame = None
         self.gray = self.mask = self.boxes = None
 
@@ -509,8 +535,10 @@ class _PitchMapping:
     def advance(self, source_frame, frame, mask, boxes):
         gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
         reference = self.source_frame
-        if reference is None:
-            homography = self.homography
+        anchor = self.keyframes.get(source_frame)
+        if reference is None or anchor is not None:
+            reference = None
+            homography = self.homography if anchor is None else np.asarray(anchor["homography"], dtype=float)
             evidence = _camera_evidence("calibrated" if _has_pitch_transform(homography) else "invalid_transform")
             if evidence["status"] == "invalid_transform":
                 homography = None
@@ -715,6 +743,27 @@ def _append_checkpoint(run_dir, files, first, checkpoint):
         files.append(path)
 
 
+def _calibration_identity(cfg, H0):
+    calibration = {"homography": H0.tolist(), "landmarks": cfg.get("calibration"),
+                   "pitch": cfg.get("pitch")}
+    keyframes = cfg.get("calibration_keyframes")
+    if keyframes:
+        calibration["keyframes"] = [keyframes[frame] for frame in sorted(keyframes)]
+    return calibration
+
+
+def _calibration_anchors(identity):
+    if identity is None or not identity["calibration"]["landmarks"]:
+        return []
+    calibration = identity["calibration"]
+    initial = calibration["landmarks"]
+    return [
+        dict(initial, timestamp_s=initial["source_frame"] / identity["frame range"]["fps"],
+             homography=calibration["homography"]),
+        *calibration.get("keyframes", ()),
+    ]
+
+
 def _run_identity(cfg, H0, kmeans, team_map, source_hash):
     if H0.shape != (3, 3) or not np.isfinite(H0).all():
         raise ValueError("Calibration homography must be a finite 3x3 matrix")
@@ -729,8 +778,7 @@ def _run_identity(cfg, H0, kmeans, team_map, source_hash):
         "source video": source_hash,
         "frame range": {"start": cfg["start"], "n_frames": cfg["n_frames"], "fps": cfg["fps"]},
         "stride": cfg["stride"],
-        "calibration": {"homography": H0.tolist(), "landmarks": cfg.get("calibration"),
-                        "pitch": cfg.get("pitch")},
+        "calibration": _calibration_identity(cfg, H0),
         "camera mapping": dict(CAMERA_MAPPING_POLICY),
         "team cluster centres": centres,
         "team labels": {"teams": cfg.get("teams"), "clusters": team_map},
@@ -849,7 +897,7 @@ def run(cfg, run_dir, H0=None, kmeans=None, team_map=None, log=print):
         log(f"Starting at source frame {schedule[f]} ({f}/{n_proc} sampled frames saved, "
             f"session {session})")
 
-        mapping = _PitchMapping(H0)
+        mapping = _PitchMapping(H0, cfg.get("calibration_keyframes", {}))
         if state and state["reference_source_frame"] is not None:
             reference_index = state["reference_source_frame"]
             reference = _read_frame_at(cap, reference_index)
@@ -1295,13 +1343,13 @@ def describe_ids(final_team, final_traj, fps):
     return sorted(out, key=lambda r: (r["team"], r["id"]))
 
 
-def _stats_timing(paths, fps, frame_info, invalid_frames):
+def _stats_timing(paths, fps, frame_info, invalid_frames, segment_starts):
     if frame_info is None:
         # Legacy callers use dense frame keys and the FPS for those keys.
         fps = _config_number(fps, "fps")
         if fps <= 0:
             raise ValueError("fps must be positive")
-        keys = set(invalid_frames).union(*(path.keys() for path in paths))
+        keys = invalid_frames.union(segment_starts, *(path.keys() for path in paths))
         keys = range(min(keys), max(keys) + 1)
         timestamps = np.asarray(keys, dtype=float) / fps
     else:
@@ -1315,7 +1363,8 @@ def _stats_timing(paths, fps, frame_info, invalid_frames):
 
     offsets = {key: offset for offset, key in enumerate(keys)}
     invalid = np.asarray([key in invalid_frames for key in keys], dtype=bool)
-    groups = np.cumsum(invalid)
+    starts = np.asarray([key in segment_starts for key in keys], dtype=bool)
+    groups = np.cumsum(invalid | starts)
     groups[invalid] = -1
     return offsets, timestamps, groups
 
@@ -1390,14 +1439,16 @@ def _segment_motion(segment, timestamps):
 
 
 def compute_stats(final_team, final_traj, fps=None, min_seconds=2.0, *,
-                  frame_info=None, invalid_frames=(), max_gap_seconds=MAX_INTERPOLATION_GAP_S):
+                  frame_info=None, invalid_frames=(), segment_starts=(),
+                  max_gap_seconds=MAX_INTERPOLATION_GAP_S):
     """Measure valid pitch paths over source timestamps and report seconds_visible.
 
     Pass the full scheduled frame_info from load_run(), keyed like final_traj.
     Adjacent valid observations contribute their elapsed time to seconds_visible.
     A missed scheduled frame can be interpolated when its bracketing observations
     are at most max_gap_seconds apart. Null or non-finite positions and keys in
-    invalid_frames always split the path. Legacy callers can pass dense-key FPS.
+    invalid_frames always split the path. A segment_starts key ends the previous
+    segment while keeping the position at that key. Legacy callers can pass dense-key FPS.
     """
     import pandas as pd
 
@@ -1412,7 +1463,8 @@ def compute_stats(final_team, final_traj, fps=None, min_seconds=2.0, *,
     players = {pid: path for pid, path in final_traj.items() if path and final_team[pid] != "other"}
     rows = []
     if players:
-        offsets, timestamps, groups = _stats_timing(players.values(), fps, frame_info, set(invalid_frames))
+        offsets, timestamps, groups = _stats_timing(players.values(), fps, frame_info,
+                                                    set(invalid_frames), set(segment_starts))
         for pid, path in players.items():
             observed = distance = top_speed = 0.0
             has_valid_position = False
@@ -1526,20 +1578,27 @@ def export_run(cfg, run_dir, output_dir, *, invalid_frames=(), min_seconds=2.0,
             "stride": cfg["stride"],
         }, run_dir)
 
+    anchors = _calibration_anchors(identity)
+    reset_frames = {anchor["source_frame"] for anchor in anchors[1:]}
     invalid_frames = set(invalid_frames)
+    segment_starts = set()
     quality_by_frame = {}
     for offset in offsets:
+        source_frame = data["frame_info"][offset]["source_frame"]
         quality = _frame_mapping_quality(data["Hs"].get(offset), data["mapping_quality"].get(offset),
                                          offset in invalid_frames)
-        quality_by_frame[str(data["frame_info"][offset]["source_frame"])] = quality
+        quality_by_frame[str(source_frame)] = quality
         if quality["status"] not in USABLE_MAPPING_QUALITY:
             invalid_frames.add(offset)
+        if source_frame in reset_frames:
+            segment_starts.add(offset)
     rows, teams, paths = _export_track_rows(data, offsets, quality_by_frame)
     tracks = pd.DataFrame.from_records(rows, columns=TRACK_EXPORT_COLUMNS)
     for column in ("camera_reference_frame", "camera_inlier_count"):
         tracks[column] = tracks[column].astype("Int64")
     stats = compute_stats(teams, paths, frame_info=data["frame_info"], invalid_frames=invalid_frames,
-                          min_seconds=min_seconds, max_gap_seconds=max_gap_seconds)
+                          segment_starts=segment_starts, min_seconds=min_seconds,
+                          max_gap_seconds=max_gap_seconds)
     metadata = {
         "schema_version": TRACK_EXPORT_SCHEMA_VERSION,
         "source_video": {"path": str(source), "sha256": source_hash},
@@ -1558,6 +1617,7 @@ def export_run(cfg, run_dir, output_dir, *, invalid_frames=(), min_seconds=2.0,
             "run_dir": str(Path(run_dir).resolve()),
             "checkpoint_schema_version": checkpoint.get("schema_version") if checkpoint else None,
             "checkpoint_identity": identity,
+            "calibration_anchors": anchors,
             "stats": {"min_seconds": float(min_seconds), "max_gap_seconds": float(max_gap_seconds)},
         },
     }
@@ -1757,7 +1817,7 @@ def preview_team_clusters(config_path, output_dir, *, log=print):
 def _project_replayed_tracks(cfg, cache_dir, replayed, kmeans):
     schedule = _source_frame_schedule(cfg)
     frames, homographies, frame_info, mapping_quality = {}, {}, {}, {}
-    mapping = _PitchMapping(np.asarray(cfg["H0"], dtype=float))
+    mapping = _PitchMapping(np.asarray(cfg["H0"], dtype=float), cfg.get("calibration_keyframes", {}))
     with _open_scheduled_clip(cfg) as capture:
         decoded = _decode_schedule(capture, schedule)
         cached = iter_cached_detections(cache_dir)

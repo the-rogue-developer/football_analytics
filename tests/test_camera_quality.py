@@ -34,6 +34,31 @@ def shift(image, x, y=0):
 
 
 class CameraQualityTest(unittest.TestCase):
+    def test_calibration_keyframe_restores_mapping_and_becomes_the_reference(self):
+        previous = pitch_image()
+        # A different view appears after the failed interval.
+        new_view = cv2.rotate(previous, cv2.ROTATE_180)
+        homography = np.array([[0.2, 0., 4.], [0., 0.3, 5.], [0., 0., 1.]])
+        image_points = np.array([[10., 10.], [300., 10.], [300., 180.], [10., 180.]])
+        pitch_points = cv2.perspectiveTransform(image_points[None, :], homography)[0]
+        fitted = pipeline.calibrate(image_points, pitch_points)
+        mapping = pipeline._PitchMapping(np.eye(3), {3: {"homography": fitted.tolist()}})
+        mask = np.full(previous.shape[:2], 255, dtype=np.uint8)
+        mapping.advance(0, previous, mask, [])
+        for frame in (1, 2):
+            matrix, evidence = mapping.advance(frame, np.full_like(previous, 80), mask, [])
+            self.assertIsNone(matrix)
+            self.assertEqual(evidence["status"], "featureless")
+        matrix, evidence = mapping.advance(3, new_view, mask, [])
+        self.assertEqual(evidence["status"], "calibrated")
+        self.assertIsNone(evidence["reference_source_frame"])
+        point = np.array([[[150., 100.]]])
+        expected = cv2.perspectiveTransform(point, homography)
+        np.testing.assert_allclose(cv2.perspectiveTransform(point, matrix), expected, atol=1e-5)
+        matrix, evidence = mapping.advance(4, shift(new_view, 8, -5), mask, [])
+        self.assertEqual(evidence["status"], "accepted")
+        self.assertEqual(evidence["reference_source_frame"], 3)
+        np.testing.assert_allclose(cv2.perspectiveTransform(point + [8, -5], matrix), expected, atol=0.05)
 
     def test_clean_pan_maps_stationary_point_back_to_reference(self):
         image = pitch_image()

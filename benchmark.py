@@ -57,10 +57,10 @@ def _run_inputs(export_dir, run_dir):
     offsets = pipeline._export_timing(data, schedule)
     if len(offsets) != sampling["processed_sampled_frames"]:
         raise ValueError("Saved frame count does not match the export manifest")
-    calibration = identity["calibration"]["landmarks"]
-    if not calibration:
+    anchors = pipeline._calibration_anchors(identity)
+    if not anchors:
         raise ValueError("The benchmark requires calibration landmarks in the saved run identity")
-    anchor_points = np.asarray(calibration["pitch_points"], dtype=float)
+    anchor_points = np.asarray([point for anchor in anchors for point in anchor["pitch_points"]], dtype=float)
     quality_counts = None
     reported = None
     if schema != 1:

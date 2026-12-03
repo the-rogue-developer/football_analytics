@@ -22,6 +22,7 @@ class BenchmarkTest(unittest.TestCase):
         cfg = pipeline.make_config(clip, local_clip=clip, n_frames=FRAME_COUNT, stride=2)
         anchor_points = [[0, 0], [40, 0], [40, 40], [0, 40]]
         cfg.update(calibration={"source_frame": 0, "image_points": anchor_points, "pitch_points": anchor_points})
+        self.cfg = cfg
         source_hash, _ = pipeline._fingerprint(clip, "fixture video")
         identity = pipeline._run_identity(cfg, np.eye(3), None, {"0": "North FC", "1": "South FC"}, source_hash)
         pipeline.save_pickle({
@@ -86,6 +87,19 @@ class BenchmarkTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "reuses a calibration pitch point"):
             benchmark.evaluate_clip(self.exports, self.annotations)
 
+    def test_rejects_first_frame_label_reused_in_later_calibration_keyframe(self):
+        (path,) = pipeline._checkpoints(self.run_dir)
+        saved = pipeline.load_pickle(path)
+        points = [[8, 9], [40, 0], [40, 40], [0, 40]]
+        self.cfg["calibration_keyframes"] = {
+            4: {"source_frame": 4, "timestamp_s": 2.0, "image_points": points,
+                "pitch_points": points, "homography": np.eye(3).tolist()},
+        }
+        saved["run_identity"]["calibration"] = pipeline._calibration_identity(self.cfg, np.eye(3))
+        pipeline.save_pickle(saved, path)
+        pipeline.export_run(self.cfg, self.run_dir, self.exports)
+        with self.assertRaisesRegex(ValueError, "source frame 0 reuses a calibration pitch point"):
+            benchmark.evaluate_clip(self.exports, self.annotations)
 
     def test_matching_maximizes_in_gate_assignment_before_distance(self):
         players = {"A": ("North", np.array([0, 0])), "B": ("South", np.array([5, 0]))}

@@ -133,6 +133,32 @@ class RunExportsTest(unittest.TestCase):
         self.assertEqual(read_csv(outputs["player_stats"]), (STATS_COLUMNS, []))
         self.assert_manifest(outputs, 3, 0)
 
+    def test_calibration_jump_splits_movement_without_discarding_the_anchor_position(self):
+        points = [[0, 0], [40, 0], [40, 40], [0, 40]]
+        calibration = {"source_frame": 0, "image_points": points, "pitch_points": points}
+        self.cfg.update(calibration=calibration, calibration_keyframes={
+            2: dict(calibration, source_frame=2, timestamp_s=1.0, homography=np.eye(3).tolist()),
+        })
+        self.frames[1] = [(*self.frames[1][0][:6], 40, 15)]
+        self.frames[2] = [(*self.frames[2][0][:6], 42, 15)]
+        homographies = {offset: np.eye(3) for offset in self.frames}
+        self.write_run(self.frames, homographies)
+        outputs = pipeline.export_run(self.cfg, self.run_dir, self.export_dir, min_seconds=1)
+        _, tracks = read_csv(outputs["tracks"])
+        self.assertEqual(float(tracks[1]["pitch_x_m"]), 40)
+        _, (stats,) = read_csv(outputs["player_stats"])
+        self.assertEqual(float(stats["seconds_visible"]), 1)
+        self.assertEqual(float(stats["distance_m"]), 2)
+        self.assertEqual(float(stats["top_speed_kmh"]), 7.2)
+        anchors = pipeline.load_json(outputs["run"])["provenance"]["calibration_anchors"]
+        self.assertEqual([(a["source_frame"], a["timestamp_s"]) for a in anchors], [(0, 0.0), (2, 1.0)])
+
+        self.frames[1] = []
+        self.write_run(self.frames, homographies)
+        outputs = pipeline.export_run(self.cfg, self.run_dir, self.export_dir,
+                                      min_seconds=0, max_gap_seconds=3)
+        _, (stats,) = read_csv(outputs["player_stats"])
+        self.assertEqual(float(stats["distance_m"]), 0)
 
     def test_empty_tracks_produce_both_headers_and_valid_manifest(self):
         self.write_run({offset: [] for offset in self.frames},

@@ -78,6 +78,7 @@ source-frame range length, and `stride` to the sampling step.
 | `start`, `n_frames`, `stride`, optional `chunk` | Zero-based source start, source-frame count, sampling step, and detection checkpoint size in sampled frames. `chunk` defaults to 300. |
 | `pitch.length_m`, `pitch.width_m` | Positive pitch dimensions in metres. Use a pitch corner as the origin, with x along the length and y along the width. |
 | `calibration.source_frame`, `calibration.image_points`, `calibration.pitch_points` | The source frame must equal `start`. Supply at least four usable image and pitch points in matching order. |
+| `calibration_keyframes` (optional) | A list of additional anchors with `source_frame`, `image_points`, and `pitch_points`. Use a unique sampled source frame after `start` and four or more usable landmark pairs per anchor. |
 | `teams`, `team_map` | Two distinct team names and a map from contiguous cluster IDs starting at `"0"` to a team name or `"other"`. |
 | `detector.weights`, `detector.conf`, `detector.imgsz` | Ultralytics weights name or a path relative to the JSON file, confidence in `(0, 1]`, and positive integer inference size. |
 | `tracker` | A ByteTrack YAML path relative to the JSON file or `"bytetrack.yaml"`. |
@@ -99,6 +100,26 @@ source-frame range length, and `stride` to the sampling step.
 3. Inspect the contact sheet and assign each cluster to a team or `"other"` for officials and
    staff. Keep the number of clusters fixed when relabelling. Recheck the sheet if the video,
    frame sampling, detector settings, or number of clusters changes.
+
+For manual re-anchoring, choose each keyframe from the original footage and record new
+landmark pairs in the same pitch coordinate system. For example, if source frame 240 belongs
+to your sampling schedule, the additional JSON field could look like this.
+
+```json
+{
+  "calibration_keyframes": [
+    {
+      "source_frame": 240,
+      "image_points": [[180, 240], [1180, 200], [1040, 660], [260, 740]],
+      "pitch_points": [[0, 0], [52.5, 0], [52.5, 68], [0, 68]]
+    }
+  ]
+}
+```
+
+The analyzer derives each anchor's timestamp as its original frame index divided by source
+FPS. Omit `calibration_keyframes` to use only the initial calibration. Changes to additional
+anchors require a new tracking run and can reuse the existing detection cache.
 
 ### Colab notebook
 
@@ -175,9 +196,10 @@ Failures are reported as `too_few_inliers`, `poor_spread`, or `high_residual`. A
 image, a projected image area outside 50–200% of the original area, or a corner moving more
 than 35% of the image diagonal.
 
-The first frame is `calibrated`. Each `accepted` frame becomes the reference for the next
+The first frame and each manual keyframe are `calibrated`. A manual keyframe resets the
+homography from its landmarks, even after rejected frames. Each `accepted` frame becomes the reference for the next
 estimate. After a rejection, subsequent frames must pass the same checks directly against
-the last trusted frame before pitch mapping resumes. A rejected frame can still have
+the last trusted frame or reach a manual keyframe before pitch mapping resumes. A rejected frame can still have
 ByteTrack observations in image pixels, even if its pitch mask is empty.
 
 ### Movement statistics
@@ -188,8 +210,10 @@ from `load_run()`. Both use the same sampled-frame keys.
 ```python
 invalid = {offset for offset, quality in data["mapping_quality"].items()
            if quality["status"] not in pipeline.USABLE_MAPPING_QUALITY}
+resets = {offset for offset, quality in data["mapping_quality"].items()
+          if offset > 0 and quality["status"] == "calibrated"}
 stats = pipeline.compute_stats(final_team, final_traj, frame_info=data["frame_info"],
-                               invalid_frames=invalid)
+                               invalid_frames=invalid, segment_starts=resets)
 ```
 
 Distance follows the smoothed path. Top speed is the largest displacement over a one-second
@@ -200,6 +224,8 @@ The default interpolation limit is **1.0 second** between the valid observations
 a missed scheduled frame. Adjacent scheduled frames can be farther apart when using stride.
 Longer gaps and invalid pitch mappings split the path. Pass invalid sampled-frame keys as
 `invalid_frames` to split paths even when the player has no observation on those frames.
+Pass manual keyframe offsets as `segment_starts`. A valid observation at the anchor starts
+the new segment. The displacement and elapsed interval across the reset are excluded.
 
 `seconds_visible` sums the elapsed time between adjacent scheduled frames that both have a
 valid player position. It excludes interpolated intervals and is the basis for the two-second
@@ -228,20 +254,23 @@ and have headers even when there are no rows.
 | `pitch_x_m`, `pitch_y_m` | Foot position in metres along the pitch length and width. Both fields are blank when the mapping is unavailable. |
 | `mapping_status` | `mapped` when both pitch coordinates are usable, or `unmapped` when the transform or projected point is unavailable or invalid. Image coordinates are present in either case. |
 | `mapping_quality` | Frame-level status from the camera-motion checks. `excluded` marks a user-supplied invalid frame. `legacy_unverified` indicates a finite transform loaded from a checkpoint without quality evidence. |
-| `camera_reference_frame` | Original source-frame index of the trusted reference used for the estimate. Blank for initial calibration and legacy data. |
+| `camera_reference_frame` | Original source-frame index of the trusted reference used for the estimate. Blank for calibration anchors and legacy data. |
 | `camera_inlier_count`, `camera_inlier_coverage`, `camera_residual_px` | RANSAC inlier count, the smaller of the two inlier hulls as a fraction of image area, and the fit's RMS reprojection error in pixels. Unavailable evidence is blank. |
 
 Pass `invalid_frames` as sampled-frame keys to mark an additional frame as unmapped.
 `player_stats.csv` has `player_id`, `team`, `seconds_visible` (seconds), `distance_m` (metres),
 and `top_speed_kmh` (km/h). Join `player_id` to `tracks.csv`'s `track_id`. Stats cover the IDs
-that qualify under `compute_stats()` and use the same invalid mappings as the track export.
+that qualify under `compute_stats()` and split movement at invalid mappings and manual keyframes.
 
 `run.json` records the schema version, source video path and SHA-256, source frame range and
 stride, source FPS, and expected and processed sampled-frame counts. Its `mapping_quality`
 object records the same frame evidence by source index, including frames with zero tracks.
 Unavailable evidence is JSON `null`. Its status is `complete`
 when every scheduled frame was saved, including frames with no tracks. Provenance includes the
-pipeline version, checkpoint directory and identity, and movement stats settings. The shared analyzer also records the detection cache key and
+pipeline version, checkpoint directory and identity, and movement stats settings.
+`provenance.calibration_anchors` lists every configured anchor from the saved run with its
+original source frame, derived timestamp, landmarks, and homography. The shared analyzer
+also records the detection cache key and
 minimap SHA-256. Checkpoint
 identity fields are null for an older run without a versioned identity. The exporter writes
 `run.json` last with each CSV's SHA-256 and row count.

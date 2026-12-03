@@ -72,6 +72,25 @@ $env:MKL_NUM_THREADS = '6'
 Copy the reference `.work/detections` directory into the new output's `.work` directory
 to reuse detections. The analyzer checks cache identity and completeness before replay.
 
+### Task 14 manual-keyframe comparison
+
+SNGS-045 retained its initial anchor at frame 0 and added anchors at frames 100, 200, and
+290. Seven landmark observations matched physical points used by those anchors and were
+removed from the evaluation across the clip. Both runs were scored on the remaining
+19 landmarks across seven frames, with the same player annotations and 25 px match gate.
+
+| Metric | Task 13 rescored | Task 14 |
+|---|---:|---:|
+| Usable-frame coverage | 400/400 (100%) | 400/400 (100%) |
+| Held-out landmarks projected | 19/19 | 19/19 |
+| Median pitch error | 1.95 m | 0.53 m |
+| 95th-percentile pitch error | 7.45 m | 12.25 m |
+
+Re-anchoring lowered the median and raised the p95. The largest errors after re-anchoring
+were on right goal-line landmarks at frames 350 and 399, after the view panned back right.
+The [Task 14 run record](../benchmarks/SNGS-045/task-14/README.md) includes the shared
+annotations, separate reports, and exact rerun commands.
+
 ## Prepare the baseline
 
 Use three short continuous tactical-camera clips from distinct matches and a fourth clip of
@@ -112,8 +131,10 @@ indices from the configured sampling schedule.
 
 - Landmark `image_xy` is in original image pixels from the top-left. Use known pitch
   intersections or markings with `pitch_xy_m` in metres from the same pitch origin as the config.
-  Hold out physical pitch points from calibration across the clip. The evaluator rejects any
-  annotation whose field position matches a calibration point within 0.000001 m.
+  Hold out every physical pitch point used by any calibration anchor across the full clip.
+  The evaluator rejects an annotation whose field position matches one of those points within
+  0.000001 m. When comparing runs with different anchors, apply the union of their anchor
+  points to the holdout and score both runs with the same filtered annotation file.
 - Player `image_xy` is the visible ground contact point in original image pixels. Reuse each
   `player_id` for the same person across selected frames, including after an occlusion. Use exact
   configured team names. Record which players you selected and omit unlabelled observations.
