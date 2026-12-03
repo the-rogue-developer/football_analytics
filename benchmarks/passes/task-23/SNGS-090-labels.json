@@ -1,0 +1,89 @@
+{
+  "schema_version": 1,
+  "clip_id": "SNGS-090",
+  "source_video_sha256": "6b8c57163ba03221ffc406694cd99fa5b06a7ce16dfffcf082f1cc469cf856a2",
+  "window": {
+    "start": 100,
+    "stop_exclusive": 410,
+    "stride": 1
+  },
+  "event_match_tolerance_s": 0.24,
+  "source_labels_sha256": "a141987e27794bfa7945ce1710629d43776aeaac25399d3f1e57de7d6959b4e5",
+  "events": [
+    {
+      "type": "pass",
+      "release_frame": 122,
+      "reception_frame": 146,
+      "team": "right",
+      "receiver_team": "right",
+      "passer_foot_px": [
+        1272.5,
+        634
+      ],
+      "receiver_foot_px": [
+        1741.5,
+        647
+      ],
+      "soccer_net_passer_track_id": 4,
+      "soccer_net_receiver_track_id": 1,
+      "passer_shirt": "14",
+      "receiver_shirt": "50",
+      "review_note": "White/green #14 volleys the throw-in back to #50, who traps the ball by the touchline. The throw-in itself is a restart."
+    },
+    {
+      "type": "turnover",
+      "release_frame": 192,
+      "reception_frame": 200,
+      "team": "right",
+      "receiver_team": "left",
+      "passer_foot_px": [
+        1741.5,
+        634
+      ],
+      "receiver_foot_px": [
+        1639.5,
+        638
+      ],
+      "soccer_net_passer_track_id": 1,
+      "soccer_net_receiver_track_id": 9,
+      "passer_shirt": "50",
+      "receiver_shirt": "19",
+      "review_note": "White/green #50 loses his dribble to blue #19. Frame 200 is the first clear view of the ball on the blue player's side after the challenge."
+    },
+    {
+      "type": "pass",
+      "release_frame": 363,
+      "reception_frame": 385,
+      "team": "left",
+      "receiver_team": "left",
+      "passer_foot_px": [
+        1242.5,
+        553
+      ],
+      "receiver_foot_px": [
+        936.0,
+        524
+      ],
+      "soccer_net_passer_track_id": 18,
+      "soccer_net_receiver_track_id": 20,
+      "passer_shirt": "15",
+      "receiver_shirt": "13",
+      "review_note": "Blue #15 first-time returns the ball left. White/green #10 partly blocks the view before the ball reappears by the feet of blue #13, who continues in control."
+    }
+  ],
+  "uncertain_release_ranges": [
+    {
+      "start": 227,
+      "stop_exclusive": 350
+    },
+    {
+      "start": 399,
+      "stop_exclusive": 410
+    }
+  ],
+  "reviewed_exclusions": [
+    "Opening throw-in before frame 122, restart excluded from the open-play pass labels.",
+    "The long ball after the turnover and the apparent aerial contact near frame 336 have uncertain intent or player control.",
+    "The ball played out of frame near 399 has no visible reception within the review."
+  ]
+}

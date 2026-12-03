@@ -377,6 +377,10 @@ Enable [ball tracking](docs/BALL_TRACKING.md) in the clip config to add a frame-
 Run `python possession.py exports/match reports/possession` to estimate possession from
 the saved player and ball observations. [Control rules and coverage denominators](docs/POSSESSION.md)
 
+Run `python pass_network.py exports/match reports/possession reports/passes` to export
+pass candidates and directed passer-to-receiver counts from the same saved run.
+[Pass rules and export schema](docs/PASS_NETWORK.md) · [SNGS-090 benchmark](benchmarks/passes/task-23/README.md)
+
 ### Tactical report from a saved run
 
 ```bash

@@ -1,0 +1,36 @@
+{
+  "sample_frames": [
+    100,
+    171,
+    195,
+    218,
+    242,
+    266,
+    290,
+    313,
+    361,
+    409
+  ],
+  "crop_count": 222,
+  "matches_within_25_px": {
+    "0": {
+      "left:player": 32
+    },
+    "1": {
+      "right:player": 17
+    },
+    "2": {
+      "other:referee": 10,
+      "right:goalkeeper": 1
+    },
+    "3": {
+      "right:player": 53
+    },
+    "4": {
+      "right:goalkeeper": 5
+    },
+    "5": {
+      "left:player": 25
+    }
+  }
+}

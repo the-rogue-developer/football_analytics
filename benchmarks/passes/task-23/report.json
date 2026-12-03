@@ -1,0 +1,106 @@
+{
+  "schema_version": 1,
+  "source_video_sha256": "6b8c57163ba03221ffc406694cd99fa5b06a7ce16dfffcf082f1cc469cf856a2",
+  "input_sha256": {
+    "tracks.csv": "6c1e91b07e6d1accbb256ed386a181a98d2b0abf637751ba0a1561d5221ea52c",
+    "ball.csv": "dacfec58f253e5c76d2936e2e9997b17cdd710edb40ea43ba575c3d7aee80677",
+    "possession.csv": "decb1821e488a2aa0c0e0e89935b375d03a5a226a0bb26d2dbecfc68e07aaf2c"
+  },
+  "sampling": {
+    "start": 100,
+    "n_frames": 310,
+    "stride": 1,
+    "source_fps": 25.0,
+    "expected_sampled_frames": 310,
+    "processed_sampled_frames": 310
+  },
+  "policy": {
+    "min_travel_s": 0.12,
+    "max_travel_s": 2.0,
+    "max_sample_gap_s": 0.2,
+    "min_confidence": 0.2,
+    "min_displacement_m": 2.0,
+    "max_mean_travel_m_s": 40.0,
+    "min_release_separation_m": 2.25
+  },
+  "coverage": {
+    "sampled_frames": 310,
+    "credible_ball_image": {
+      "frames": 178,
+      "fraction_of_schedule": 0.5741935483870968
+    },
+    "credible_ball_image_with_mapping": {
+      "frames": 178,
+      "fraction_of_schedule": 0.5741935483870968
+    },
+    "trusted_ground_ball": {
+      "frames": 12,
+      "fraction_of_schedule": 0.03870967741935484
+    },
+    "confirmed_possession": {
+      "frames": 1,
+      "fraction_of_schedule": 0.0032258064516129032
+    },
+    "possession_time": {
+      "known_seconds": 0.0,
+      "unknown_seconds": 12.399999999999999,
+      "window_seconds": 12.4,
+      "fraction_of_window": 0.0
+    }
+  },
+  "candidate_counts": {
+    "accepted": 0,
+    "rejected": 0,
+    "unresolved": 1
+  },
+  "candidate_reasons": {
+    "no_confirmed_reception": 1
+  },
+  "directed_edges": 0,
+  "review": {
+    "clip_id": "SNGS-090",
+    "labels_sha256": "2c50a78997a1f138a88bfae15fcaa64868813af672aff487a77c3fc63a9fbf06",
+    "event_match_tolerance_s": 0.24,
+    "player_foot_match_tolerance_px": 25,
+    "reference_passes": 2,
+    "reference_turnovers": 1,
+    "accepted_predictions": 0,
+    "scored_accepted_predictions": 0,
+    "excluded_prediction_release_frames": [],
+    "both_players_matched": 2,
+    "true_positives": 0,
+    "false_positives": 0,
+    "missed_passes": 2,
+    "precision": null,
+    "recall": 0.0,
+    "events": [
+      {
+        "type": "pass",
+        "release_frame": 122,
+        "reception_frame": 146,
+        "team": "right",
+        "passer_track_id": 4,
+        "receiver_track_id": 8,
+        "matched_prediction": null
+      },
+      {
+        "type": "turnover",
+        "release_frame": 192,
+        "reception_frame": 200,
+        "team": "right",
+        "passer_track_id": 8,
+        "receiver_track_id": 4,
+        "matched_prediction": null
+      },
+      {
+        "type": "pass",
+        "release_frame": 363,
+        "reception_frame": 385,
+        "team": "left",
+        "passer_track_id": 10,
+        "receiver_track_id": 55,
+        "matched_prediction": null
+      }
+    ]
+  }
+}

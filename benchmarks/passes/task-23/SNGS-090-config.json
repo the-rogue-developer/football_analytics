@@ -1,0 +1,147 @@
+{
+  "video_path": "C:/Users/Ritikesh/Documents/ChatGPT/football project/benchmark-inputs/SNGS-090/SNGS-090.mp4",
+  "start": 100,
+  "n_frames": 310,
+  "stride": 1,
+  "pitch": {
+    "length_m": 105,
+    "width_m": 68
+  },
+  "teams": [
+    "left",
+    "right"
+  ],
+  "chunk": 25,
+  "team_map": {
+    "0": {
+      "team": "left",
+      "role": "player"
+    },
+    "1": {
+      "team": "right",
+      "role": "player"
+    },
+    "2": {
+      "team": "other",
+      "role": "referee"
+    },
+    "3": {
+      "team": "right",
+      "role": "player"
+    },
+    "4": {
+      "team": "right",
+      "role": "goalkeeper"
+    },
+    "5": {
+      "team": "left",
+      "role": "player"
+    }
+  },
+  "detector": {
+    "weights": "C:/Users/Ritikesh/Documents/Projects/football_analytics/yolo11s.pt",
+    "conf": 0.2,
+    "imgsz": 1280
+  },
+  "tracker": "C:/Users/Ritikesh/Documents/Projects/football_analytics/bytetrack_football.yaml",
+  "ball_tracking": {
+    "device": "cpu",
+    "height_annotations": "ground-review.json"
+  },
+  "calibration": {
+    "source_frame": 100,
+    "image_points": [
+      [
+        138.703,
+        335.52
+      ],
+      [
+        438.325,
+        414.746
+      ],
+      [
+        877.338,
+        483.538
+      ],
+      [
+        894.989,
+        619.195
+      ],
+      [
+        1364.526,
+        507.785
+      ],
+      [
+        368.084,
+        367.755
+      ]
+    ],
+    "pitch_points": [
+      [
+        105.0,
+        0.0
+      ],
+      [
+        99.5,
+        24.84
+      ],
+      [
+        99.5,
+        43.16
+      ],
+      [
+        88.5,
+        54.16
+      ],
+      [
+        105.0,
+        54.16
+      ],
+      [
+        105.0,
+        13.84
+      ]
+    ]
+  },
+  "calibration_keyframes": [
+    {
+      "source_frame": 300,
+      "image_points": [
+        [
+          64.344,
+          516.995
+        ],
+        [
+          73.854,
+          700.702
+        ],
+        [
+          1476.524,
+          330.306
+        ],
+        [
+          1753.742,
+          420.936
+        ]
+      ],
+      "pitch_points": [
+        [
+          52.5,
+          24.85
+        ],
+        [
+          52.5,
+          43.15
+        ],
+        [
+          105.0,
+          0.0
+        ],
+        [
+          99.5,
+          24.84
+        ]
+      ]
+    }
+  ]
+}
