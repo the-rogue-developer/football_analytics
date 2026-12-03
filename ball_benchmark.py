@@ -2,23 +2,24 @@
 
 import argparse
 from collections import Counter
+import csv
 import math
 from pathlib import Path
 from statistics import median
 
 import cv2
 
+import ball_tracking
 import pipeline
 
 
-BALL_CLASS_ID = 32
+BALL_CLASS_ID = ball_tracking.BALL_CLASS_ID
 DEFAULT_TOLERANCE_PX = 10.0
 STATUSES = {"visible", "not_visible", "uncertain"}
 
 
-def _read_clip(video, annotations):
-    video, annotations = Path(video), Path(annotations)
-    video_hash, video_stamp = pipeline._fingerprint(video, "source video")
+def _read_labels(annotations, video_hash, image_size, fps, schedule):
+    annotations = Path(annotations)
     label_stamp = pipeline._file_stamp(annotations.stat())
     spec = pipeline.load_json(annotations)
     if pipeline._file_stamp(annotations.stat()) != label_stamp:
@@ -27,9 +28,8 @@ def _read_clip(video, annotations):
     if spec.get("schema_version") != 1 or spec.get("source_video_sha256") != video_hash:
         raise ValueError(f"Ball annotations must have schema version 1 and match the source video SHA-256: {annotations}")
     clip_id = pipeline._config_text(spec.get("clip_id"), "clip_id")
-    with pipeline._open_video(video) as (capture, fps, total):
-        width, height = (int(capture.get(key)) for key in (cv2.CAP_PROP_FRAME_WIDTH, cv2.CAP_PROP_FRAME_HEIGHT))
-    if width <= 0 or height <= 0 or spec.get("image_size_px") != [width, height] or spec.get("source_fps") != fps:
+    width, height = image_size
+    if width <= 0 or height <= 0 or spec.get("image_size_px") != list(image_size) or spec.get("source_fps") != fps:
         raise ValueError(f"Ball annotations disagree with source dimensions or FPS: {annotations}")
 
     raw_frames = pipeline._config_object(spec.get("frames"), "frames")
@@ -37,8 +37,8 @@ def _read_clip(video, annotations):
         raise ValueError(f"No ball annotation frames in {annotations}")
     frames = {}
     for key, record in raw_frames.items():
-        if not key.isascii() or not key.isdecimal() or str(int(key)) != key or int(key) >= total:
-            raise ValueError(f"Invalid zero-based source frame {key!r} in {annotations}")
+        if not key.isascii() or not key.isdecimal() or str(int(key)) != key or int(key) not in schedule:
+            raise ValueError(f"Label frame {key!r} in {annotations} is outside the source-frame schedule")
         record = pipeline._config_object(record, f"frame {key}")
         status = pipeline._config_text(record.get("status"), f"frame {key} status")
         if status not in STATUSES:
@@ -53,8 +53,16 @@ def _read_clip(video, annotations):
         elif center is not None:
             raise ValueError(f"Only visible frames can supply center_px, got one at frame {key}")
         frames[int(key)] = {"status": status, "center_px": center}
-    return dict(clip_id=clip_id, video=video, video_hash=video_hash, video_stamp=video_stamp,
+    return dict(clip_id=clip_id, video_hash=video_hash,
                 label_hash=label_hash, image_size_px=[width, height], source_fps=fps, frames=frames)
+
+
+def _read_clip(video, annotations):
+    video = Path(video)
+    video_hash, video_stamp = pipeline._fingerprint(video, "source video")
+    with pipeline._open_video(video) as (capture, fps, total):
+        size = tuple(int(capture.get(key)) for key in (cv2.CAP_PROP_FRAME_WIDTH, cv2.CAP_PROP_FRAME_HEIGHT))
+    return dict(_read_labels(annotations, video_hash, size, fps, range(total)), video=video, video_stamp=video_stamp)
 
 
 def _score_rows(frames, predictions, tolerance):
@@ -73,8 +81,11 @@ def _score_rows(frames, predictions, tolerance):
             if top is None:
                 outcome = "miss"
             else:
-                x1, y1, x2, y2 = top["bbox_xyxy_px"]
-                error = math.hypot((x1 + x2) / 2 - expected[0], (y1 + y2) / 2 - expected[1])
+                center = top.get("center_px")
+                if center is None:
+                    x1, y1, x2, y2 = top["bbox_xyxy_px"]
+                    center = ((x1 + x2) / 2, (y1 + y2) / 2)
+                error = math.hypot(center[0] - expected[0], center[1] - expected[1])
                 outcome = "true_positive" if error <= tolerance else "mislocalized"
         else:
             raise ValueError(f"Invalid ball visibility status at frame {frame}: {status}")
@@ -142,10 +153,10 @@ def run_benchmark(clips, weights, *, imgsz=1280, conf=0.2, iou=0.7, device="cpu"
         raise ValueError("Supply at least one clip with distinct clip IDs")
     weights = Path(weights)
     weight_hash, weight_stamp = pipeline._fingerprint(weights, "detector weights")
-    settings = dict(classes=[BALL_CLASS_ID], imgsz=pipeline._config_integer(imgsz, "imgsz", 1),
-                    conf=pipeline._config_number(conf, "conf"), iou=pipeline._config_number(iou, "iou"),
-                    device=pipeline._config_text(device, "device"), rect=True, half=False,
-                    max_det=300, agnostic_nms=False, augment=False)
+    settings = dict(classes=[BALL_CLASS_ID], **ball_tracking.detector_options(
+        pipeline._config_integer(imgsz, "imgsz", 1), pipeline._config_number(conf, "conf"),
+        iou=pipeline._config_number(iou, "iou"), device=pipeline._config_text(device, "device"),
+    ))
     if not 0 < settings["conf"] <= 1 or not 0 < settings["iou"] <= 1:
         raise ValueError("conf and iou must be greater than zero and at most one")
     tolerance = pipeline._config_number(tolerance_px, "tolerance_px")
@@ -176,10 +187,67 @@ def run_benchmark(clips, weights, *, imgsz=1280, conf=0.2, iou=0.7, device="cpu"
                 overall=_metrics([row for report in reports for row in report["frames"]]))
 
 
+def _score_saved_ball_run(run, annotations, tolerance):
+    run = Path(run)
+    manifest = pipeline.load_json(run / "run.json")
+    provenance = manifest.get("provenance", {}).get("ball_tracking")
+    if manifest.get("status") != "complete" or not provenance or provenance["schema_version"] != 1:
+        raise ValueError(f"Expected a complete run with a version 1 ball export in {run}")
+    sampling = manifest["sampling"]
+    start, stop = sampling["start"], sampling["start"] + sampling["n_frames"]
+    schedule = pipeline._source_frame_schedule(dict(sampling, total_frames=stop))
+    fps, size = sampling["source_fps"], provenance["image_size_px"]
+    truth = _read_labels(annotations, manifest["source_video"]["sha256"], size, fps, schedule)
+    path = run / "ball.csv"
+    digest, _ = pipeline._fingerprint(path, "ball export")
+    if manifest["files"]["ball.csv"] != {"sha256": digest, "rows": len(schedule)}:
+        raise ValueError(f"ball.csv does not match the saved run manifest in {run}")
+    observations, selected, statuses = Counter(), {}, {}
+    with path.open(encoding="utf-8", newline="") as handle:
+        reader = csv.DictReader(handle)
+        if set(ball_tracking.COLUMNS) - set(reader.fieldnames or ()):
+            raise ValueError(f"Missing ball.csv columns in {run}")
+        for index, row in enumerate(reader):
+            frame, status = int(row["source_frame"]), row["observation_status"]
+            if (index >= len(schedule) or frame != schedule[index] or float(row["timestamp_s"]) != frame / fps
+                    or status not in {"observed", "interpolated", "missing", "uncertain"}):
+                raise ValueError(f"Unexpected ball.csv frame, timestamp, or status on line {reader.line_num} in {run}")
+            observations[status] += 1
+            if frame not in truth["frames"]:
+                continue
+            statuses[frame], selected[frame] = status, []
+            if status == "observed":
+                x, y, confidence = (float(row[name]) for name in ("image_x_px", "image_y_px", "detection_confidence"))
+                if not (0 <= x < size[0] and 0 <= y < size[1] and 0 <= confidence <= 1):
+                    raise ValueError(f"Invalid saved observation at source frame {frame} in {run}")
+                selected[frame] = [dict(center_px=[x, y], confidence=confidence)]
+    if sum(observations.values()) != len(schedule):
+        raise ValueError(f"ball.csv does not cover every sampled frame in {run}")
+    report = score_detections(truth["frames"], selected, tolerance_px=tolerance)
+    for row in report["frames"]:
+        row["tracker_observation_status"] = statuses[row["source_frame"]]
+    return dict(clip_id=truth["clip_id"], source_video_sha256=truth["video_hash"],
+                annotations_sha256=truth["label_hash"], window=dict(start=start, stop_exclusive=stop,
+                stride=sampling["stride"], source_fps=fps), detection_and_association=provenance,
+                window_observation_statuses=dict(sorted(observations.items())), **report)
+
+
+def score_saved_ball_runs(runs, *, tolerance_px=DEFAULT_TOLERANCE_PX):
+    """Score accepted observations from ball.csv using the frozen detector protocol."""
+    reports = [_score_saved_ball_run(run, labels, tolerance_px) for run, labels in runs]
+    if not reports or len({clip["clip_id"] for clip in reports}) != len(reports):
+        raise ValueError("Supply at least one saved run with a distinct clip ID")
+    return dict(schema_version=1, method="observed_ball_track", match_tolerance_px=tolerance_px, clips=reports,
+                overall=_metrics([row for report in reports for row in report["frames"]]))
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--clip", nargs=2, metavar=("VIDEO", "LABELS"), action="append", required=True,
-                        help="Source video and reviewed ball annotation JSON. Repeat for each clip.")
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--clip", nargs=2, metavar=("VIDEO", "LABELS"), action="append",
+                      help="Source video and reviewed labels for detector inference. Repeat for each clip.")
+    mode.add_argument("--tracked-run", nargs=2, metavar=("RUN", "LABELS"), action="append",
+                      help="Saved analyzer directory with ball.csv and reviewed labels. Repeat for each clip.")
     parser.add_argument("--weights", default="yolo11s.pt", help="Local COCO weights file")
     parser.add_argument("--imgsz", type=int, default=1280)
     parser.add_argument("--conf", type=float, default=0.2)
@@ -189,11 +257,18 @@ def main(argv=None):
     parser.add_argument("--out", type=Path, required=True, help="Path for the JSON report")
     args = parser.parse_args(argv)
     try:
-        inputs = [args.weights, *(path for clip in args.clip for path in clip)]
+        if args.tracked_run:
+            inputs = [path for run, labels in args.tracked_run
+                      for path in (Path(run) / "ball.csv", Path(run) / "run.json", labels)]
+        else:
+            inputs = [args.weights, *(path for clip in args.clip for path in clip)]
         if args.out.resolve() in {Path(path).resolve() for path in inputs}:
             raise ValueError("Choose a report path separate from the weights, videos, and annotations")
-        report = run_benchmark(args.clip, args.weights, imgsz=args.imgsz, conf=args.conf, iou=args.iou,
-                               device=args.device, tolerance_px=args.tolerance_px)
+        if args.tracked_run:
+            report = score_saved_ball_runs(args.tracked_run, tolerance_px=args.tolerance_px)
+        else:
+            report = run_benchmark(args.clip, args.weights, imgsz=args.imgsz, conf=args.conf, iou=args.iou,
+                                   device=args.device, tolerance_px=args.tolerance_px)
         pipeline.save_json(report, str(args.out))
     except (KeyError, OSError, RuntimeError, TypeError, ValueError, cv2.error) as exc:
         parser.exit(1, f"error: {exc}\n")

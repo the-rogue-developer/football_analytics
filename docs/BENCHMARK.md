@@ -127,6 +127,13 @@ frames. Seven uncertain frames were excluded. With a 10 px tolerance, pooled pre
 was 42.1%, recall was 44.4%, and median centre error was 4.12 px across the eight
 matches. [Ball benchmark protocol](BALL_BENCHMARK.md) · [Task 20 run record](../benchmarks/ball/task-20/README.md)
 
+### Task 21 continuous ball tracking
+
+On the same 30 scored frames, temporal association reduced false positives
+from 11 to 2. Precision improved from 42.1% to 80.0%, recall stayed at 8/18
+(44.4%), and median matched centre error rose from 4.12 to 4.26 px.
+[Task 21 run record](../benchmarks/ball/task-21/README.md)
+
 ## Prepare the baseline
 
 Use three short continuous tactical-camera clips from distinct matches and a fourth clip of

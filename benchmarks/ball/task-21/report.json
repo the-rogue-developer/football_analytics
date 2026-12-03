@@ -1,0 +1,605 @@
+{
+  "schema_version": 1,
+  "method": "observed_ball_track",
+  "match_tolerance_px": 10.0,
+  "clips": [
+    {
+      "clip_id": "SNGS-045",
+      "source_video_sha256": "ee51600bf3d9e88b8cf0c18bf149594d367f5eda67b279374c028cb5424a8bc8",
+      "annotations_sha256": "4fc8ae3c7028c2a3db0e6354b0c6c282fd3958f51999767d758be5c84fffb54a",
+      "window": {
+        "start": 0,
+        "stop_exclusive": 400,
+        "stride": 1,
+        "source_fps": 25.0
+      },
+      "detection_and_association": {
+        "schema_version": 1,
+        "detection_cache_key": "5dcec3480d33506a97d58eac33b8f6698409d35ad0094c52b6c3e4688dd02c38",
+        "detector": {
+          "class_id": 32,
+          "imgsz": 1280,
+          "conf": 0.2,
+          "iou": 0.7,
+          "rect": true,
+          "half": false,
+          "max_det": 300,
+          "agnostic_nms": false,
+          "augment": false,
+          "device": "cpu"
+        },
+        "weights_sha256": "85a76fe86dd8afe384648546b56a7a78580c7cb7b404fc595f97969322d502d5",
+        "image_size_px": [
+          1920,
+          1080
+        ],
+        "association": {
+          "version": 1,
+          "max_gap_s": 0.2,
+          "max_speed_diagonals_per_s": 1.1,
+          "position_slack_diagonals": 0.006,
+          "prediction_growth_diagonals_per_s": 0.16,
+          "onset_motion_diagonals": 0.003,
+          "onset_stationary_confidence": 0.6,
+          "ambiguity_margin": 0.1,
+          "max_candidates": 8,
+          "height_match_px": 10.0
+        },
+        "height_annotations_sha256": null
+      },
+      "window_observation_statuses": {
+        "interpolated": 5,
+        "missing": 37,
+        "observed": 241,
+        "uncertain": 117
+      },
+      "metrics": {
+        "labelled_frames": 19,
+        "scored_frames": 15,
+        "visible_frames": 12,
+        "not_visible_frames": 3,
+        "uncertain_excluded": 4,
+        "true_positives": 6,
+        "false_positives": 2,
+        "misses": 6,
+        "true_negatives": 3,
+        "mislocalized_detections": 2,
+        "precision": 0.75,
+        "recall": 0.5,
+        "median_center_error_px": 4.7670073261628065
+      },
+      "frames": [
+        {
+          "source_frame": 10,
+          "label": "visible",
+          "label_center_px": [
+            1245.0,
+            895.0
+          ],
+          "top_detection": {
+            "center_px": [
+              1239.7811279296875,
+              896.9229125976562
+            ],
+            "confidence": 0.7377889156341553
+          },
+          "center_error_px": 5.561853876587643,
+          "outcome": "true_positive",
+          "tracker_observation_status": "observed"
+        },
+        {
+          "source_frame": 31,
+          "label": "uncertain",
+          "label_center_px": null,
+          "top_detection": null,
+          "center_error_px": null,
+          "outcome": "excluded_uncertain",
+          "tracker_observation_status": "missing"
+        },
+        {
+          "source_frame": 32,
+          "label": "uncertain",
+          "label_center_px": null,
+          "top_detection": null,
+          "center_error_px": null,
+          "outcome": "excluded_uncertain",
+          "tracker_observation_status": "missing"
+        },
+        {
+          "source_frame": 33,
+          "label": "not_visible",
+          "label_center_px": null,
+          "top_detection": null,
+          "center_error_px": null,
+          "outcome": "true_negative",
+          "tracker_observation_status": "missing"
+        },
+        {
+          "source_frame": 34,
+          "label": "visible",
+          "label_center_px": [
+            1327.5,
+            856.0
+          ],
+          "top_detection": null,
+          "center_error_px": null,
+          "outcome": "miss",
+          "tracker_observation_status": "missing"
+        },
+        {
+          "source_frame": 50,
+          "label": "visible",
+          "label_center_px": [
+            1248.5,
+            765.0
+          ],
+          "top_detection": {
+            "center_px": [
+              544.9072875976562,
+              619.3778076171875
+            ],
+            "confidence": 0.3461589515209198
+          },
+          "center_error_px": 718.5043687132766,
+          "outcome": "mislocalized",
+          "tracker_observation_status": "observed"
+        },
+        {
+          "source_frame": 59,
+          "label": "uncertain",
+          "label_center_px": null,
+          "top_detection": null,
+          "center_error_px": null,
+          "outcome": "excluded_uncertain",
+          "tracker_observation_status": "interpolated"
+        },
+        {
+          "source_frame": 60,
+          "label": "not_visible",
+          "label_center_px": null,
+          "top_detection": null,
+          "center_error_px": null,
+          "outcome": "true_negative",
+          "tracker_observation_status": "interpolated"
+        },
+        {
+          "source_frame": 63,
+          "label": "not_visible",
+          "label_center_px": null,
+          "top_detection": null,
+          "center_error_px": null,
+          "outcome": "true_negative",
+          "tracker_observation_status": "uncertain"
+        },
+        {
+          "source_frame": 65,
+          "label": "uncertain",
+          "label_center_px": null,
+          "top_detection": null,
+          "center_error_px": null,
+          "outcome": "excluded_uncertain",
+          "tracker_observation_status": "missing"
+        },
+        {
+          "source_frame": 66,
+          "label": "visible",
+          "label_center_px": [
+            1213.5,
+            729.0
+          ],
+          "top_detection": {
+            "center_px": [
+              546.4930114746094,
+              617.9529113769531
+            ],
+            "confidence": 0.24150198698043823
+          },
+          "center_error_px": 676.1876800366637,
+          "outcome": "mislocalized",
+          "tracker_observation_status": "observed"
+        },
+        {
+          "source_frame": 90,
+          "label": "visible",
+          "label_center_px": [
+            1211.5,
+            756.0
+          ],
+          "top_detection": {
+            "center_px": [
+              1209.4132690429688,
+              760.2705688476562
+            ],
+            "confidence": 0.881130039691925
+          },
+          "center_error_px": 4.753125747295624,
+          "outcome": "true_positive",
+          "tracker_observation_status": "observed"
+        },
+        {
+          "source_frame": 130,
+          "label": "visible",
+          "label_center_px": [
+            1383.5,
+            833.0
+          ],
+          "top_detection": {
+            "center_px": [
+              1386.9207153320312,
+              836.4180908203125
+            ],
+            "confidence": 0.6900101900100708
+          },
+          "center_error_px": 4.835766561642346,
+          "outcome": "true_positive",
+          "tracker_observation_status": "observed"
+        },
+        {
+          "source_frame": 170,
+          "label": "visible",
+          "label_center_px": [
+            524.5,
+            542.5
+          ],
+          "top_detection": null,
+          "center_error_px": null,
+          "outcome": "miss",
+          "tracker_observation_status": "uncertain"
+        },
+        {
+          "source_frame": 210,
+          "label": "visible",
+          "label_center_px": [
+            492.5,
+            627.0
+          ],
+          "top_detection": null,
+          "center_error_px": null,
+          "outcome": "miss",
+          "tracker_observation_status": "interpolated"
+        },
+        {
+          "source_frame": 250,
+          "label": "visible",
+          "label_center_px": [
+            550.5,
+            816.0
+          ],
+          "top_detection": {
+            "center_px": [
+              554.8824768066406,
+              817.9107055664062
+            ],
+            "confidence": 0.6380537748336792
+          },
+          "center_error_px": 4.780888905029988,
+          "outcome": "true_positive",
+          "tracker_observation_status": "observed"
+        },
+        {
+          "source_frame": 290,
+          "label": "visible",
+          "label_center_px": [
+            1225.5,
+            477.5
+          ],
+          "top_detection": {
+            "center_px": [
+              1223.5050048828125,
+              480.6967010498047
+            ],
+            "confidence": 0.2553859055042267
+          },
+          "center_error_px": 3.7681431925318813,
+          "outcome": "true_positive",
+          "tracker_observation_status": "observed"
+        },
+        {
+          "source_frame": 330,
+          "label": "visible",
+          "label_center_px": [
+            1354.0,
+            469.0
+          ],
+          "top_detection": null,
+          "center_error_px": null,
+          "outcome": "miss",
+          "tracker_observation_status": "missing"
+        },
+        {
+          "source_frame": 370,
+          "label": "visible",
+          "label_center_px": [
+            1206.0,
+            566.0
+          ],
+          "top_detection": {
+            "center_px": [
+              1205.8494262695312,
+              566.0787048339844
+            ],
+            "confidence": 0.760388195514679
+          },
+          "center_error_px": 0.16990261681264301,
+          "outcome": "true_positive",
+          "tracker_observation_status": "observed"
+        }
+      ]
+    },
+    {
+      "clip_id": "SNGS-090",
+      "source_video_sha256": "6b8c57163ba03221ffc406694cd99fa5b06a7ce16dfffcf082f1cc469cf856a2",
+      "annotations_sha256": "e503ab369129010cf3c5bf230a65290c0eb12f0692754c92c6ef50e97c3476ea",
+      "window": {
+        "start": 300,
+        "stop_exclusive": 700,
+        "stride": 1,
+        "source_fps": 25.0
+      },
+      "detection_and_association": {
+        "schema_version": 1,
+        "detection_cache_key": "c8f8f56a5d2be4f2d98187325e779dfee9c3e212d7e0d6c4ed2f056d024aefcb",
+        "detector": {
+          "class_id": 32,
+          "imgsz": 1280,
+          "conf": 0.2,
+          "iou": 0.7,
+          "rect": true,
+          "half": false,
+          "max_det": 300,
+          "agnostic_nms": false,
+          "augment": false,
+          "device": "cpu"
+        },
+        "weights_sha256": "85a76fe86dd8afe384648546b56a7a78580c7cb7b404fc595f97969322d502d5",
+        "image_size_px": [
+          1920,
+          1080
+        ],
+        "association": {
+          "version": 1,
+          "max_gap_s": 0.2,
+          "max_speed_diagonals_per_s": 1.1,
+          "position_slack_diagonals": 0.006,
+          "prediction_growth_diagonals_per_s": 0.16,
+          "onset_motion_diagonals": 0.003,
+          "onset_stationary_confidence": 0.6,
+          "ambiguity_margin": 0.1,
+          "max_candidates": 8,
+          "height_match_px": 10.0
+        },
+        "height_annotations_sha256": null
+      },
+      "window_observation_statuses": {
+        "interpolated": 4,
+        "missing": 159,
+        "observed": 81,
+        "uncertain": 156
+      },
+      "metrics": {
+        "labelled_frames": 18,
+        "scored_frames": 15,
+        "visible_frames": 6,
+        "not_visible_frames": 9,
+        "uncertain_excluded": 3,
+        "true_positives": 2,
+        "false_positives": 0,
+        "misses": 4,
+        "true_negatives": 9,
+        "mislocalized_detections": 0,
+        "precision": 1.0,
+        "recall": 0.3333333333333333,
+        "median_center_error_px": 2.713984958238225
+      },
+      "frames": [
+        {
+          "source_frame": 310,
+          "label": "visible",
+          "label_center_px": [
+            533.0,
+            574.0
+          ],
+          "top_detection": {
+            "center_px": [
+              534.845947265625,
+              573.3735046386719
+            ],
+            "confidence": 0.5728501677513123
+          },
+          "center_error_px": 1.9493634205129817,
+          "outcome": "true_positive",
+          "tracker_observation_status": "observed"
+        },
+        {
+          "source_frame": 350,
+          "label": "visible",
+          "label_center_px": [
+            1138.5,
+            532.5
+          ],
+          "top_detection": {
+            "center_px": [
+              1141.9782104492188,
+              532.447509765625
+            ],
+            "confidence": 0.7598244547843933
+          },
+          "center_error_px": 3.4786064959634686,
+          "outcome": "true_positive",
+          "tracker_observation_status": "observed"
+        },
+        {
+          "source_frame": 377,
+          "label": "uncertain",
+          "label_center_px": null,
+          "top_detection": null,
+          "center_error_px": null,
+          "outcome": "excluded_uncertain",
+          "tracker_observation_status": "missing"
+        },
+        {
+          "source_frame": 379,
+          "label": "not_visible",
+          "label_center_px": null,
+          "top_detection": null,
+          "center_error_px": null,
+          "outcome": "true_negative",
+          "tracker_observation_status": "uncertain"
+        },
+        {
+          "source_frame": 382,
+          "label": "not_visible",
+          "label_center_px": null,
+          "top_detection": null,
+          "center_error_px": null,
+          "outcome": "true_negative",
+          "tracker_observation_status": "uncertain"
+        },
+        {
+          "source_frame": 385,
+          "label": "uncertain",
+          "label_center_px": null,
+          "top_detection": null,
+          "center_error_px": null,
+          "outcome": "excluded_uncertain",
+          "tracker_observation_status": "uncertain"
+        },
+        {
+          "source_frame": 390,
+          "label": "visible",
+          "label_center_px": [
+            923.0,
+            501.5
+          ],
+          "top_detection": null,
+          "center_error_px": null,
+          "outcome": "miss",
+          "tracker_observation_status": "missing"
+        },
+        {
+          "source_frame": 430,
+          "label": "visible",
+          "label_center_px": [
+            1665.5,
+            339.0
+          ],
+          "top_detection": null,
+          "center_error_px": null,
+          "outcome": "miss",
+          "tracker_observation_status": "missing"
+        },
+        {
+          "source_frame": 454,
+          "label": "not_visible",
+          "label_center_px": null,
+          "top_detection": null,
+          "center_error_px": null,
+          "outcome": "true_negative",
+          "tracker_observation_status": "missing"
+        },
+        {
+          "source_frame": 455,
+          "label": "not_visible",
+          "label_center_px": null,
+          "top_detection": null,
+          "center_error_px": null,
+          "outcome": "true_negative",
+          "tracker_observation_status": "missing"
+        },
+        {
+          "source_frame": 470,
+          "label": "not_visible",
+          "label_center_px": null,
+          "top_detection": null,
+          "center_error_px": null,
+          "outcome": "true_negative",
+          "tracker_observation_status": "uncertain"
+        },
+        {
+          "source_frame": 480,
+          "label": "not_visible",
+          "label_center_px": null,
+          "top_detection": null,
+          "center_error_px": null,
+          "outcome": "true_negative",
+          "tracker_observation_status": "uncertain"
+        },
+        {
+          "source_frame": 510,
+          "label": "not_visible",
+          "label_center_px": null,
+          "top_detection": null,
+          "center_error_px": null,
+          "outcome": "true_negative",
+          "tracker_observation_status": "uncertain"
+        },
+        {
+          "source_frame": 550,
+          "label": "not_visible",
+          "label_center_px": null,
+          "top_detection": null,
+          "center_error_px": null,
+          "outcome": "true_negative",
+          "tracker_observation_status": "uncertain"
+        },
+        {
+          "source_frame": 590,
+          "label": "not_visible",
+          "label_center_px": null,
+          "top_detection": null,
+          "center_error_px": null,
+          "outcome": "true_negative",
+          "tracker_observation_status": "uncertain"
+        },
+        {
+          "source_frame": 610,
+          "label": "uncertain",
+          "label_center_px": null,
+          "top_detection": null,
+          "center_error_px": null,
+          "outcome": "excluded_uncertain",
+          "tracker_observation_status": "missing"
+        },
+        {
+          "source_frame": 630,
+          "label": "visible",
+          "label_center_px": [
+            1157.0,
+            518.0
+          ],
+          "top_detection": null,
+          "center_error_px": null,
+          "outcome": "miss",
+          "tracker_observation_status": "missing"
+        },
+        {
+          "source_frame": 670,
+          "label": "visible",
+          "label_center_px": [
+            1096.5,
+            527.5
+          ],
+          "top_detection": null,
+          "center_error_px": null,
+          "outcome": "miss",
+          "tracker_observation_status": "missing"
+        }
+      ]
+    }
+  ],
+  "overall": {
+    "labelled_frames": 37,
+    "scored_frames": 30,
+    "visible_frames": 18,
+    "not_visible_frames": 12,
+    "uncertain_excluded": 7,
+    "true_positives": 8,
+    "false_positives": 2,
+    "misses": 10,
+    "true_negatives": 12,
+    "mislocalized_detections": 2,
+    "precision": 0.8,
+    "recall": 0.4444444444444444,
+    "median_center_error_px": 4.260634469913753
+  }
+}

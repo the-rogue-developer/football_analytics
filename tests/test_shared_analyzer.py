@@ -15,6 +15,7 @@ from unittest.mock import Mock, patch
 import cv2
 import numpy as np
 
+import ball_benchmark
 import pipeline
 from tests.synthetic_fixture import FRAME_COUNT, FRAME_LEVELS, write_frame_clip
 from tests.test_detection_cache import tensor
@@ -179,3 +180,54 @@ class SharedAnalyzerTest(unittest.TestCase):
         self.assertIn("Detecting from source frame 2", stdout)
         self.assertEqual(self.detector.call_count, 2)
         self.assert_artifacts(output)
+
+    def test_optional_ball_stage_keeps_player_exports_and_cache_compatible(self):
+        output = self.directory / "optional-ball"
+        files = pipeline.analyze_clip(self.config, output, log=lambda _: None)
+        expected = {name: files[name].read_bytes() for name in ("tracks", "player_stats")}
+        before = pipeline.load_json(files["run"])
+        cfg = pipeline.load_clip_config(self.config)
+        saved_track_dir = before["provenance"]["run_dir"]
+        legacy = pipeline.load_run(saved_track_dir, cfg)
+        self.assertEqual(len(legacy["frames"]), 3)
+        self.assert_artifacts(output)
+        self.detector.predict.assert_not_called()
+
+        self.spec["ball_tracking"] = {"device": "cpu"}
+        self.write_config()
+        empty = SimpleNamespace(xyxy=tensor(np.empty((0, 4))), cls=tensor(np.empty((0,))),
+                                conf=tensor(np.empty((0,))))
+        one = SimpleNamespace(xyxy=tensor(np.array([[20., 20., 26., 26.]])),
+                              cls=tensor(np.array([32.])), conf=tensor(np.array([.8])))
+        self.detector.names = {32: "sports ball"}
+        self.detector.predict.side_effect = [[SimpleNamespace(boxes=boxes)] for boxes in (one, empty, one)]
+        files = pipeline.analyze_clip(self.config, output, log=lambda _: None)
+        self.assertEqual(self.detector.call_count, 3)
+        self.assertEqual(self.detector.predict.call_count, 3)
+        for name, blob in expected.items():
+            self.assertEqual(files[name].read_bytes(), blob)
+        with files["ball"].open(encoding="utf-8", newline="") as handle:
+            rows = list(csv.DictReader(handle))
+        self.assertEqual([int(r["source_frame"]) for r in rows], [0, 2, 4])
+        self.assertEqual([float(r["timestamp_s"]) for r in rows], [0, 1, 2])
+        self.assertEqual([r["observation_status"] for r in rows], ["uncertain", "missing", "uncertain"])
+        manifest = pipeline.load_json(files["run"])
+        self.assertEqual(manifest["provenance"]["run_dir"], saved_track_dir)
+        self.assertEqual(manifest["files"]["ball.csv"]["rows"], 3)
+
+        annotation = self.directory / "ball-labels.json"
+        pipeline.save_json({
+            "schema_version": 1, "clip_id": "CPU fixture", "image_size_px": [64, 48], "source_fps": 2,
+            "source_video_sha256": manifest["source_video"]["sha256"],
+            "frames": {"0": {"status": "visible", "center_px": [23, 23]}, "2": {"status": "not_visible"}},
+        }, str(annotation))
+        scored = ball_benchmark.score_saved_ball_runs([(output, annotation)])
+        self.assertEqual(scored["overall"]["misses"], 1)
+        self.assertEqual(scored["overall"]["true_negatives"], 1)
+
+        self.spec["ball_tracking"] = False
+        self.write_config()
+        files = pipeline.analyze_clip(self.config, output, log=lambda _: None)
+        self.assert_artifacts(output)
+        self.assertEqual(self.detector.predict.call_count, 3)
+        self.assertEqual(pipeline.load_json(files["run"]), before)

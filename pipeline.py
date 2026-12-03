@@ -12,6 +12,7 @@ Typical use (shared by the CLI and notebook):
 import csv
 import glob
 import hashlib
+import io
 import json
 import math
 import os
@@ -30,6 +31,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
+import ball_tracking
 import pitch_reanchor
 
 __version__ = "1.0"
@@ -291,11 +293,30 @@ def load_clip_config(path):
         if anchors:
             raise ValueError("Choose either automatic_reanchor or calibration_keyframes for a clip")
 
+    ball = spec.get("ball_tracking", False)
+    if ball is True:
+        ball = {}
+    elif ball is False:
+        ball = None
+    else:
+        ball = _config_object(ball, "ball_tracking")
+    if ball is not None:
+        if ball.keys() - {"device", "height_annotations"}:
+            raise ValueError("ball_tracking supports device and height_annotations")
+        ball = dict(ball)
+        if "device" in ball:
+            ball["device"] = _config_text(ball["device"], "ball_tracking.device")
+        if "height_annotations" in ball:
+            ball["height_annotations"] = directory / _config_text(
+                ball["height_annotations"], "ball_tracking.height_annotations",
+            )
+
     cfg.update(
         pitch={"length_m": length, "width_m": width},
         calibration=calibration,
         calibration_keyframes=dict(sorted(anchors.items())),
         automatic_reanchor=automatic,
+        ball_tracking=ball,
         H0=H0,
         teams=teams,
         team_map=team_map,
@@ -1182,7 +1203,7 @@ def _is_finite_number(value):
         return False
 
 
-def _validate_detection_rows(records, schedule, offset, fps, path):
+def _validate_detection_rows(records, schedule, offset, fps, path, class_id):
     if not isinstance(records, list) or not records:
         _invalid_detection_chunk(path, "expected a nonempty frames list")
     stop = offset + len(records)
@@ -1201,13 +1222,13 @@ def _validate_detection_rows(records, schedule, offset, fps, path):
         for item in detections:
             if not isinstance(item, dict):
                 _invalid_detection_chunk(path, f"expected a detection object at source frame {source_frame}")
-            box, class_id, confidence = item.get("xyxy"), item.get("class_id"), item.get("confidence")
+            box, candidate_class, confidence = item.get("xyxy"), item.get("class_id"), item.get("confidence")
             if (not isinstance(box, list) or len(box) != 4
                     or not all(_is_finite_number(value) for value in box)
                     or box[0] > box[2] or box[1] > box[3]):
                 _invalid_detection_chunk(path, f"invalid xyxy box at source frame {source_frame}")
-            if type(class_id) is not int or class_id != PERSON_CLASS_ID:
-                _invalid_detection_chunk(path, f"invalid person class at source frame {source_frame}")
+            if type(candidate_class) is not int or candidate_class != class_id:
+                _invalid_detection_chunk(path, f"expected class {class_id} at source frame {source_frame}")
             if not _is_finite_number(confidence) or not 0 <= confidence <= 1:
                 _invalid_detection_chunk(path, f"invalid confidence at source frame {source_frame}")
 
@@ -1221,7 +1242,8 @@ def _read_detection_chunks(paths, identity, schedule):
         if chunk.get("identity") != identity:
             _invalid_detection_chunk(path, "cache identity does not match")
         records = chunk.get("frames")
-        _validate_detection_rows(records, schedule, offset, identity["sampling"]["fps"], path)
+        _validate_detection_rows(records, schedule, offset, identity["sampling"]["fps"], path,
+                                 identity["detector"]["class_id"])
         offset += len(records)
         yield records
 
@@ -1230,9 +1252,11 @@ def _cached_frame_count(paths, identity, schedule):
     return sum(len(records) for records in _read_detection_chunks(paths, identity, schedule))
 
 
-def _raw_person_detections(model, frame, settings):
-    boxes = model(frame, classes=[PERSON_CLASS_ID], conf=settings["conf"],
-                  imgsz=settings["imgsz"], verbose=False)[0].boxes
+def _raw_detections(model, frame, settings):
+    class_id = settings["class_id"]
+    options = {key: value for key, value in settings.items() if key != "class_id"}
+    predict = model if class_id == PERSON_CLASS_ID else model.predict
+    boxes = predict(frame, classes=[class_id], **options, verbose=False)[0].boxes
     if boxes is None:
         raise ValueError("Expected YOLO detection boxes for the raw person detection cache")
     return [
@@ -1243,8 +1267,16 @@ def _raw_person_detections(model, frame, settings):
     ]
 
 
-def run_detection(cfg, cache_root, log=print):
-    """Save raw person detections and return ('complete' or 'incomplete', cache_dir)."""
+def run_detection(cfg, cache_root, log=print, *, class_id=PERSON_CLASS_ID):
+    """Save raw detections for one supported class and return the cache status and path."""
+    if class_id == PERSON_CLASS_ID:
+        settings = {"class_id": class_id, "conf": cfg["conf"], "imgsz": cfg["imgsz"]}
+    elif class_id == ball_tracking.BALL_CLASS_ID:
+        options = ball_tracking.detector_options(cfg["imgsz"], cfg["conf"],
+                                                device=(cfg.get("ball_tracking") or {}).get("device"))
+        settings = dict(class_id=class_id, **options)
+    else:
+        raise ValueError(f"Unsupported detection cache class {class_id}")
     schedule = _source_frame_schedule(cfg)
     chunk_size = _config_integer(cfg["chunk"], "chunk", 1)
     source = Path(cfg["drive_clip"]).resolve()
@@ -1259,7 +1291,6 @@ def run_detection(cfg, cache_root, log=print):
         weights_hash, weights_stamp = _fingerprint(weights, "detector weights")
         input_files["detector weights"] = weights, weights_stamp
         fps = cfg["fps"]
-        settings = {"class_id": PERSON_CLASS_ID, "conf": cfg["conf"], "imgsz": cfg["imgsz"]}
         identity = {
             "schema_version": DETECTION_CACHE_SCHEMA_VERSION,
             "source_video_sha256": source_hash,
@@ -1289,7 +1320,7 @@ def run_detection(cfg, cache_root, log=print):
                 return
             offset = done - len(buffer)
             chunk_path = directory / _detection_chunk_name(offset)
-            _validate_detection_rows(buffer, schedule, offset, fps, chunk_path)
+            _validate_detection_rows(buffer, schedule, offset, fps, chunk_path, class_id)
             with _chunk_write_lock(directory):
                 verify_inputs()
                 if _detection_paths(directory) != paths:
@@ -1306,8 +1337,10 @@ def run_detection(cfg, cache_root, log=print):
                 break
             if model is None:
                 model = get_model(str(weights))
+                if class_id == ball_tracking.BALL_CLASS_ID and model.names.get(class_id) != "sports ball":
+                    raise ValueError("Ball tracking needs weights with COCO class 32 (sports ball)")
             record = _frame_info(source_frame, fps)
-            record["detections"] = _raw_person_detections(model, frame, settings)
+            record["detections"] = _raw_detections(model, frame, settings)
             buffer.append(record)
             done += 1
             if len(buffer) >= chunk_size:
@@ -1333,6 +1366,8 @@ def _detection_catalog(cache_dir):
                 or directory.name != _identity_key(identity)):
             raise ValueError("unknown schema or cache key")
         sampling = identity["sampling"]
+        if identity["detector"]["class_id"] not in (PERSON_CLASS_ID, ball_tracking.BALL_CLASS_ID):
+            raise ValueError("unsupported detection class")
         if not isinstance(sampling, dict) or not _is_finite_number(sampling.get("fps")) or sampling["fps"] <= 0:
             raise ValueError("invalid video sampling metadata")
         schedule = _source_frame_schedule(sampling)
@@ -1379,6 +1414,9 @@ def _read_bytetrack_settings(tracker_path):
 
 def replay_tracks(cache_dir, tracker_yaml):
     """Return one ByteTrack result per cached source frame, in source order."""
+    _, identity, _ = _detection_catalog(cache_dir)
+    if identity["detector"]["class_id"] != PERSON_CLASS_ID:
+        raise ValueError("Player replay requires a person detection cache")
     from ultralytics.engine.results import Boxes
     from ultralytics.trackers.byte_tracker import BYTETracker
     from ultralytics.utils import IterableSimpleNamespace
@@ -2141,8 +2179,98 @@ def _project_replayed_tracks(cfg, cache_dir, replayed, kmeans):
                 raw_visibility=raw_visibility, state=state)
 
 
+def _read_ball_heights(path, source_hash, schedule, image_size, inputs):
+    digest, stamp = _fingerprint(path, "reviewed ball heights")
+    data = _config_object(load_json(path), "Reviewed ball heights")
+    if data.get("schema_version") != 1 or data.get("source_video_sha256") != source_hash:
+        raise ValueError("Reviewed ball heights must use schema 1 and match the source video SHA-256")
+    heights = {}
+    for key, record in _config_object(data.get("frames"), "Reviewed ball height frames").items():
+        if not key.isascii() or not key.isdecimal() or str(int(key)) != key or int(key) not in schedule:
+            raise ValueError(f"Ball height review must refer to a sampled source frame, got {key!r}")
+        record = _config_object(record, f"Ball height at source frame {key}")
+        height = record.get("height_status")
+        if height not in ("grounded", "airborne"):
+            raise ValueError(f"Expected grounded or airborne ball height at source frame {key}")
+        (center,) = _landmark_array([record.get("center_px")], f"Ball height centre at source frame {key}")
+        if np.any(center < 0) or np.any(center >= image_size):
+            raise ValueError(f"Reviewed ball centre is outside the source image at frame {key}")
+        heights[int(key)] = (height, center)
+    inputs["reviewed ball heights"] = path, stamp
+    return heights, digest
+
+
+def _analyze_ball(cfg, work, detections, source, inputs, log):
+    with _open_video(source) as (capture, _, _):
+        image_size = tuple(int(capture.get(key)) for key in (cv2.CAP_PROP_FRAME_WIDTH, cv2.CAP_PROP_FRAME_HEIGHT))
+    if min(image_size) <= 0:
+        raise ValueError("Invalid video dimensions for ball tracking")
+    heights, height_hash = {}, None
+    height_path = cfg["ball_tracking"].get("height_annotations")
+    if height_path is not None:
+        heights, height_hash = _read_ball_heights(
+            height_path, detections["source_video_sha256"], _source_frame_schedule(cfg), image_size, inputs,
+        )
+    log("Loading sports-ball detections.")
+    status, cache = run_detection(cfg, work / "ball-detections", log=log, class_id=ball_tracking.BALL_CLASS_ID)
+    if status != "complete":
+        raise IncompleteProcessingError(f"Ball detection incomplete. Saved chunks are in {cache}. "
+                                        "Rerun with the same config and output directory to resume.")
+    _, identity, _ = _detection_catalog(cache)
+    if any(identity[key] != detections[key] for key in ("source_video_sha256", "weights_sha256", "sampling")):
+        raise ValueError("Ball detections and player detections must use the same video, weights, and source frames")
+    rows = ball_tracking.associate(iter_cached_detections(cache), image_size)
+    return rows, heights, {
+        "schema_version": 1, "detection_cache_key": cache.name, "detector": identity["detector"],
+        "weights_sha256": identity["weights_sha256"], "image_size_px": list(image_size),
+        "association": ball_tracking.POLICY, "height_annotations_sha256": height_hash,
+    }
+
+
+def _write_ball_csv(path, rows, heights, matrices, quality, pitch):
+    buffer = io.StringIO(newline="")
+    writer = csv.DictWriter(buffer, fieldnames=ball_tracking.COLUMNS, lineterminator="\n")
+    writer.writeheader()
+    for offset, row in enumerate(rows):
+        frame = row["source_frame"]
+        position = row["position"]
+        height, mapped = "unknown", None
+        review = heights.get(frame)
+        if (review is not None and row["observation_status"] == "observed"
+                and np.linalg.norm(position - review[1]) <= ball_tracking.POLICY["height_match_px"]):
+            height = review[0]
+        if height == "grounded" and quality[str(frame)]["status"] in {"calibrated", "accepted"}:
+            matrix = matrices.get(offset)
+            if _has_pitch_transform(matrix):
+                projected, valid, _ = _warp_points(matrix, [[position[0], row["contact_y"]]])
+                if valid[0] and (projected[0] >= 0).all() and (projected[0] <= pitch).all():
+                    mapped = projected[0]
+        writer.writerow({
+            "source_frame": frame, "timestamp_s": row["timestamp_s"],
+            "image_x_px": position[0] if position is not None else None,
+            "image_y_px": position[1] if position is not None else None,
+            "detection_confidence": row["detection_confidence"], "observation_status": row["observation_status"],
+            "height_status": height, "pitch_x_m": mapped[0] if mapped is not None else None,
+            "pitch_y_m": mapped[1] if mapped is not None else None,
+        })
+    _atomic_write(str(path), lambda handle: handle.write(buffer.getvalue().encode("utf-8")))
+
+
+def _remove_previous_ball_export(output):
+    path = output / "ball.csv"
+    if not path.is_file():
+        return
+    try:
+        saved = load_json(output / "run.json")["files"]["ball.csv"]["sha256"]
+        digest, _ = _fingerprint(path, "previous ball export")
+    except (KeyError, OSError, TypeError, ValueError):
+        return
+    if saved == digest:
+        path.unlink()
+
+
 def analyze_clip(config_path, output_dir, *, log=print):
-    """Run the shared CLI and Colab workflow and return paths to its four artifacts."""
+    """Run the shared CLI and Colab workflow and return paths to the saved artifacts."""
     cfg, work, cache_dir, tracker_path = _analyzer_inputs(config_path, output_dir, log)
     _, detection_identity, _ = _detection_catalog(cache_dir)
     source = Path(cfg["drive_clip"]).resolve()
@@ -2151,6 +2279,7 @@ def analyze_clip(config_path, output_dir, *, log=print):
         raise IncompleteProcessingError("Source video changed after detection. Rerun with the intended clip.")
     tracker_hash, tracker_stamp = _fingerprint(tracker_path, "tracker YAML")
     inputs = {"source video": (source, source_stamp), "tracker YAML": (tracker_path, tracker_stamp)}
+    ball = None if cfg.get("ball_tracking") is None else _analyze_ball(cfg, work, detection_identity, source, inputs, log)
 
     log("Replaying ByteTrack and mapping players to the pitch.")
     replayed = replay_tracks(cache_dir, tracker_path)
@@ -2179,11 +2308,23 @@ def analyze_clip(config_path, output_dir, *, log=print):
         manifest = load_json(files["run"])
         video_hash, _ = _fingerprint(files["minimap"], "minimap video")
         manifest["files"]["minimap.mp4"] = {"sha256": video_hash}
+        if ball is not None:
+            rows, heights, provenance = ball
+            files["ball"] = staging / "ball.csv"
+            _write_ball_csv(files["ball"], rows, heights, checkpoint["Hs"], manifest["mapping_quality"],
+                            _pitch_dimensions(cfg["pitch"]))
+            digest, _ = _fingerprint(files["ball"], "ball export")
+            manifest["files"]["ball.csv"] = {"sha256": digest, "rows": len(rows)}
+            manifest["provenance"]["ball_tracking"] = provenance
         save_json(manifest, str(files["run"]))
         _verify_input_files(inputs, run_dir)
 
         outputs = {name: output / path.name for name, path in files.items()}
         with _chunk_write_lock(output):
-            for name in ("tracks", "player_stats", "minimap", "run"):
-                os.replace(files[name], outputs[name])
+            if ball is None:
+                _remove_previous_ball_export(output)
+            for name, path in files.items():
+                if name != "run":
+                    os.replace(path, outputs[name])
+            os.replace(files["run"], outputs["run"])
     return outputs
