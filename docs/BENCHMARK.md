@@ -120,6 +120,13 @@ On [SNGS-090](../benchmarks/SNGS-090/task-17/README.md), all 15 attempts lacked
 identifying markings. Standard mapping preserved 400/400 usable frames, 42/42 landmark
 projections, and the Task 16 median and p95 of 1.80 m and 6.23 m.
 
+### Task 20 ball detection baseline
+
+YOLO11s matched 8 of 18 visible balls and returned 11 false positives across 30 scored
+frames. Seven uncertain frames were excluded. With a 10 px tolerance, pooled precision
+was 42.1%, recall was 44.4%, and median centre error was 4.12 px across the eight
+matches. [Ball benchmark protocol](BALL_BENCHMARK.md) · [Task 20 run record](../benchmarks/ball/task-20/README.md)
+
 ## Prepare the baseline
 
 Use three short continuous tactical-camera clips from distinct matches and a fourth clip of

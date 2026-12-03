@@ -1,0 +1,609 @@
+{
+  "schema_version": 1,
+  "match_tolerance_px": 10.0,
+  "weights": {
+    "name": "yolo11s.pt",
+    "sha256": "85a76fe86dd8afe384648546b56a7a78580c7cb7b404fc595f97969322d502d5"
+  },
+  "class_name": "sports ball",
+  "detector": {
+    "classes": [
+      32
+    ],
+    "imgsz": 1280,
+    "conf": 0.2,
+    "iou": 0.7,
+    "device": "cpu",
+    "rect": true,
+    "half": false,
+    "max_det": 300,
+    "agnostic_nms": false,
+    "augment": false
+  },
+  "runtime": {
+    "ultralytics": "8.4.225",
+    "torch": "2.15.0+cpu",
+    "opencv": "5.1.0"
+  },
+  "clips": [
+    {
+      "clip_id": "SNGS-045",
+      "source_video_sha256": "ee51600bf3d9e88b8cf0c18bf149594d367f5eda67b279374c028cb5424a8bc8",
+      "annotations_sha256": "4fc8ae3c7028c2a3db0e6354b0c6c282fd3958f51999767d758be5c84fffb54a",
+      "image_size_px": [
+        1920,
+        1080
+      ],
+      "source_fps": 25.0,
+      "metrics": {
+        "labelled_frames": 19,
+        "scored_frames": 15,
+        "visible_frames": 12,
+        "not_visible_frames": 3,
+        "uncertain_excluded": 4,
+        "true_positives": 6,
+        "false_positives": 4,
+        "misses": 6,
+        "true_negatives": 2,
+        "mislocalized_detections": 3,
+        "precision": 0.6,
+        "recall": 0.5,
+        "median_center_error_px": 4.7670073261628065
+      },
+      "frames": [
+        {
+          "source_frame": 10,
+          "label": "visible",
+          "label_center_px": [
+            1245.0,
+            895.0
+          ],
+          "top_detection": {
+            "bbox_xyxy_px": [
+              1231.24951171875,
+              888.3832397460938,
+              1248.312744140625,
+              905.4625854492188
+            ],
+            "confidence": 0.7377889156341553
+          },
+          "center_error_px": 5.561853876587643,
+          "outcome": "true_positive"
+        },
+        {
+          "source_frame": 31,
+          "label": "uncertain",
+          "label_center_px": null,
+          "top_detection": null,
+          "center_error_px": null,
+          "outcome": "excluded_uncertain"
+        },
+        {
+          "source_frame": 32,
+          "label": "uncertain",
+          "label_center_px": null,
+          "top_detection": null,
+          "center_error_px": null,
+          "outcome": "excluded_uncertain"
+        },
+        {
+          "source_frame": 33,
+          "label": "not_visible",
+          "label_center_px": null,
+          "top_detection": null,
+          "center_error_px": null,
+          "outcome": "true_negative"
+        },
+        {
+          "source_frame": 34,
+          "label": "visible",
+          "label_center_px": [
+            1327.5,
+            856.0
+          ],
+          "top_detection": null,
+          "center_error_px": null,
+          "outcome": "miss"
+        },
+        {
+          "source_frame": 50,
+          "label": "visible",
+          "label_center_px": [
+            1248.5,
+            765.0
+          ],
+          "top_detection": {
+            "bbox_xyxy_px": [
+              561.2638549804688,
+              604.0048828125,
+              577.5239868164062,
+              613.1046752929688
+            ],
+            "confidence": 0.3480844497680664
+          },
+          "center_error_px": 696.893229863755,
+          "outcome": "mislocalized"
+        },
+        {
+          "source_frame": 59,
+          "label": "uncertain",
+          "label_center_px": null,
+          "top_detection": null,
+          "center_error_px": null,
+          "outcome": "excluded_uncertain"
+        },
+        {
+          "source_frame": 60,
+          "label": "not_visible",
+          "label_center_px": null,
+          "top_detection": null,
+          "center_error_px": null,
+          "outcome": "true_negative"
+        },
+        {
+          "source_frame": 63,
+          "label": "not_visible",
+          "label_center_px": null,
+          "top_detection": {
+            "bbox_xyxy_px": [
+              539.3531494140625,
+              612.3500366210938,
+              555.530517578125,
+              621.341796875
+            ],
+            "confidence": 0.4820336103439331
+          },
+          "center_error_px": null,
+          "outcome": "false_positive"
+        },
+        {
+          "source_frame": 65,
+          "label": "uncertain",
+          "label_center_px": null,
+          "top_detection": null,
+          "center_error_px": null,
+          "outcome": "excluded_uncertain"
+        },
+        {
+          "source_frame": 66,
+          "label": "visible",
+          "label_center_px": [
+            1213.5,
+            729.0
+          ],
+          "top_detection": {
+            "bbox_xyxy_px": [
+              539.4142456054688,
+              613.6094970703125,
+              553.57177734375,
+              622.2963256835938
+            ],
+            "confidence": 0.24150198698043823
+          },
+          "center_error_px": 676.1876800366637,
+          "outcome": "mislocalized"
+        },
+        {
+          "source_frame": 90,
+          "label": "visible",
+          "label_center_px": [
+            1211.5,
+            756.0
+          ],
+          "top_detection": {
+            "bbox_xyxy_px": [
+              1202.0716552734375,
+              753.7208862304688,
+              1216.7548828125,
+              766.8202514648438
+            ],
+            "confidence": 0.881130039691925
+          },
+          "center_error_px": 4.753125747295624,
+          "outcome": "true_positive"
+        },
+        {
+          "source_frame": 130,
+          "label": "visible",
+          "label_center_px": [
+            1383.5,
+            833.0
+          ],
+          "top_detection": {
+            "bbox_xyxy_px": [
+              1378.4573974609375,
+              828.37939453125,
+              1395.384033203125,
+              844.456787109375
+            ],
+            "confidence": 0.6900101900100708
+          },
+          "center_error_px": 4.835766561642346,
+          "outcome": "true_positive"
+        },
+        {
+          "source_frame": 170,
+          "label": "visible",
+          "label_center_px": [
+            524.5,
+            542.5
+          ],
+          "top_detection": {
+            "bbox_xyxy_px": [
+              516.2900390625,
+              536.430908203125,
+              535.2315673828125,
+              552.3788452148438
+            ],
+            "confidence": 0.6147902607917786
+          },
+          "center_error_px": 2.2843336102004734,
+          "outcome": "true_positive"
+        },
+        {
+          "source_frame": 210,
+          "label": "visible",
+          "label_center_px": [
+            492.5,
+            627.0
+          ],
+          "top_detection": null,
+          "center_error_px": null,
+          "outcome": "miss"
+        },
+        {
+          "source_frame": 250,
+          "label": "visible",
+          "label_center_px": [
+            550.5,
+            816.0
+          ],
+          "top_detection": {
+            "bbox_xyxy_px": [
+              546.80078125,
+              809.6141967773438,
+              562.9641723632812,
+              826.2072143554688
+            ],
+            "confidence": 0.6380537748336792
+          },
+          "center_error_px": 4.780888905029988,
+          "outcome": "true_positive"
+        },
+        {
+          "source_frame": 290,
+          "label": "visible",
+          "label_center_px": [
+            1225.5,
+            477.5
+          ],
+          "top_detection": {
+            "bbox_xyxy_px": [
+              896.5675048828125,
+              580.5866088867188,
+              918.3468017578125,
+              596.8460083007812
+            ],
+            "confidence": 0.5008523464202881
+          },
+          "center_error_px": 336.9277661774693,
+          "outcome": "mislocalized"
+        },
+        {
+          "source_frame": 330,
+          "label": "visible",
+          "label_center_px": [
+            1354.0,
+            469.0
+          ],
+          "top_detection": null,
+          "center_error_px": null,
+          "outcome": "miss"
+        },
+        {
+          "source_frame": 370,
+          "label": "visible",
+          "label_center_px": [
+            1206.0,
+            566.0
+          ],
+          "top_detection": {
+            "bbox_xyxy_px": [
+              1199.52734375,
+              559.7237548828125,
+              1212.1715087890625,
+              572.4336547851562
+            ],
+            "confidence": 0.760388195514679
+          },
+          "center_error_px": 0.16990261681264301,
+          "outcome": "true_positive"
+        }
+      ]
+    },
+    {
+      "clip_id": "SNGS-090",
+      "source_video_sha256": "6b8c57163ba03221ffc406694cd99fa5b06a7ce16dfffcf082f1cc469cf856a2",
+      "annotations_sha256": "e503ab369129010cf3c5bf230a65290c0eb12f0692754c92c6ef50e97c3476ea",
+      "image_size_px": [
+        1920,
+        1080
+      ],
+      "source_fps": 25.0,
+      "metrics": {
+        "labelled_frames": 18,
+        "scored_frames": 15,
+        "visible_frames": 6,
+        "not_visible_frames": 9,
+        "uncertain_excluded": 3,
+        "true_positives": 2,
+        "false_positives": 7,
+        "misses": 4,
+        "true_negatives": 2,
+        "mislocalized_detections": 0,
+        "precision": 0.2222222222222222,
+        "recall": 0.3333333333333333,
+        "median_center_error_px": 2.713984958238225
+      },
+      "frames": [
+        {
+          "source_frame": 310,
+          "label": "visible",
+          "label_center_px": [
+            533.0,
+            574.0
+          ],
+          "top_detection": {
+            "bbox_xyxy_px": [
+              526.0572509765625,
+              564.6740112304688,
+              543.6346435546875,
+              582.072998046875
+            ],
+            "confidence": 0.5728501677513123
+          },
+          "center_error_px": 1.9493634205129817,
+          "outcome": "true_positive"
+        },
+        {
+          "source_frame": 350,
+          "label": "visible",
+          "label_center_px": [
+            1138.5,
+            532.5
+          ],
+          "top_detection": {
+            "bbox_xyxy_px": [
+              1135.0712890625,
+              526.9208374023438,
+              1148.8851318359375,
+              537.9741821289062
+            ],
+            "confidence": 0.7598244547843933
+          },
+          "center_error_px": 3.4786064959634686,
+          "outcome": "true_positive"
+        },
+        {
+          "source_frame": 377,
+          "label": "uncertain",
+          "label_center_px": null,
+          "top_detection": null,
+          "center_error_px": null,
+          "outcome": "excluded_uncertain"
+        },
+        {
+          "source_frame": 379,
+          "label": "not_visible",
+          "label_center_px": null,
+          "top_detection": {
+            "bbox_xyxy_px": [
+              1263.3355712890625,
+              312.69061279296875,
+              1272.921875,
+              319.5439758300781
+            ],
+            "confidence": 0.41046133637428284
+          },
+          "center_error_px": null,
+          "outcome": "false_positive"
+        },
+        {
+          "source_frame": 382,
+          "label": "not_visible",
+          "label_center_px": null,
+          "top_detection": {
+            "bbox_xyxy_px": [
+              1215.025390625,
+              377.15130615234375,
+              1221.8702392578125,
+              383.29266357421875
+            ],
+            "confidence": 0.20656169950962067
+          },
+          "center_error_px": null,
+          "outcome": "false_positive"
+        },
+        {
+          "source_frame": 385,
+          "label": "uncertain",
+          "label_center_px": null,
+          "top_detection": {
+            "bbox_xyxy_px": [
+              1203.0205078125,
+              375.30059814453125,
+              1210.9859619140625,
+              380.98419189453125
+            ],
+            "confidence": 0.3635910451412201
+          },
+          "center_error_px": null,
+          "outcome": "excluded_uncertain"
+        },
+        {
+          "source_frame": 390,
+          "label": "visible",
+          "label_center_px": [
+            923.0,
+            501.5
+          ],
+          "top_detection": null,
+          "center_error_px": null,
+          "outcome": "miss"
+        },
+        {
+          "source_frame": 430,
+          "label": "visible",
+          "label_center_px": [
+            1665.5,
+            339.0
+          ],
+          "top_detection": null,
+          "center_error_px": null,
+          "outcome": "miss"
+        },
+        {
+          "source_frame": 454,
+          "label": "not_visible",
+          "label_center_px": null,
+          "top_detection": null,
+          "center_error_px": null,
+          "outcome": "true_negative"
+        },
+        {
+          "source_frame": 455,
+          "label": "not_visible",
+          "label_center_px": null,
+          "top_detection": null,
+          "center_error_px": null,
+          "outcome": "true_negative"
+        },
+        {
+          "source_frame": 470,
+          "label": "not_visible",
+          "label_center_px": null,
+          "top_detection": {
+            "bbox_xyxy_px": [
+              1186.5926513671875,
+              501.07080078125,
+              1201.1619873046875,
+              507.87921142578125
+            ],
+            "confidence": 0.33467161655426025
+          },
+          "center_error_px": null,
+          "outcome": "false_positive"
+        },
+        {
+          "source_frame": 480,
+          "label": "not_visible",
+          "label_center_px": null,
+          "top_detection": {
+            "bbox_xyxy_px": [
+              783.7681884765625,
+              328.63189697265625,
+              792.1022338867188,
+              337.6390686035156
+            ],
+            "confidence": 0.33294910192489624
+          },
+          "center_error_px": null,
+          "outcome": "false_positive"
+        },
+        {
+          "source_frame": 510,
+          "label": "not_visible",
+          "label_center_px": null,
+          "top_detection": {
+            "bbox_xyxy_px": [
+              1183.893310546875,
+              501.24932861328125,
+              1200.1435546875,
+              506.94189453125
+            ],
+            "confidence": 0.21010933816432953
+          },
+          "center_error_px": null,
+          "outcome": "false_positive"
+        },
+        {
+          "source_frame": 550,
+          "label": "not_visible",
+          "label_center_px": null,
+          "top_detection": {
+            "bbox_xyxy_px": [
+              250.58396911621094,
+              444.58038330078125,
+              261.61468505859375,
+              452.12615966796875
+            ],
+            "confidence": 0.26315388083457947
+          },
+          "center_error_px": null,
+          "outcome": "false_positive"
+        },
+        {
+          "source_frame": 590,
+          "label": "not_visible",
+          "label_center_px": null,
+          "top_detection": {
+            "bbox_xyxy_px": [
+              674.1828002929688,
+              352.4323425292969,
+              685.865966796875,
+              359.87109375
+            ],
+            "confidence": 0.26359161734580994
+          },
+          "center_error_px": null,
+          "outcome": "false_positive"
+        },
+        {
+          "source_frame": 610,
+          "label": "uncertain",
+          "label_center_px": null,
+          "top_detection": null,
+          "center_error_px": null,
+          "outcome": "excluded_uncertain"
+        },
+        {
+          "source_frame": 630,
+          "label": "visible",
+          "label_center_px": [
+            1157.0,
+            518.0
+          ],
+          "top_detection": null,
+          "center_error_px": null,
+          "outcome": "miss"
+        },
+        {
+          "source_frame": 670,
+          "label": "visible",
+          "label_center_px": [
+            1096.5,
+            527.5
+          ],
+          "top_detection": null,
+          "center_error_px": null,
+          "outcome": "miss"
+        }
+      ]
+    }
+  ],
+  "overall": {
+    "labelled_frames": 37,
+    "scored_frames": 30,
+    "visible_frames": 18,
+    "not_visible_frames": 12,
+    "uncertain_excluded": 7,
+    "true_positives": 8,
+    "false_positives": 11,
+    "misses": 10,
+    "true_negatives": 4,
+    "mislocalized_detections": 3,
+    "precision": 0.42105263157894735,
+    "recall": 0.4444444444444444,
+    "median_center_error_px": 4.115866121629546
+  }
+}

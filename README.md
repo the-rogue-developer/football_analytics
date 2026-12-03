@@ -408,6 +408,8 @@ coordinates stay off the minimap. A frame with no observations still shows the f
 ## Results
 
 See [the clip benchmark](docs/BENCHMARK.md) for annotation, evaluation, and baseline instructions.
+See the [ball detection benchmark](docs/BALL_BENCHMARK.md) for the reviewed visibility
+labels, scoring rules, and YOLO11s baseline.
 
 Tested on a 10-second clip with 20 outfield players visible (10 per team).
 

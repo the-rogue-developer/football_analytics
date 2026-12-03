@@ -1,0 +1,162 @@
+{
+  "schema_version": 1,
+  "clip_id": "SNGS-045",
+  "source_video_sha256": "ee51600bf3d9e88b8cf0c18bf149594d367f5eda67b279374c028cb5424a8bc8",
+  "image_size_px": [
+    1920,
+    1080
+  ],
+  "source_fps": 25.0,
+  "imported_labels": {
+    "file": "Labels-GameState.json",
+    "sha256": "d76cd00dceedcb34215b4cf1574c18bdc53245c46dfc99bc787a7c3655b3e722"
+  },
+  "frames": {
+    "10": {
+      "status": "visible",
+      "soccernet_annotation_id": "2045000256",
+      "center_px": [
+        1245.0,
+        895.0
+      ],
+      "review": "Distinct yellow ball at the near touchline beside a boot."
+    },
+    "31": {
+      "status": "uncertain",
+      "soccernet_annotation_id": "2045000771",
+      "review": "Ball trajectory overlaps the yellow player's arm and shirt. The round edge is indistinguishable."
+    },
+    "32": {
+      "status": "uncertain",
+      "review": "Blur between overlapping players could contain a sliver of the ball."
+    },
+    "33": {
+      "status": "not_visible",
+      "review": "Hidden in the near-touchline challenge. The ball reappears next to the yellow player in frame 34."
+    },
+    "34": {
+      "status": "visible",
+      "soccernet_annotation_id": "2045000844",
+      "center_px": [
+        1327.5,
+        856.0
+      ],
+      "review": "Yellow ball reappears beside the near-side player's shorts."
+    },
+    "50": {
+      "status": "visible",
+      "soccernet_annotation_id": "2045001234",
+      "center_px": [
+        1248.5,
+        765.0
+      ],
+      "review": "Ball visible on the right side of yellow No. 20 against the shaded grass."
+    },
+    "59": {
+      "status": "uncertain",
+      "soccernet_annotation_id": "2045001450",
+      "review": "Ball blends with the raised yellow boot at the start of the occlusion."
+    },
+    "60": {
+      "status": "not_visible",
+      "review": "Ball is obscured behind the two yellow players."
+    },
+    "63": {
+      "status": "not_visible",
+      "review": "Ball remains behind yellow No. 20 during the challenge."
+    },
+    "65": {
+      "status": "uncertain",
+      "review": "Pale detail at the edge of the shorts cannot be separated reliably from the emerging ball."
+    },
+    "66": {
+      "status": "visible",
+      "soccernet_annotation_id": "2045001612",
+      "center_px": [
+        1213.5,
+        729.0
+      ],
+      "review": "Distinct ball emerges to the left of No. 20."
+    },
+    "90": {
+      "status": "visible",
+      "soccernet_annotation_id": "2045002189",
+      "center_px": [
+        1211.5,
+        756.0
+      ],
+      "review": "Distinct yellow ball below the raised boot."
+    },
+    "130": {
+      "status": "visible",
+      "soccernet_annotation_id": "2045003211",
+      "center_px": [
+        1383.5,
+        833.0
+      ],
+      "review": "Round yellow ball visible on the shaded turf below the players."
+    },
+    "170": {
+      "status": "visible",
+      "soccernet_annotation_id": "2045004187",
+      "center_px": [
+        524.5,
+        542.5
+      ],
+      "review": "Clear ball moving over open shaded turf."
+    },
+    "210": {
+      "status": "visible",
+      "soccernet_annotation_id": "2045004932",
+      "center_px": [
+        492.5,
+        627.0
+      ],
+      "review": "Airborne ball is distinct above the hooped player's head."
+    },
+    "250": {
+      "status": "visible",
+      "soccernet_annotation_id": "2045005591",
+      "center_px": [
+        550.5,
+        816.0
+      ],
+      "review": "Ball visible beside a player and a bright boot."
+    },
+    "290": {
+      "status": "visible",
+      "soccernet_annotation_id": "2045006388",
+      "center_px": [
+        1225.5,
+        477.5
+      ],
+      "review": "Blurred yellow ball crosses into sunlight. Frames 287?292 confirm the moving centre."
+    },
+    "330": {
+      "status": "visible",
+      "soccernet_annotation_id": "2045007314",
+      "center_px": [
+        1354,
+        469
+      ],
+      "imported_center_px": [
+        1354.5,
+        459.5
+      ],
+      "review": "Bright ball beside the yellow player in sunlight. Re-centred on the source pixels using frames 327?332."
+    },
+    "370": {
+      "status": "visible",
+      "soccernet_annotation_id": "2045008041",
+      "center_px": [
+        1206,
+        566
+      ],
+      "imported_center_px": [
+        1206.5,
+        546.0
+      ],
+      "review": "Bright yellow ball below the imported centre. Re-centred using frames 367?372."
+    }
+  }
+}

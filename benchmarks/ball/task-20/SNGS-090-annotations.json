@@ -1,0 +1,126 @@
+{
+  "schema_version": 1,
+  "clip_id": "SNGS-090",
+  "source_video_sha256": "6b8c57163ba03221ffc406694cd99fa5b06a7ce16dfffcf082f1cc469cf856a2",
+  "image_size_px": [
+    1920,
+    1080
+  ],
+  "source_fps": 25.0,
+  "imported_labels": {
+    "file": "Labels-GameState.json",
+    "sha256": "a141987e27794bfa7945ce1710629d43776aeaac25399d3f1e57de7d6959b4e5"
+  },
+  "frames": {
+    "310": {
+      "status": "visible",
+      "soccernet_annotation_id": "2090005617",
+      "center_px": [
+        533,
+        574
+      ],
+      "imported_center_px": [
+        561.5,
+        554.0
+      ],
+      "review": "White airborne ball just above the blue player's head. Re-centred using frames 307?312."
+    },
+    "350": {
+      "status": "visible",
+      "soccernet_annotation_id": "2090006361",
+      "center_px": [
+        1138.5,
+        532.5
+      ],
+      "review": "Distinct white ball above open grass, ahead of the hooped player."
+    },
+    "377": {
+      "status": "uncertain",
+      "soccernet_annotation_id": "2090006890",
+      "review": "Ball approaches the two players. The patch beside the hooped player cannot be separated from their overlap."
+    },
+    "379": {
+      "status": "not_visible",
+      "review": "Ball disappears behind the two players after being visible in frame 375."
+    },
+    "382": {
+      "status": "not_visible",
+      "review": "Players still overlap at the ball's location before it reappears by the blue player's leg."
+    },
+    "385": {
+      "status": "uncertain",
+      "soccernet_annotation_id": "2090007015",
+      "review": "Pale detail overlaps the blue player's lower leg, making the ball centre unclear."
+    },
+    "390": {
+      "status": "visible",
+      "soccernet_annotation_id": "2090007096",
+      "center_px": [
+        923.0,
+        501.5
+      ],
+      "review": "Visible white edge of the ball just to the right of the blue player's leg."
+    },
+    "430": {
+      "status": "visible",
+      "soccernet_annotation_id": "2090007762",
+      "center_px": [
+        1665.5,
+        339.0
+      ],
+      "review": "White airborne ball is visible above the goalkeeper's glove against the hoardings."
+    },
+    "454": {
+      "status": "not_visible",
+      "soccernet_annotation_id": "2090008101",
+      "review": "The ball exits the top edge after frame 453. The source label persists in a crowd patch."
+    },
+    "455": {
+      "status": "not_visible",
+      "review": "The ball has cleared the top edge. Flags and faces remain visible in the stands."
+    },
+    "470": {
+      "status": "not_visible",
+      "review": "Ball remains out of the shot. Goal net, ads, and goalkeeper boots are distractors."
+    },
+    "480": {
+      "status": "not_visible",
+      "review": "Play is stopped after the ball left the shot. Bright gloves, boots and hoardings remain."
+    },
+    "510": {
+      "status": "not_visible",
+      "review": "Ball hasn't returned. Reviewed the goal mouth, players, touchlines and stands."
+    },
+    "550": {
+      "status": "not_visible",
+      "review": "Still awaiting the restart. Fixed light patches beside the hoardings remain in view."
+    },
+    "590": {
+      "status": "not_visible",
+      "review": "Camera pans toward the restart. Fixed white marks are present near the goal line and stands."
+    },
+    "610": {
+      "status": "uncertain",
+      "soccernet_annotation_id": "2090010428",
+      "review": "Pale moving detail at the advertising board on ball return is hard to distinguish from the board."
+    },
+    "630": {
+      "status": "visible",
+      "soccernet_annotation_id": "2090010744",
+      "center_px": [
+        1157.0,
+        518.0
+      ],
+      "review": "Ball stands out on the grass below the advertising board."
+    },
+    "670": {
+      "status": "visible",
+      "soccernet_annotation_id": "2090011403",
+      "center_px": [
+        1096.5,
+        527.5
+      ],
+      "review": "Small white ball next to the corner-side player and hoardings."
+    }
+  }
+}
