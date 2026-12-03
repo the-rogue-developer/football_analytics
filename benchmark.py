@@ -30,7 +30,7 @@ def _run_inputs(export_dir, run_dir):
     export_dir = Path(export_dir)
     manifest = pipeline.load_json(export_dir / "run.json")
     schema = manifest["schema_version"]
-    if schema not in (1, 2, pipeline.TRACK_EXPORT_SCHEMA_VERSION):
+    if schema not in (1, 2, 3, pipeline.TRACK_EXPORT_SCHEMA_VERSION):
         raise ValueError("Unsupported export schema version")
     source_hash = manifest["source_video"]["sha256"]
     sampling = manifest["sampling"]
@@ -98,6 +98,8 @@ def _read_tracks(path, expected_hash, timing, schema):
         required = set(pipeline.TRACK_EXPORT_BASE_COLUMNS)
         if schema >= 3:
             required.add("role")
+        if schema >= 4:
+            required.add("raw_track_id")
         if required - set(reader.fieldnames or ()):
             raise ValueError("tracks.csv is missing required export columns")
         for row in reader:

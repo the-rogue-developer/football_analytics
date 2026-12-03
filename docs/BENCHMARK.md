@@ -98,6 +98,14 @@ reviewed cluster assignments, held-out roles, and separate report. Team accuracy
 101/110 (91.8%) with 2/110 (1.8%) unknown. Role accuracy was 117/119 (98.3%) with
 2/119 (1.7%) unknown. Referees without a team annotation contribute to role evaluation.
 
+### Task 16 track stitching evaluation
+
+The [SNGS-090 Task 16 record](../benchmarks/SNGS-090/task-16/README.md) reuses the
+Task 15 config, detections, nine held-out frames, and 25 px matching threshold. ID switches
+fell from 21 to 20 over the same 95 matched-identity comparisons. Match coverage stayed
+at 119/125 (95.2%). Source footage supports both accepted links. Image-edge checks
+also ruled out two preliminary links, one visually supported and one unconfirmed.
+
 ## Prepare the baseline
 
 Use three short continuous tactical-camera clips from distinct matches and a fourth clip of

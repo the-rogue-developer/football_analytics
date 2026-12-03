@@ -19,7 +19,7 @@ TRACK_COLUMNS = [
     "source_frame", "timestamp_s", "track_id", "team", "image_x_px", "image_y_px",
     "pitch_x_m", "pitch_y_m", "mapping_status",
     "mapping_quality", "camera_reference_frame", "camera_inlier_count",
-    "camera_inlier_coverage", "camera_residual_px", "role",
+    "camera_inlier_coverage", "camera_residual_px", "role", "raw_track_id",
 ]
 STATS_COLUMNS = ["player_id", "team", "role", "seconds_visible", "distance_m", "top_speed_kmh"]
 
@@ -69,7 +69,7 @@ class RunExportsTest(unittest.TestCase):
 
     def assert_manifest(self, outputs, track_count, stats_count):
         manifest = json.loads(outputs["run"].read_text(encoding="utf-8"))
-        self.assertEqual(manifest["schema_version"], 3)
+        self.assertEqual(manifest["schema_version"], 4)
         self.assertEqual(manifest["source_video"], {"path": str(self.clip), "sha256": self.source_hash})
         self.assertEqual(manifest["sampling"], {
             "start": 0, "n_frames": 5, "stride": 2, "source_fps": CLIP_FPS,
@@ -103,6 +103,7 @@ class RunExportsTest(unittest.TestCase):
         self.assertEqual(columns, TRACK_COLUMNS)
         self.assertEqual([int(row["source_frame"]) for row in tracks], [0, 2, 4])
         self.assertEqual([float(row["timestamp_s"]) for row in tracks], [0.0, 1.0, 2.0])
+        self.assertTrue(all(row["raw_track_id"] == row["track_id"] == "41" for row in tracks))
         self.assertEqual([row["mapping_status"] for row in tracks], ["mapped", "mapped", "unmapped"])
         self.assertEqual([row["mapping_quality"] for row in tracks],
                          ["legacy_unverified", "legacy_unverified", "excluded"])

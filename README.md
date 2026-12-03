@@ -257,6 +257,43 @@ valid player position. It excludes interpolated intervals and is the basis for t
 minimum by default. The CPU fixture checks 2 m/s at stride 1 and 2 against 7.2 km/h with a
 tolerance of **0.1 km/h**.
 
+### Track stitching
+
+The exporter can link two ByteTrack fragments with the same known team and the same
+player or goalkeeper role. It checks the raw visibility spans before pitch filtering.
+The spans must be disjoint, and the endpoints must lie on the same trusted pitch-mapping
+segment. Rejected camera estimates and manual calibration resets break a segment.
+
+- Each endpoint needs at least four consecutive, on-pitch samples spanning at least
+  0.12 s within a 0.28 s window. Boxes that touch or extend beyond the image border
+  cannot support this fit. A linear fit must have at most 0.6 m RMS error and an
+  estimated speed of at most 11.5 m/s.
+- The gap can be at most 0.8 s. Straight-line displacement can be at most
+  `11.5 × gap_s + 0.5` metres. Motion predicted from each endpoint must come within
+  `0.6 + 1.6 × gap_s` metres of the opposite endpoint.
+- With at least two usable torso colours at each end, the Euclidean distance between
+  the median OpenCV LAB colours must be at most 22. If either endpoint lacks enough
+  appearance samples, the gap must be at most 0.4 s and both prediction errors at
+  most 0.75 m.
+- Each endpoint must have exactly one eligible partner in its direction. Competing
+  links stay separate. Historical checkpoints without raw visibility keep their saved IDs.
+
+The earliest fragment ID represents the entire stitched track. To correct team or
+role after reviewing a track, add an optional top-level `track_overrides` object to
+the clip config. Its keys are raw IDs, and each entry can set either or both fields.
+An override on any fragment applies to its entire final track. Conflicting overrides
+keep the fragments separate. Use configured team names, `other`, or `unknown` for
+team, and one of the kit roles for role. An override must name a raw track with
+exported observations in a complete run.
+
+```json
+{
+  "track_overrides": {
+    "38": {"team": "home", "role": "goalkeeper"}
+  }
+}
+```
+
 ### Saved run exports
 
 Export a saved tracking run to a directory you choose. Use the config from that run so the
@@ -269,12 +306,13 @@ files = pipeline.export_run(cfg, "runs/match", "exports/match")
 The function returns paths keyed by `tracks`, `player_stats`, and `run`. Both CSVs use UTF-8
 and have headers even when there are no rows.
 
-#### Export schema version 3
+#### Export schema version 4
 
 | `tracks.csv` columns | Meaning |
 |---|---|
 | `source_frame`, `timestamp_s` | Zero-based frame index and timestamp in seconds in the original video. Frames with no track observations produce no rows. |
-| `track_id`, `team`, `role` | Saved track ID and independently voted team and role. A goalkeeper can have a team. Unknown values are literal `unknown`. |
+| `track_id`, `team`, `role` | Final track ID, team, and role after stitching and any manual overrides. A goalkeeper can have a team. Unknown values are literal `unknown`. |
+| `raw_track_id` | Original tracker ID before stitching. The resumable tracking module includes its session offset in this ID. |
 | `image_x_px`, `image_y_px` | Foot position in image pixels, measured at the bottom centre of the bounding box from the top-left of the image. |
 | `pitch_x_m`, `pitch_y_m` | Foot position in metres along the pitch length and width. Both fields are blank when the mapping is unavailable. |
 | `mapping_status` | `mapped` when both pitch coordinates are usable, or `unmapped` when the transform or projected point is unavailable or invalid. Image coordinates are present in either case. |
@@ -296,8 +334,10 @@ Unavailable evidence is JSON `null`. Its status is `complete`
 when every scheduled frame was saved, including frames with no tracks. Provenance includes the
 pipeline version, checkpoint directory and identity, and movement stats settings.
 `provenance.calibration_anchors` lists every configured anchor from the saved run with its
-original source frame, derived timestamp, landmarks, and homography. The shared analyzer
-also records the detection cache key and
+original source frame, derived timestamp, landmarks, and homography.
+`provenance.stitching` records the acceptance policy, accepted raw ID pairs with their
+source frames and motion and appearance evidence, and the overrides applied to final IDs.
+The shared analyzer also records the detection cache key and
 minimap SHA-256. Checkpoint
 identity fields are null for an older run without a versioned identity. The exporter writes
 `run.json` last with each CSV's SHA-256 and row count.

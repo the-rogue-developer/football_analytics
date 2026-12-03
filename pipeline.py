@@ -20,6 +20,7 @@ import shutil
 import tempfile
 import time
 from collections import Counter, defaultdict
+from bisect import bisect_right
 from contextlib import contextmanager
 from copy import deepcopy
 from itertools import chain
@@ -33,13 +34,14 @@ __version__ = "1.0"
 
 CHECKPOINT_SCHEMA_VERSION = 1
 DETECTION_CACHE_SCHEMA_VERSION = 1
-TRACK_EXPORT_SCHEMA_VERSION = 3
+TRACK_EXPORT_SCHEMA_VERSION = 4
 TRACK_EXPORT_BASE_COLUMNS = (
     "source_frame", "timestamp_s", "track_id", "team", "image_x_px", "image_y_px",
     "pitch_x_m", "pitch_y_m", "mapping_status",
 )
 TRACK_EXPORT_COLUMNS = (*TRACK_EXPORT_BASE_COLUMNS, "mapping_quality", "camera_reference_frame",
-                        "camera_inlier_count", "camera_inlier_coverage", "camera_residual_px", "role")
+                        "camera_inlier_count", "camera_inlier_coverage", "camera_residual_px", "role",
+                        "raw_track_id")
 UNKNOWN_KIT_LABEL = "unknown"
 KIT_ROLES = {"player", "goalkeeper", "referee", "other", UNKNOWN_KIT_LABEL}
 KIT_AMBIGUITY_DISTANCE_RATIO = 1.15
@@ -50,6 +52,14 @@ CAMERA_MAPPING_POLICY = {
     "max_corner_shift_diagonals": 0.35,
 }
 USABLE_MAPPING_QUALITY = {"calibrated", "accepted", "legacy_unverified"}
+STITCH_POLICY = {
+    "version": 1, "require_unclipped_boxes": True,
+    "max_gap_s": 0.8, "motion_window_s": 0.28, "min_samples": 4,
+    "min_motion_span_s": 0.12, "max_fit_error_m": 0.6, "max_speed_mps": 11.5,
+    "displacement_slack_m": 0.5, "prediction_slack_m": 0.6, "prediction_growth_mps": 1.6,
+    "min_appearance_samples": 2, "max_appearance_lab": 22.0,
+    "no_appearance_gap_s": 0.4, "no_appearance_error_m": 0.75,
+}
 PERSON_CLASS_ID = 0
 MAX_INTERPOLATION_GAP_S = 1.0
 _TIME_EPSILON_S = 1e-9
@@ -183,6 +193,24 @@ def _calibration_anchor(value, name, pitch_dimensions):
             "pitch_points": pitch_points.tolist()}, homography.tolist()
 
 
+def _track_overrides(value, teams):
+    overrides = {}
+    for key, item in _config_object(value, "track_overrides").items():
+        if not isinstance(key, str) or not key.isascii() or not key.isdecimal() or str(int(key)) != key:
+            raise ValueError(f"track_overrides key {key!r} must be a nonnegative raw track ID")
+        label = _config_object(item, f"track_overrides[{key}]")
+        if not label or label.keys() - {"team", "role"}:
+            raise ValueError(f"track_overrides[{key}] requires a team, role, or both")
+        if "team" in label and _config_text(label["team"], "override team") not in set(teams) | {
+            "other", UNKNOWN_KIT_LABEL
+        }:
+            raise ValueError(f"Unknown override team for track {key}: {label['team']!r}")
+        if "role" in label and _config_text(label["role"], "override role") not in KIT_ROLES:
+            raise ValueError(f"Unknown override role for track {key}: {label['role']!r}")
+        overrides[int(key)] = {field: text.strip() for field, text in label.items()}
+    return overrides
+
+
 def load_clip_config(path):
     """Read and validate a per-clip JSON file before loading any detector."""
     spec = _config_object(load_json(path), "Clip config")
@@ -257,6 +285,7 @@ def load_clip_config(path):
         H0=H0,
         teams=teams,
         team_map=team_map,
+        track_overrides=_track_overrides(spec.get("track_overrides", {}), teams),
     )
     return cfg
 
@@ -818,6 +847,7 @@ def _run_identity(cfg, H0, kmeans, team_map, source_hash):
         "team cluster centres": centres,
         "team labels": {"teams": cfg.get("teams"), "clusters": team_map},
         "kit classification": {"version": 1, "ambiguity distance ratio": KIT_AMBIGUITY_DISTANCE_RATIO},
+        "track appearance": "torso LAB and box visibility v1",
         "detector settings": {"confidence": cfg["conf"], "image size": cfg["imgsz"]},
         "camera mapping": CAMERA_MAPPING_POLICY.copy(),
     }
@@ -866,6 +896,9 @@ def _classify_track_rows(frame, mask, boxes, ids, homography, kmeans, team_map):
         return []
 
     assignments = [(UNKNOWN_KIT_LABEL, UNKNOWN_KIT_LABEL)] * len(keep)
+    appearance = [None] * len(keep)
+    for index, colour in zip(coloured, colours, strict=True):
+        appearance[index] = colour.tolist()
     if kmeans is not None and colours:
         for index, labels in zip(coloured, _kit_labels(team_map, kmeans, np.asarray(colours)), strict=True):
             assignments[index] = labels
@@ -875,8 +908,10 @@ def _classify_track_rows(frame, mask, boxes, ids, homography, kmeans, team_map):
         projected, valid, _ = _warp_points(homography, feet)
         for index in np.flatnonzero(valid):
             points[index] = projected[index].tolist()
-    return [(track_id, *map(float, box), team, *point, role)
-            for (track_id, box), (team, role), point in zip(keep, assignments, points, strict=True)]
+    height, width = frame.shape[:2]
+    return [(track_id, *map(float, box), team, *point, role, colour,
+             bool(0 < box[0] < box[2] < width - 1 and 0 < box[1] < box[3] < height - 1))
+            for (track_id, box), (team, role), point, colour in zip(keep, assignments, points, appearance, strict=True)]
 
 
 def run(cfg, run_dir, H0=None, kmeans=None, team_map=None, log=print):
@@ -945,7 +980,7 @@ def run(cfg, run_dir, H0=None, kmeans=None, team_map=None, log=print):
                            np.asarray(state["reference_homography"], dtype=float))
         decoded = _decode_schedule(cap, schedule[f:])
 
-        buf_rows, buf_H, buf_info, buf_quality = {}, {}, {}, {}
+        buf_rows, buf_H, buf_info, buf_quality, buf_visibility = {}, {}, {}, {}, {}
         settings = identity["detector settings"]
         fps = identity["frame range"]["fps"]
         t0, f_at_t0 = time.time(), f
@@ -960,6 +995,7 @@ def run(cfg, run_dir, H0=None, kmeans=None, team_map=None, log=print):
                 run_dir, files, min(buf_rows),
                 dict(schema_version=CHECKPOINT_SCHEMA_VERSION, run_identity=identity,
                      frames=buf_rows, Hs=buf_H, frame_info=buf_info, mapping_quality=buf_quality,
+                     raw_visibility=buf_visibility,
                      state=state_out),
             )
             rate = (f - f_at_t0) / max(time.time() - t0, 1e-6)
@@ -970,6 +1006,7 @@ def run(cfg, run_dir, H0=None, kmeans=None, team_map=None, log=print):
             buf_H.clear()
             buf_info.clear()
             buf_quality.clear()
+            buf_visibility.clear()
 
         model = None
         for source_frame, frame in decoded:
@@ -987,6 +1024,7 @@ def run(cfg, run_dir, H0=None, kmeans=None, team_map=None, log=print):
             homography, evidence = mapping.advance(source_frame, frame, mask, boxes_all)
             rows = _classify_track_rows(frame, mask, boxes_all, ids, homography, kmeans, team_map)
             buf_rows[f] = [(track_id + session * SESSION_STEP, *data) for track_id, *data in rows]
+            buf_visibility[f] = [int(track_id) + session * SESSION_STEP for track_id in ids] if ids is not None else []
             buf_H[f] = homography
             buf_info[f] = _frame_info(source_frame, fps)
             buf_quality[f] = evidence
@@ -1006,8 +1044,8 @@ def run(cfg, run_dir, H0=None, kmeans=None, team_map=None, log=print):
 def load_run(run_dir, cfg=None):
     """Load frames, homographies and source timings keyed by sampled-frame offset.
 
-    Each row is (id, x1, y1, x2, y2, team_guess, pitch_x, pitch_y, role_guess).
-    Older rows omit the final role field.
+    Each row is (id, x1, y1, x2, y2, team_guess, pitch_x, pitch_y, role_guess,
+    torso_lab, unclipped_box). Older rows may omit the fields after pitch_y.
     Older chunks can still be inspected. Pass the original cfg to recover
     timings from chunks without frame_info.
     """
@@ -1017,6 +1055,7 @@ def load_run(run_dir, cfg=None):
 
 def _load_run_chunks(files, cfg):
     frames, Hs, frame_info, mapping_quality = {}, {}, {}, {}
+    raw_visibility = {}
     checkpoint = None
     for path in files:
         checkpoint = load_pickle(path)
@@ -1024,12 +1063,14 @@ def _load_run_chunks(files, cfg):
         Hs.update(checkpoint["Hs"])
         frame_info.update(checkpoint.get("frame_info", {}))
         mapping_quality.update(checkpoint.get("mapping_quality", {}))
+        raw_visibility.update(checkpoint.get("raw_visibility", {}))
     if cfg is not None:
         schedule = _source_frame_schedule(cfg)
         for f in frames:
             if f not in frame_info:
                 frame_info[f] = _frame_info(schedule[f], cfg["fps"])
-    return dict(frames=frames, Hs=Hs, frame_info=frame_info, mapping_quality=mapping_quality), checkpoint
+    return dict(frames=frames, Hs=Hs, frame_info=frame_info, mapping_quality=mapping_quality,
+                raw_visibility=raw_visibility), checkpoint
 
 
 # --------------------------------------------------------------------------
@@ -1330,30 +1371,129 @@ def trajectories(frames, ids=None):
     return traj
 
 
-def merge_ids(traj, id_team, max_dist=6.0, max_gap=90, max_overlap=10):
-    """Join IDs that are the same player: same team, new starts as the old ends, close together."""
-    ids = [t for t in id_team if id_team[t] not in {"other", UNKNOWN_KIT_LABEL} and t in traj]
-    span = {t: (min(traj[t]), max(traj[t])) for t in ids}
-    ids.sort(key=lambda t: span[t][0])
-    merge, used = {}, set()
-    for new in ids:
-        s_new = span[new][0]
-        p_new = np.array(traj[new][s_new])
-        best, best_d = None, max_dist
-        for old in ids:
-            if old == new or old in used or id_team[old] != id_team[new]:
+def _stitch_endpoint(observations, frame_info, groups, pitch_size, tail):
+    ordered = reversed(observations) if tail else iter(observations)
+    offset = observations[-1 if tail else 0][0]
+    reference = frame_info[offset]
+    timestamp = reference["timestamp_s"]
+    group = groups[offset]
+    if group < 0:
+        return None
+
+    times, points, colours = [], [], []
+    previous = None
+    for frame, row in ordered:
+        elapsed = frame_info[frame]["timestamp_s"] - timestamp
+        if (len(row) < 11 or not row[10]
+                or abs(elapsed) > STITCH_POLICY["motion_window_s"] + _TIME_EPSILON_S or groups[frame] != group
+                or (previous is not None and abs(previous - frame) != 1)):
+            break
+        point = _finite_position(row[6:8])
+        if point is None or np.any(point < 0) or np.any(point > pitch_size):
+            break
+        times.append(elapsed)
+        points.append(point)
+        colour = np.asarray(row[9], dtype=float)
+        if colour.shape == (3,) and np.isfinite(colour).all():
+            colours.append(colour)
+        previous = frame
+    if (len(times) < STITCH_POLICY["min_samples"]
+            or abs(times[-1]) < STITCH_POLICY["min_motion_span_s"] - _TIME_EPSILON_S):
+        return None
+
+    centered = np.asarray(times) - np.mean(times)
+    positions = np.asarray(points)
+    mean = positions.mean(axis=0)
+    velocity = centered @ (positions - mean) / (centered @ centered)
+    fitted = mean + centered[:, None] * velocity
+    fit_error = float(np.sqrt(np.mean(np.sum((positions - fitted) ** 2, axis=1))))
+    if fit_error > STITCH_POLICY["max_fit_error_m"] or np.linalg.norm(velocity) > STITCH_POLICY["max_speed_mps"]:
+        return None
+    colour = np.median(colours, axis=0) if len(colours) >= STITCH_POLICY["min_appearance_samples"] else None
+    return dict(source_frame=reference["source_frame"], timestamp_s=timestamp, group=group,
+                point=positions[0], velocity=velocity, fit_error_m=fit_error, appearance=colour)
+
+
+def _stitch_evidence(tail, head):
+    gap = head["timestamp_s"] - tail["timestamp_s"]
+    if not 0 < gap <= STITCH_POLICY["max_gap_s"] + _TIME_EPSILON_S or tail["group"] != head["group"]:
+        return None
+    displacement = head["point"] - tail["point"]
+    if np.linalg.norm(displacement) > STITCH_POLICY["max_speed_mps"] * gap + STITCH_POLICY["displacement_slack_m"]:
+        return None
+    forward = float(np.linalg.norm(displacement - gap * tail["velocity"]))
+    backward = float(np.linalg.norm(displacement - gap * head["velocity"]))
+    limit = STITCH_POLICY["prediction_slack_m"] + STITCH_POLICY["prediction_growth_mps"] * gap
+    if max(forward, backward) > limit:
+        return None
+    appearance = None
+    if tail["appearance"] is not None and head["appearance"] is not None:
+        appearance = float(np.linalg.norm(tail["appearance"] - head["appearance"]))
+        if appearance > STITCH_POLICY["max_appearance_lab"]:
+            return None
+    elif (gap > STITCH_POLICY["no_appearance_gap_s"] + _TIME_EPSILON_S
+          or max(forward, backward) > STITCH_POLICY["no_appearance_error_m"]):
+        return None
+    return dict(gap_s=gap, displacement_m=float(np.linalg.norm(displacement)),
+                forward_error_m=forward, backward_error_m=backward, appearance_distance_lab=appearance)
+
+
+def merge_ids(tracks, frame_info, teams, roles, groups, pitch_size, overrides, spans):
+    """Link only mutually unique, nonoverlapping endpoints with compatible player labels."""
+    starts, ends = {}, {}
+    for track, observations in tracks.items():
+        if teams[track] in {"other", UNKNOWN_KIT_LABEL} or roles[track] not in {"player", "goalkeeper"}:
+            continue
+        for endpoints, tail in ((starts, False), (ends, True)):
+            index = -1 if tail else 0
+            if track not in spans or observations[index][0] != spans[track][index]:
                 continue
-            s_old, e_old = span[old]
-            if s_old >= s_new:
+            endpoint = _stitch_endpoint(observations, frame_info, groups, pitch_size, tail)
+            if endpoint is not None:
+                endpoints[track] = endpoint
+
+    sorted_ends = sorted(ends, key=lambda track: ends[track]["timestamp_s"])
+    end_times = [ends[track]["timestamp_s"] for track in sorted_ends]
+    candidates, outgoing = [], Counter()
+    incoming = Counter()
+    for new in sorted(starts, key=lambda track: (starts[track]["timestamp_s"], track)):
+        head = starts[new]
+        timestamp = head["timestamp_s"]
+        first = bisect_right(end_times, timestamp - STITCH_POLICY["max_gap_s"] - _TIME_EPSILON_S)
+        stop = bisect_right(end_times, timestamp - _TIME_EPSILON_S)
+        for old in sorted_ends[first:stop]:
+            if (teams[old], roles[old]) != (teams[new], roles[new]):
                 continue
-            if -max_overlap <= s_new - e_old <= max_gap:
-                d = np.linalg.norm(p_new - np.array(traj[old][e_old]))
-                if d < best_d:
-                    best, best_d = old, d
-        if best is not None:
-            merge[new] = best
-            used.add(best)
-    return merge
+            tail = ends[old]
+            evidence = _stitch_evidence(tail, head)
+            if evidence is not None:
+                candidates.append((old, new, evidence))
+                outgoing[old] += 1
+                incoming[new] += 1
+
+    merges, accepted = {}, []
+    final_overrides = dict(overrides)
+    for old, new, evidence in candidates:
+        if outgoing[old] != 1 or incoming[new] != 1:
+            continue
+        root = root_of(old, merges)
+        earlier, later = final_overrides.get(root, {}), final_overrides.get(new, {})
+        if any(earlier[key] != later[key] for key in earlier.keys() & later.keys()):
+            continue
+        if earlier or later:
+            final_overrides[root] = {**earlier, **later}
+            final_overrides.pop(new, None)
+        merges[new] = old
+        tail, head = ends[old], starts[new]
+        accepted.append(dict(
+            from_raw_track_id=old, to_raw_track_id=new, track_id=root,
+            team=teams[old], role=roles[old],
+            from_source_frame=tail["source_frame"], to_source_frame=head["source_frame"],
+            from_pitch_m=tail["point"].tolist(), to_pitch_m=head["point"].tolist(),
+            from_velocity_mps=tail["velocity"].tolist(), to_velocity_mps=head["velocity"].tolist(),
+            from_fit_error_m=tail["fit_error_m"], to_fit_error_m=head["fit_error_m"], **evidence,
+        ))
+    return merges, accepted, final_overrides
 
 
 def root_of(t, merge):
@@ -1364,17 +1504,18 @@ def root_of(t, merge):
 
 def finalize(frames, id_team, merge, force_other=()):
     """Apply merges and manual overrides. Returns final_team {id: team}, final_traj {id: {f: (x, y)}}."""
-    id_team = dict(id_team)
-    for t in force_other:
-        if t in id_team:
-            id_team[t] = "other"
     traj = trajectories(frames, set(id_team))
     final_team, final_traj = {}, defaultdict(dict)
     for t in id_team:
         if t in traj:
             r = root_of(t, merge)
+            if final_traj[r].keys() & traj[t].keys():
+                raise ValueError(f"Overlapping tracks would share final track {r}")
             final_team[r] = id_team[t]
             final_traj[r].update(traj[t])
+    for t in force_other:
+        if t in traj:
+            final_team[root_of(t, merge)] = "other"
     return final_team, final_traj
 
 
@@ -1572,10 +1713,40 @@ def _frame_mapping_quality(matrix, evidence, excluded=False):
     return quality
 
 
-def _export_track_rows(data, offsets, quality_by_frame):
-    frames, frame_info = data["frames"], data["frame_info"]
+def _stitch_export_tracks(data, offsets, quality, cfg, segment_starts):
+    frames, timing = data["frames"], data["frame_info"]
     teams, _ = vote_teams(frames, min_frames=1)
     roles, _ = vote_roles(frames, min_frames=1)
+    overrides = {track: label for track, label in cfg.get("track_overrides", {}).items() if track in teams}
+    if len(offsets) == len(_source_frame_schedule(cfg)) and overrides.keys() != cfg.get("track_overrides", {}).keys():
+        missing = sorted(cfg["track_overrides"].keys() - overrides.keys())
+        raise ValueError(f"No exported observations for overridden raw track IDs {missing}")
+
+    merges, accepted, final_overrides = {}, [], overrides
+    if cfg.get("pitch") and offsets and set(data["raw_visibility"]) == set(offsets):
+        invalid = {i for i in offsets if quality[str(timing[i]["source_frame"])]["status"]
+                   not in {"calibrated", "accepted"}}
+        _, _, groups = _stats_timing((), None, timing, invalid, segment_starts)
+        tracks = defaultdict(list)
+        spans = {}
+        for offset in offsets:
+            for row in frames[offset]:
+                tracks[row[0]].append((offset, row))
+            for track in data["raw_visibility"][offset]:
+                first, _ = spans.get(track, (offset, offset))
+                spans[track] = (first, offset)
+        merges, accepted, final_overrides = merge_ids(
+            tracks, timing, teams, roles, groups, _pitch_dimensions(cfg["pitch"]), overrides, spans,
+        )
+    for track, override in final_overrides.items():
+        teams[track] = override.get("team", teams[track])
+        roles[track] = override.get("role", roles[track])
+    audit = dict(policy=STITCH_POLICY, accepted_merges=accepted, applied_overrides=final_overrides)
+    return merges, teams, roles, audit
+
+
+def _export_track_rows(data, offsets, quality_by_frame, merges, teams, roles):
+    frames, frame_info = data["frames"], data["frame_info"]
     paths = defaultdict(dict)
     rows = []
     for offset in offsets:
@@ -1583,7 +1754,8 @@ def _export_track_rows(data, offsets, quality_by_frame):
         quality = quality_by_frame[str(source_frame)]
         mapped_frame = quality["status"] in USABLE_MAPPING_QUALITY
 
-        for track_id, x1, _, x2, y2, _, pitch_x, pitch_y, *_ in frames[offset]:
+        for raw_id, x1, _, x2, y2, _, pitch_x, pitch_y, *_ in frames[offset]:
+            track_id = root_of(raw_id, merges)
             if offset in paths[track_id]:
                 raise ValueError(f"Duplicate track ID {track_id} at source frame "
                                  f"{frame_info[offset]['source_frame']}")
@@ -1606,8 +1778,9 @@ def _export_track_rows(data, offsets, quality_by_frame):
                 camera_inlier_coverage=quality["inlier_coverage"],
                 camera_residual_px=quality["residual_px"],
                 role=roles[track_id],
+                raw_track_id=raw_id,
             ))
-    return rows, teams, roles, paths
+    return rows, paths
 
 
 def export_run(cfg, run_dir, output_dir, *, invalid_frames=(), min_seconds=2.0,
@@ -1642,7 +1815,8 @@ def export_run(cfg, run_dir, output_dir, *, invalid_frames=(), min_seconds=2.0,
             invalid_frames.add(offset)
         if source_frame in reset_frames:
             segment_starts.add(offset)
-    rows, teams, roles, paths = _export_track_rows(data, offsets, quality_by_frame)
+    merges, teams, roles, stitching = _stitch_export_tracks(data, offsets, quality_by_frame, cfg, segment_starts)
+    rows, paths = _export_track_rows(data, offsets, quality_by_frame, merges, teams, roles)
     tracks = pd.DataFrame.from_records(rows, columns=TRACK_EXPORT_COLUMNS)
     for column in ("camera_reference_frame", "camera_inlier_count"):
         tracks[column] = tracks[column].astype("Int64")
@@ -1672,6 +1846,7 @@ def export_run(cfg, run_dir, output_dir, *, invalid_frames=(), min_seconds=2.0,
             "checkpoint_schema_version": checkpoint.get("schema_version") if checkpoint else None,
             "checkpoint_identity": identity,
             "calibration_anchors": anchors,
+            "stitching": stitching,
             "stats": {"min_seconds": float(min_seconds), "max_gap_seconds": float(max_gap_seconds)},
         },
     }
@@ -1870,7 +2045,7 @@ def preview_team_clusters(config_path, output_dir, *, log=print):
 
 def _project_replayed_tracks(cfg, cache_dir, replayed, kmeans):
     schedule = _source_frame_schedule(cfg)
-    frames, homographies, frame_info, mapping_quality = {}, {}, {}, {}
+    frames, homographies, frame_info, mapping_quality, raw_visibility = {}, {}, {}, {}, {}
     mapping = _PitchMapping(np.asarray(cfg["H0"], dtype=float), cfg.get("calibration_keyframes", {}))
     with _open_scheduled_clip(cfg) as capture:
         decoded = _decode_schedule(capture, schedule)
@@ -1887,15 +2062,17 @@ def _project_replayed_tracks(cfg, cache_dir, replayed, kmeans):
             boxes = [item["xyxy"] for item in detection["detections"]]
             homography, evidence = mapping.advance(source_frame, image, mask, boxes)
             tracks = tracked["tracks"]
+            raw_visibility[offset] = [item["raw_track_id"] for item in tracks]
             frames[offset] = _classify_track_rows(
-                image, mask, [item["xyxy"] for item in tracks], [item["raw_track_id"] for item in tracks],
+                image, mask, [item["xyxy"] for item in tracks], raw_visibility[offset],
                 homography, kmeans, cfg["team_map"],
             )
             homographies[offset] = homography
             frame_info[offset] = dict(source_frame=source_frame, timestamp_s=tracked["timestamp_s"])
             mapping_quality[offset] = evidence
     state = dict(f_next=len(frames), session=0, **mapping.checkpoint())
-    return dict(frames=frames, Hs=homographies, frame_info=frame_info, mapping_quality=mapping_quality, state=state)
+    return dict(frames=frames, Hs=homographies, frame_info=frame_info, mapping_quality=mapping_quality,
+                raw_visibility=raw_visibility, state=state)
 
 
 def analyze_clip(config_path, output_dir, *, log=print):

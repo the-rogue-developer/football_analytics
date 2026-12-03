@@ -1,0 +1,159 @@
+{
+  "clip_id": "SNGS-090",
+  "source_video_sha256": "6b8c57163ba03221ffc406694cd99fa5b06a7ce16dfffcf082f1cc469cf856a2",
+  "policy": {
+    "version": 1,
+    "require_unclipped_boxes": true,
+    "max_gap_s": 0.8,
+    "motion_window_s": 0.28,
+    "min_samples": 4,
+    "min_motion_span_s": 0.12,
+    "max_fit_error_m": 0.6,
+    "max_speed_mps": 11.5,
+    "displacement_slack_m": 0.5,
+    "prediction_slack_m": 0.6,
+    "prediction_growth_mps": 1.6,
+    "min_appearance_samples": 2,
+    "max_appearance_lab": 22.0,
+    "no_appearance_gap_s": 0.4,
+    "no_appearance_error_m": 0.75
+  },
+  "accepted_merges": [
+    {
+      "from_raw_track_id": 15,
+      "to_raw_track_id": 144,
+      "track_id": 15,
+      "team": "right",
+      "role": "player",
+      "from_source_frame": 415,
+      "to_source_frame": 435,
+      "from_pitch_m": [
+        78.49029284804556,
+        25.483541190213614
+      ],
+      "to_pitch_m": [
+        78.89362976794128,
+        23.998133647482707
+      ],
+      "from_velocity_mps": [
+        1.6074144544605489,
+        -2.6478904549869586
+      ],
+      "to_velocity_mps": [
+        -0.4412807257027955,
+        -1.0305118041694996
+      ],
+      "from_fit_error_m": 0.07588940637857906,
+      "to_fit_error_m": 0.06202775887596862,
+      "gap_s": 0.7999999999999972,
+      "displacement_m": 1.539193372826443,
+      "forward_error_m": 1.0860671331976715,
+      "backward_error_m": 1.0044905210001862,
+      "appearance_distance_lab": 2.0615528128088303,
+      "inspected_source_frames": [
+        412,
+        415,
+        422,
+        428,
+        435,
+        439
+      ],
+      "review": "supported",
+      "observation": "The right-team player can be followed beside a teammate through the blurred pan."
+    },
+    {
+      "from_raw_track_id": 38,
+      "to_raw_track_id": 150,
+      "track_id": 38,
+      "team": "left",
+      "role": "player",
+      "from_source_frame": 437,
+      "to_source_frame": 445,
+      "from_pitch_m": [
+        86.63044398868058,
+        42.366901282732265
+      ],
+      "to_pitch_m": [
+        88.09302023572904,
+        42.385719470454006
+      ],
+      "from_velocity_mps": [
+        4.100585303525969,
+        -2.937425970166182
+      ],
+      "to_velocity_mps": [
+        6.485890999803414,
+        -2.0337701163496407
+      ],
+      "from_fit_error_m": 0.1964966895820878,
+      "to_fit_error_m": 0.17990875811139365,
+      "gap_s": 0.3200000000000003,
+      "displacement_m": 1.4626973038258768,
+      "forward_error_m": 0.9705172466208847,
+      "backward_error_m": 0.9077744349836591,
+      "appearance_distance_lab": 2.0615528128088303,
+      "inspected_source_frames": [
+        434,
+        437,
+        440,
+        442,
+        445,
+        449
+      ],
+      "review": "supported",
+      "observation": "Blue No. 19 runs along the same pitch marking through the tracking gap."
+    }
+  ],
+  "rejected_after_review": [
+    {
+      "from_raw_track_id": 14,
+      "to_raw_track_id": 26,
+      "from_source_frame": 306,
+      "to_source_frame": 325,
+      "inspected_source_frames": [
+        303,
+        304,
+        305,
+        306,
+        307,
+        308,
+        310,
+        312,
+        317,
+        319,
+        321,
+        323,
+        324,
+        325,
+        326,
+        329
+      ],
+      "review": "unresolved",
+      "observation": "A player leaves the picture on the right. The fragment's ending box reaches x=1932.43 px on the 1920 px image. A similar kit reappears, but the player cannot be followed while off-screen. The image-edge rule keeps these tracks separate."
+    },
+    {
+      "from_raw_track_id": 28,
+      "to_raw_track_id": 101,
+      "from_source_frame": 419,
+      "to_source_frame": 428,
+      "inspected_source_frames": [
+        416,
+        417,
+        419,
+        420,
+        421,
+        422,
+        423,
+        424,
+        425,
+        426,
+        427,
+        428,
+        430,
+        432
+      ],
+      "review": "visually_supported_but_not_stitched",
+      "observation": "The right-team player's yellow boots and stance remain visible through the pan. At frame 431 the restarting box extends to x=-3.68 px, leaving only three consecutive unclipped observations at its start."
+    }
+  ]
+}
