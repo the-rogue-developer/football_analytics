@@ -1,0 +1,86 @@
+{
+  "video_path": "C:/Users/Ritikesh/Documents/ChatGPT/football project/benchmark-inputs/SNGS-090/SNGS-090.mp4",
+  "start": 300,
+  "n_frames": 400,
+  "stride": 1,
+  "pitch": {
+    "length_m": 105,
+    "width_m": 68
+  },
+  "calibration": {
+    "source_frame": 300,
+    "image_points": [
+      [
+        64.344,
+        516.995
+      ],
+      [
+        73.854,
+        700.702
+      ],
+      [
+        1476.524,
+        330.306
+      ],
+      [
+        1753.742,
+        420.936
+      ]
+    ],
+    "pitch_points": [
+      [
+        52.5,
+        24.85
+      ],
+      [
+        52.5,
+        43.15
+      ],
+      [
+        105.0,
+        0.0
+      ],
+      [
+        99.5,
+        24.84
+      ]
+    ]
+  },
+  "teams": [
+    "left",
+    "right"
+  ],
+  "chunk": 25,
+  "team_map": {
+    "0": {
+      "team": "unknown",
+      "role": "unknown"
+    },
+    "1": {
+      "team": "left",
+      "role": "player"
+    },
+    "2": {
+      "team": "right",
+      "role": "player"
+    },
+    "3": {
+      "team": "other",
+      "role": "referee"
+    },
+    "4": {
+      "team": "right",
+      "role": "goalkeeper"
+    },
+    "5": {
+      "team": "left",
+      "role": "player"
+    }
+  },
+  "detector": {
+    "weights": "C:/Users/Ritikesh/Documents/Projects/football_analytics/yolo11s.pt",
+    "conf": 0.2,
+    "imgsz": 1280
+  },
+  "tracker": "C:/Users/Ritikesh/Documents/Projects/football_analytics/bytetrack_football.yaml"
+}

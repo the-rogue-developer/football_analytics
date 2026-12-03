@@ -79,7 +79,7 @@ source-frame range length, and `stride` to the sampling step.
 | `pitch.length_m`, `pitch.width_m` | Positive pitch dimensions in metres. Use a pitch corner as the origin, with x along the length and y along the width. |
 | `calibration.source_frame`, `calibration.image_points`, `calibration.pitch_points` | The source frame must equal `start`. Supply at least four usable image and pitch points in matching order. |
 | `calibration_keyframes` (optional) | A list of additional anchors with `source_frame`, `image_points`, and `pitch_points`. Use a unique sampled source frame after `start` and four or more usable landmark pairs per anchor. |
-| `teams`, `team_map` | Two distinct team names and a map from contiguous cluster IDs starting at `"0"` to a team name or `"other"`. |
+| `teams`, `team_map` | Two distinct team names and a map from contiguous cluster IDs starting at `"0"`. Each entry is a team string or a reviewed object with separate `team` and `role` fields. |
 | `detector.weights`, `detector.conf`, `detector.imgsz` | Ultralytics weights name or a path relative to the JSON file, confidence in `(0, 1]`, and positive integer inference size. |
 | `tracker` | A ByteTrack YAML path relative to the JSON file or `"bytetrack.yaml"`. |
 
@@ -97,9 +97,34 @@ source-frame range length, and `stride` to the sampling step.
    cv2.imwrite("team_clusters.jpg", sheet)
    ```
 
-3. Inspect the contact sheet and assign each cluster to a team or `"other"` for officials and
-   staff. Keep the number of clusters fixed when relabelling. Recheck the sheet if the video,
+3. Inspect the contact sheet on non-evaluation frames and assign each cluster a team and,
+   where identifiable, a role. Keep the number of clusters fixed when relabelling. Recheck the sheet if the video,
    frame sampling, detector settings, or number of clusters changes.
+
+For a clip with `"teams": ["North", "South"]`, a reviewed assignment can look like this.
+
+```json
+{
+  "team_map": {
+    "0": "North",
+    "1": {"team": "South", "role": "goalkeeper"},
+    "2": {"team": "other", "role": "referee"},
+    "3": {"team": "unknown", "role": "unknown"}
+  }
+}
+```
+
+Team accepts a configured name, `other` for a known non-team participant, or `unknown`
+for an ambiguous assignment. Role accepts `player`, `goalkeeper`, `referee`, `other`,
+or `unknown`. A team string retains the team label and supplies an unknown role.
+An omitted field in a reviewed object also defaults to unknown.
+
+With reviewed assignments, centres within 15% of the closest LAB distance are considered
+together. Team and role are evaluated independently, and disagreements produce `unknown`
+for that field. Unusable crops have unknown team and role. Track voting picks the most frequent
+value for each field independently, including unknown votes. A tie yields `unknown`.
+Kit assignments and the classification policy are part of the saved tracking identity.
+Changing kit labels can reuse raw detections.
 
 For manual re-anchoring, choose each keyframe from the original footage and record new
 landmark pairs in the same pitch coordinate system. For example, if source frame 240 belongs
@@ -244,12 +269,12 @@ files = pipeline.export_run(cfg, "runs/match", "exports/match")
 The function returns paths keyed by `tracks`, `player_stats`, and `run`. Both CSVs use UTF-8
 and have headers even when there are no rows.
 
-#### Export schema version 2
+#### Export schema version 3
 
 | `tracks.csv` columns | Meaning |
 |---|---|
 | `source_frame`, `timestamp_s` | Zero-based frame index and timestamp in seconds in the original video. Frames with no track observations produce no rows. |
-| `track_id`, `team` | Saved player track ID and the majority-vote team label for that ID. |
+| `track_id`, `team`, `role` | Saved track ID and independently voted team and role. A goalkeeper can have a team. Unknown values are literal `unknown`. |
 | `image_x_px`, `image_y_px` | Foot position in image pixels, measured at the bottom centre of the bounding box from the top-left of the image. |
 | `pitch_x_m`, `pitch_y_m` | Foot position in metres along the pitch length and width. Both fields are blank when the mapping is unavailable. |
 | `mapping_status` | `mapped` when both pitch coordinates are usable, or `unmapped` when the transform or projected point is unavailable or invalid. Image coordinates are present in either case. |
@@ -258,9 +283,11 @@ and have headers even when there are no rows.
 | `camera_inlier_count`, `camera_inlier_coverage`, `camera_residual_px` | RANSAC inlier count, the smaller of the two inlier hulls as a fraction of image area, and the fit's RMS reprojection error in pixels. Unavailable evidence is blank. |
 
 Pass `invalid_frames` as sampled-frame keys to mark an additional frame as unmapped.
-`player_stats.csv` has `player_id`, `team`, `seconds_visible` (seconds), `distance_m` (metres),
-and `top_speed_kmh` (km/h). Join `player_id` to `tracks.csv`'s `track_id`. Stats cover the IDs
-that qualify under `compute_stats()` and split movement at invalid mappings and manual keyframes.
+`player_stats.csv` has `player_id`, `team`, `role`, `seconds_visible` (seconds),
+`distance_m` (metres), and `top_speed_kmh` (km/h). Join `player_id` to `tracks.csv`'s
+`track_id`. Player and goalkeeper tracks can qualify, along with team-labelled tracks
+from team-only configs. Referees and other roles remain in `tracks.csv`. Movement splits
+at invalid mappings and manual keyframes.
 
 `run.json` records the schema version, source video path and SHA-256, source frame range and
 stride, source FPS, and expected and processed sampled-frame counts. Its `mapping_quality`

@@ -1,0 +1,42 @@
+{
+  "frames_reviewed": [
+    330,
+    361,
+    392,
+    422,
+    453,
+    484,
+    514,
+    545,
+    576,
+    606,
+    637,
+    668
+  ],
+  "crops_reviewed": 164,
+  "fit_crop_count": 202,
+  "matches_by_cluster": {
+    "0": {
+      "left/player": 3,
+      "right/player": 4,
+      "no_team/referee": 1
+    },
+    "1": {
+      "left/player": 29
+    },
+    "2": {
+      "right/player": 72
+    },
+    "3": {
+      "no_team/referee": 11,
+      "right/player": 1
+    },
+    "4": {
+      "right/goalkeeper": 6
+    },
+    "5": {
+      "left/player": 19,
+      "right/goalkeeper": 2
+    }
+  }
+}

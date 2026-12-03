@@ -161,10 +161,11 @@ class ClipConfigTest(unittest.TestCase):
                 self.assertEqual(len(rows), 1)
                 self.assertEqual(rows[0][5], team)
                 if offset == 0:
-                    np.testing.assert_allclose(rows[0][6:], point, atol=1e-6)
+                    np.testing.assert_allclose(rows[0][6:8], point, atol=1e-6)
                 else:
-                    self.assertEqual(rows[0][6:], (None, None))
+                    self.assertEqual(rows[0][6:8], (None, None))
                     self.assertEqual(data["mapping_quality"][offset]["status"], "featureless")
+                self.assertEqual(rows[0][8], "unknown")
 
     def test_invalid_landmark_arrays_fail_before_inference(self):
         path, spec = self.make_match("invalid_landmarks")

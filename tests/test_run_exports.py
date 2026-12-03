@@ -19,9 +19,9 @@ TRACK_COLUMNS = [
     "source_frame", "timestamp_s", "track_id", "team", "image_x_px", "image_y_px",
     "pitch_x_m", "pitch_y_m", "mapping_status",
     "mapping_quality", "camera_reference_frame", "camera_inlier_count",
-    "camera_inlier_coverage", "camera_residual_px",
+    "camera_inlier_coverage", "camera_residual_px", "role",
 ]
-STATS_COLUMNS = ["player_id", "team", "seconds_visible", "distance_m", "top_speed_kmh"]
+STATS_COLUMNS = ["player_id", "team", "role", "seconds_visible", "distance_m", "top_speed_kmh"]
 
 
 def read_csv(path):
@@ -69,7 +69,7 @@ class RunExportsTest(unittest.TestCase):
 
     def assert_manifest(self, outputs, track_count, stats_count):
         manifest = json.loads(outputs["run"].read_text(encoding="utf-8"))
-        self.assertEqual(manifest["schema_version"], 2)
+        self.assertEqual(manifest["schema_version"], 3)
         self.assertEqual(manifest["source_video"], {"path": str(self.clip), "sha256": self.source_hash})
         self.assertEqual(manifest["sampling"], {
             "start": 0, "n_frames": 5, "stride": 2, "source_fps": CLIP_FPS,
@@ -115,6 +115,8 @@ class RunExportsTest(unittest.TestCase):
         self.assertEqual(len(stats), 1)
         self.assertEqual({row["track_id"] for row in tracks}, {stats[0]["player_id"]})
         self.assertEqual({row["team"] for row in tracks}, {stats[0]["team"]})
+        self.assertEqual({row["role"] for row in tracks}, {stats[0]["role"]})
+        self.assertEqual(stats[0]["role"], "unknown")
         self.assertEqual(float(stats[0]["seconds_visible"]), 1.0)
         self.assertEqual(float(stats[0]["distance_m"]), 2.0)
         self.assertEqual(float(stats[0]["top_speed_kmh"]), 7.2)

@@ -91,6 +91,13 @@ were on right goal-line landmarks at frames 350 and 399, after the view panned b
 The [Task 14 run record](../benchmarks/SNGS-045/task-14/README.md) includes the shared
 annotations, separate reports, and exact rerun commands.
 
+### Task 15 team and role evaluation
+
+The [SNGS-090 Task 15 record](../benchmarks/SNGS-090/task-15/README.md) includes the
+reviewed cluster assignments, held-out roles, and separate report. Team accuracy was
+101/110 (91.8%) with 2/110 (1.8%) unknown. Role accuracy was 117/119 (98.3%) with
+2/119 (1.7%) unknown. Referees without a team annotation contribute to role evaluation.
+
 ## Prepare the baseline
 
 Use three short continuous tactical-camera clips from distinct matches and a fourth clip of
@@ -137,7 +144,9 @@ indices from the configured sampling schedule.
   points to the holdout and score both runs with the same filtered annotation file.
 - Player `image_xy` is the visible ground contact point in original image pixels. Reuse each
   `player_id` for the same person across selected frames, including after an occlusion. Use exact
-  configured team names. Record which players you selected and omit unlabelled observations.
+  configured team names. Add `role` where supported by the source. An observation needs at
+  least one of `team` or `role`. Omit a field or use JSON `null` when ground truth for that
+  field is unavailable. Record which players you selected and omit unlabelled observations.
 - Omit `players` on frames without player review. An empty `players` list marks a reviewed frame
   with zero labelled players. Omit `landmarks` when no independent pitch point can be measured.
   Provide at least one held-out landmark and one player observation for each clip.
@@ -152,7 +161,8 @@ indices from the configured sampling schedule.
 | `pitch.median_error_m`, `pitch.p95_error_m` | Euclidean distance in pitch metres between each successfully projected image landmark and its labelled field position. The 95th percentile uses linear interpolation. The denominator is the reported `projected` count. |
 | `tracking.match_coverage` | One-to-one matches divided by labelled player observations. The assignment first maximizes matches within the pixel threshold and then minimizes image-foot distance. It uses neither team nor identity nor pitch coordinates. |
 | `tracking.id_switches` | Changes in exported track ID between consecutive *matched* observations of the same labelled player. Misses keep the previous match for the next comparison. `identity_comparisons` counts all such comparisons and only the selected observations are evaluated. |
-| `team.accuracy` | Exact team-label matches divided by matched player observations, including image matches on unmapped frames. |
+| `team.accuracy`, `role.accuracy` | Correct predictions divided by image-matched observations with ground truth for that field, including image matches on unmapped frames. |
+| `team.unknown_rate`, `role.unknown_rate` | Predictions labelled `unknown` divided by the same field-specific matched count. Unknown predictions are also counted as incorrect. Unmatched observations are counted in tracking coverage. Role and unknown metrics are available in version 3 reports. |
 
 The report includes annotated frame, landmark, player, candidate track, matched and unmatched
 counts. Unassigned tracks can include unlabelled players and should not be counted as false

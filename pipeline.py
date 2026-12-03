@@ -33,13 +33,16 @@ __version__ = "1.0"
 
 CHECKPOINT_SCHEMA_VERSION = 1
 DETECTION_CACHE_SCHEMA_VERSION = 1
-TRACK_EXPORT_SCHEMA_VERSION = 2
+TRACK_EXPORT_SCHEMA_VERSION = 3
 TRACK_EXPORT_BASE_COLUMNS = (
     "source_frame", "timestamp_s", "track_id", "team", "image_x_px", "image_y_px",
     "pitch_x_m", "pitch_y_m", "mapping_status",
 )
 TRACK_EXPORT_COLUMNS = (*TRACK_EXPORT_BASE_COLUMNS, "mapping_quality", "camera_reference_frame",
-                        "camera_inlier_count", "camera_inlier_coverage", "camera_residual_px")
+                        "camera_inlier_count", "camera_inlier_coverage", "camera_residual_px", "role")
+UNKNOWN_KIT_LABEL = "unknown"
+KIT_ROLES = {"player", "goalkeeper", "referee", "other", UNKNOWN_KIT_LABEL}
+KIT_AMBIGUITY_DISTANCE_RATIO = 1.15
 CAMERA_MAPPING_POLICY = {
     "version": 1, "min_inliers": 12, "min_inlier_ratio": 0.5, "min_coverage": 0.02,
     "max_round_trip_px": 1.5, "max_patch_error": 22.0, "ransac_px": 3.0,
@@ -195,8 +198,8 @@ def load_clip_config(path):
     if not isinstance(teams, list) or len(teams) != 2:
         raise ValueError("teams must contain two team names")
     teams = [_config_text(name, "Team name") for name in teams]
-    if teams[0] == teams[1] or "other" in teams:
-        raise ValueError("Team names must be distinct and 'other' is reserved")
+    if teams[0] == teams[1] or {"other", UNKNOWN_KIT_LABEL}.intersection(teams):
+        raise ValueError("Team names must be distinct. 'other' and 'unknown' are reserved.")
     team_map = _config_object(spec.get("team_map"), "team_map")
     if not team_map:
         raise ValueError("team_map must assign at least one cluster")
@@ -419,6 +422,8 @@ def torso_color(frame, box):
     if h < 4 or w < 3:
         return None
     crop = frame[y1 + int(0.2 * h): y1 + int(0.55 * h), x1 + int(0.2 * w): x2 - int(0.2 * w)]
+    if not crop.size:
+        return None
     if crop.size == 0:
         return None
     hsv = cv2.cvtColor(crop, cv2.COLOR_BGR2HSV)
@@ -666,17 +671,47 @@ def contact_sheet(crops, labels, k, per_row=14):
 
 
 def check_team_map(team_map, k, teams=None):
-    allowed = set(teams) | {"other"} if teams is not None else None
+    allowed = set(teams) | {"other", UNKNOWN_KIT_LABEL} if teams is not None else None
     bad = [c for c in range(k) if str(c) not in team_map and c not in team_map]
     if bad:
         raise ValueError(f"team_map is missing clusters {bad}")
     out = {}
     for c in range(k):
-        name = _config_text(team_map.get(c, team_map.get(str(c))), f"team_map cluster {c}")
-        if allowed is not None and name not in allowed:
-            raise ValueError(f"Unknown team {name!r} for cluster {c}. Use one of {sorted(allowed)}.")
-        out[str(c)] = name
+        entry = team_map.get(c, team_map.get(str(c)))
+        name = f"team_map cluster {c}"
+        if isinstance(entry, dict):
+            if entry.keys() - {"team", "role"}:
+                raise ValueError(f"{name} accepts only 'team' and 'role'")
+            team = _config_text(entry.get("team", UNKNOWN_KIT_LABEL), f"{name}.team")
+            role = _config_text(entry.get("role", UNKNOWN_KIT_LABEL), f"{name}.role")
+            if role not in KIT_ROLES:
+                raise ValueError(f"Unknown role {role!r} for cluster {c}. Use one of {sorted(KIT_ROLES)}.")
+            out[str(c)] = {"team": team, "role": role}
+        else:
+            team = _config_text(entry, name)
+            out[str(c)] = team
+        if allowed is not None and team not in allowed:
+            raise ValueError(f"Unknown team {team!r} for cluster {c}. Use one of {sorted(allowed)}.")
     return out
+
+
+def _kit_labels(team_map, kmeans, colours):
+    labels = [team_map[str(i)] for i in range(len(team_map))]
+    if all(isinstance(label, str) for label in labels):
+        return [(labels[int(i)], UNKNOWN_KIT_LABEL) for i in kmeans.predict(colours)]
+    reviewed = [
+        (label, UNKNOWN_KIT_LABEL) if isinstance(label, str) else (label["team"], label["role"])
+        for label in labels
+    ]
+    distances = np.linalg.norm(colours[:, None, :] - np.asarray(kmeans.cluster_centers_, dtype=float), axis=2)
+    plausible = distances <= distances.min(axis=1, keepdims=True) * KIT_AMBIGUITY_DISTANCE_RATIO + 1e-9
+    assignments = []
+    for mask in plausible:
+        votes = [reviewed[i] for i in np.flatnonzero(mask)]
+        teams, roles = map(set, zip(*votes))
+        assignments.append((teams.pop() if len(teams) == 1 else UNKNOWN_KIT_LABEL,
+                            roles.pop() if len(roles) == 1 else UNKNOWN_KIT_LABEL))
+    return assignments
 
 
 # --------------------------------------------------------------------------
@@ -782,6 +817,7 @@ def _run_identity(cfg, H0, kmeans, team_map, source_hash):
         "camera mapping": dict(CAMERA_MAPPING_POLICY),
         "team cluster centres": centres,
         "team labels": {"teams": cfg.get("teams"), "clusters": team_map},
+        "kit classification": {"version": 1, "ambiguity distance ratio": KIT_AMBIGUITY_DISTANCE_RATIO},
         "detector settings": {"confidence": cfg["conf"], "image size": cfg["imgsz"]},
         "camera mapping": CAMERA_MAPPING_POLICY.copy(),
     }
@@ -822,26 +858,25 @@ def _classify_track_rows(frame, mask, boxes, ids, homography, kmeans, team_map):
     for box, track_id in zip(boxes, ids):
         if not mapped or in_pitch_dynamic(mask, box):
             colour = torso_color(frame, box)
-            if colour is not None:
+            if colour is not None and np.isfinite(colour).all():
                 coloured.append(len(keep))
                 colours.append(colour)
-            if colour is not None or not mapped:
-                keep.append((int(track_id), box))
+            keep.append((int(track_id), box))
     if not keep:
         return []
 
-    teams = ["other"] * len(keep)
+    assignments = [(UNKNOWN_KIT_LABEL, UNKNOWN_KIT_LABEL)] * len(keep)
     if kmeans is not None and colours:
-        for index, label in zip(coloured, kmeans.predict(np.asarray(colours)), strict=True):
-            teams[index] = team_map[str(int(label))]
+        for index, labels in zip(coloured, _kit_labels(team_map, kmeans, np.asarray(colours)), strict=True):
+            assignments[index] = labels
     points = [(None, None)] * len(keep)
     if mapped:
         feet = np.array([[(box[0] + box[2]) / 2, box[3]] for _, box in keep], dtype=float)
         projected, valid, _ = _warp_points(homography, feet)
         for index in np.flatnonzero(valid):
             points[index] = projected[index].tolist()
-    return [(track_id, *map(float, box), team, *point)
-            for (track_id, box), team, point in zip(keep, teams, points, strict=True)]
+    return [(track_id, *map(float, box), team, *point, role)
+            for (track_id, box), (team, role), point in zip(keep, assignments, points, strict=True)]
 
 
 def run(cfg, run_dir, H0=None, kmeans=None, team_map=None, log=print):
@@ -859,7 +894,7 @@ def run(cfg, run_dir, H0=None, kmeans=None, team_map=None, log=print):
         if getattr(kmeans, "n_clusters", None) != len(team_map):
             raise ValueError("Fit a K-means model with one cluster per team_map entry before running")
     else:
-        team_map = {str(k): v for k, v in team_map.items()}
+        team_map = check_team_map(team_map, len(team_map), cfg.get("teams"))
 
     team_map = dict(team_map)
     H0 = np.array(H0, dtype=np.float64)
@@ -971,7 +1006,8 @@ def run(cfg, run_dir, H0=None, kmeans=None, team_map=None, log=print):
 def load_run(run_dir, cfg=None):
     """Load frames, homographies and source timings keyed by sampled-frame offset.
 
-    Each row is (id, x1, y1, x2, y2, team_guess, pitch_x, pitch_y).
+    Each row is (id, x1, y1, x2, y2, team_guess, pitch_x, pitch_y, role_guess).
+    Older rows omit the final role field.
     Older chunks can still be inspected. Pass the original cfg to recover
     timings from chunks without frame_info.
     """
@@ -1264,13 +1300,25 @@ def replay_tracks(cache_dir, tracker_yaml):
 # --------------------------------------------------------------------------
 # after the run: team vote, ID merging, trajectories, stats
 # --------------------------------------------------------------------------
-def vote_teams(frames, min_frames=15):
+def _vote_track_labels(frames, column, min_frames):
     votes = defaultdict(list)
     for rows in frames.values():
         for r in rows:
-            votes[r[0]].append(r[5])
-    id_team = {t: Counter(v).most_common(1)[0][0] for t, v in votes.items() if len(v) >= min_frames}
-    return id_team, len(votes) - len(id_team)
+            votes[r[0]].append(r[column] if len(r) > column else UNKNOWN_KIT_LABEL)
+    labels = {}
+    for track, observations in votes.items():
+        if len(observations) >= min_frames:
+            best = Counter(observations).most_common(2)
+            labels[track] = best[0][0] if len(best) == 1 or best[0][1] > best[1][1] else UNKNOWN_KIT_LABEL
+    return labels, len(votes) - len(labels)
+
+
+def vote_teams(frames, min_frames=15):
+    return _vote_track_labels(frames, 5, min_frames)
+
+
+def vote_roles(frames, min_frames=15):
+    return _vote_track_labels(frames, 8, min_frames)
 
 
 def trajectories(frames, ids=None):
@@ -1284,7 +1332,7 @@ def trajectories(frames, ids=None):
 
 def merge_ids(traj, id_team, max_dist=6.0, max_gap=90, max_overlap=10):
     """Join IDs that are the same player: same team, new starts as the old ends, close together."""
-    ids = [t for t in id_team if id_team[t] != "other" and t in traj]
+    ids = [t for t in id_team if id_team[t] not in {"other", UNKNOWN_KIT_LABEL} and t in traj]
     span = {t: (min(traj[t]), max(traj[t])) for t in ids}
     ids.sort(key=lambda t: span[t][0])
     merge, used = {}, set()
@@ -1527,6 +1575,7 @@ def _frame_mapping_quality(matrix, evidence, excluded=False):
 def _export_track_rows(data, offsets, quality_by_frame):
     frames, frame_info = data["frames"], data["frame_info"]
     teams, _ = vote_teams(frames, min_frames=1)
+    roles, _ = vote_roles(frames, min_frames=1)
     paths = defaultdict(dict)
     rows = []
     for offset in offsets:
@@ -1534,7 +1583,7 @@ def _export_track_rows(data, offsets, quality_by_frame):
         quality = quality_by_frame[str(source_frame)]
         mapped_frame = quality["status"] in USABLE_MAPPING_QUALITY
 
-        for track_id, x1, _, x2, y2, _, pitch_x, pitch_y in frames[offset]:
+        for track_id, x1, _, x2, y2, _, pitch_x, pitch_y, *_ in frames[offset]:
             if offset in paths[track_id]:
                 raise ValueError(f"Duplicate track ID {track_id} at source frame "
                                  f"{frame_info[offset]['source_frame']}")
@@ -1556,8 +1605,9 @@ def _export_track_rows(data, offsets, quality_by_frame):
                 camera_inlier_count=quality["inlier_count"],
                 camera_inlier_coverage=quality["inlier_coverage"],
                 camera_residual_px=quality["residual_px"],
+                role=roles[track_id],
             ))
-    return rows, teams, paths
+    return rows, teams, roles, paths
 
 
 def export_run(cfg, run_dir, output_dir, *, invalid_frames=(), min_seconds=2.0,
@@ -1592,13 +1642,17 @@ def export_run(cfg, run_dir, output_dir, *, invalid_frames=(), min_seconds=2.0,
             invalid_frames.add(offset)
         if source_frame in reset_frames:
             segment_starts.add(offset)
-    rows, teams, paths = _export_track_rows(data, offsets, quality_by_frame)
+    rows, teams, roles, paths = _export_track_rows(data, offsets, quality_by_frame)
     tracks = pd.DataFrame.from_records(rows, columns=TRACK_EXPORT_COLUMNS)
     for column in ("camera_reference_frame", "camera_inlier_count"):
         tracks[column] = tracks[column].astype("Int64")
-    stats = compute_stats(teams, paths, frame_info=data["frame_info"], invalid_frames=invalid_frames,
+    player_paths = {track: path for track, path in paths.items()
+                    if roles[track] in {"player", "goalkeeper"} or
+                    (roles[track] == UNKNOWN_KIT_LABEL and teams[track] not in {"other", UNKNOWN_KIT_LABEL})}
+    stats = compute_stats(teams, player_paths, frame_info=data["frame_info"], invalid_frames=invalid_frames,
                           segment_starts=segment_starts, min_seconds=min_seconds,
                           max_gap_seconds=max_gap_seconds)
+    stats.insert(2, "role", stats["player_id"].map(roles).astype("string"))
     metadata = {
         "schema_version": TRACK_EXPORT_SCHEMA_VERSION,
         "source_video": {"path": str(source), "sha256": source_hash},

@@ -13,7 +13,7 @@ import pipeline
 
 
 ANNOTATION_SCHEMA_VERSION = 1
-REPORT_SCHEMA_VERSION = 2
+REPORT_SCHEMA_VERSION = 3
 
 
 def _ratio(numerator, denominator):
@@ -30,7 +30,7 @@ def _run_inputs(export_dir, run_dir):
     export_dir = Path(export_dir)
     manifest = pipeline.load_json(export_dir / "run.json")
     schema = manifest["schema_version"]
-    if schema not in (1, pipeline.TRACK_EXPORT_SCHEMA_VERSION):
+    if schema not in (1, 2, pipeline.TRACK_EXPORT_SCHEMA_VERSION):
         raise ValueError("Unsupported export schema version")
     source_hash = manifest["source_video"]["sha256"]
     sampling = manifest["sampling"]
@@ -88,14 +88,17 @@ def _run_inputs(export_dir, run_dir):
     return manifest, schedule, anchor_points, usable, timing, quality_counts
 
 
-def _read_tracks(path, expected_hash, timing):
+def _read_tracks(path, expected_hash, timing, schema):
     actual_hash, _ = pipeline._fingerprint(path, "tracks.csv")
     if actual_hash != expected_hash:
         raise ValueError(f"tracks.csv does not match the SHA-256 recorded in run.json: {path}")
     tracks = defaultdict(dict)
     with path.open(encoding="utf-8", newline="") as handle:
         reader = csv.DictReader(handle)
-        if set(pipeline.TRACK_EXPORT_BASE_COLUMNS) - set(reader.fieldnames or ()):
+        required = set(pipeline.TRACK_EXPORT_BASE_COLUMNS)
+        if schema >= 3:
+            required.add("role")
+        if required - set(reader.fieldnames or ()):
             raise ValueError("tracks.csv is missing required export columns")
         for row in reader:
             frame = int(row["source_frame"])
@@ -107,7 +110,10 @@ def _read_tracks(path, expected_hash, timing):
             foot = pipeline._finite_position((row["image_x_px"], row["image_y_px"]))
             if foot is None:
                 raise ValueError(f"Invalid exported image foot position at row {reader.line_num}")
-            tracks[frame][track_id] = (row["team"], foot)
+            role = row.get("role", pipeline.UNKNOWN_KIT_LABEL)
+            if role not in pipeline.KIT_ROLES:
+                raise ValueError(f"Invalid exported role at row {reader.line_num}")
+            tracks[frame][track_id] = (row["team"], foot, role)
     return tracks
 
 
@@ -140,9 +146,18 @@ def _read_annotations(path, source_hash, schedule, anchor_points):
             player_id = pipeline._config_text(item.get("player_id"), "player_id")
             if player_id in players:
                 raise ValueError(f"Duplicate player ID {player_id!r} at source frame {key}")
-            team = pipeline._config_text(item.get("team"), "team")
+            team = item.get("team")
+            role = item.get("role")
+            if team is not None:
+                team = pipeline._config_text(team, "team")
+            if role is not None:
+                role = pipeline._config_text(role, "role")
+                if role not in pipeline.KIT_ROLES - {pipeline.UNKNOWN_KIT_LABEL}:
+                    raise ValueError(f"Invalid ground-truth role {role!r} at source frame {key}")
+            if team is None and role is None:
+                raise ValueError(f"Player {player_id!r} must have a team or role label at source frame {key}")
             foot = _point(item.get("image_xy"), f"Player image_xy at source frame {key}")
-            players[player_id] = (team, foot)
+            players[player_id] = (team, foot, role)
         parsed[int(key)] = (landmarks, players if "players" in label else None)
     if not any(landmarks for landmarks, _ in parsed.values()) or not any(players for _, players in parsed.values()):
         raise ValueError("Annotate at least one held-out landmark and one player")
@@ -172,6 +187,15 @@ def _match_players(players, tracks, max_px):
     return [(player_ids[row], track_ids[col]) for row, col in zip(rows, columns) if allowed[row, col]]
 
 
+def _classification_metrics(counts, include_unknown):
+    metrics = {"correct": counts["correct"], "matched": counts["matched"],
+               "accuracy": _ratio(counts["correct"], counts["matched"])}
+    if include_unknown:
+        metrics.update(annotated=counts["annotated"], unknown=counts["unknown"],
+                       unknown_rate=_ratio(counts["unknown"], counts["matched"]))
+    return metrics
+
+
 def evaluate_clip(export_dir, annotations_path, *, run_dir=None, max_match_px=25.0):
     """Return per-clip metrics using image-space matching and held-out landmarks."""
     max_match_px = pipeline._config_number(max_match_px, "max_match_px")
@@ -180,11 +204,13 @@ def evaluate_clip(export_dir, annotations_path, *, run_dir=None, max_match_px=25
     manifest, schedule, anchors, usable, timing, quality_counts = _run_inputs(export_dir, run_dir)
     source_hash = manifest["source_video"]["sha256"]
     clip_id, annotations = _read_annotations(annotations_path, source_hash, schedule, anchors)
-    tracks = _read_tracks(Path(export_dir) / "tracks.csv", manifest["files"]["tracks.csv"]["sha256"], timing)
+    schema = manifest["schema_version"]
+    tracks = _read_tracks(Path(export_dir) / "tracks.csv", manifest["files"]["tracks.csv"]["sha256"], timing, schema)
 
     errors, last_track = [], {}
     landmark_frames = landmark_count = player_frames = players_count = candidates = 0
-    matched = correct_team = comparisons = switches = 0
+    matched = comparisons = switches = 0
+    classification = {"team": Counter(), "role": Counter()}
     for frame, (landmarks, players) in sorted(annotations.items()):
         landmark_frames += bool(landmarks)
         landmark_count += len(landmarks)
@@ -201,9 +227,19 @@ def evaluate_clip(export_dir, annotations_path, *, run_dir=None, max_match_px=25
         players_count += len(players)
         frame_tracks = tracks.get(frame, {})
         candidates += len(frame_tracks)
-        for player_id, track_id in _match_players(players, frame_tracks, max_match_px):
-            matched += 1
-            correct_team += players[player_id][0] == frame_tracks[track_id][0]
+        matches = _match_players(players, frame_tracks, max_match_px)
+        matched += len(matches)
+        for name, column in (("team", 0), ("role", 2)):
+            counts = classification[name]
+            counts["annotated"] += sum(truth[column] is not None for truth in players.values())
+            for player_id, track_id in matches:
+                expected = players[player_id][column]
+                if expected is not None:
+                    found = frame_tracks[track_id][column]
+                    counts["matched"] += 1
+                    counts["correct"] += found == expected
+                    counts["unknown"] += found == pipeline.UNKNOWN_KIT_LABEL
+        for player_id, track_id in matches:
             if player_id in last_track:
                 comparisons += 1
                 switches += last_track[player_id] != track_id
@@ -213,8 +249,8 @@ def evaluate_clip(export_dir, annotations_path, *, run_dir=None, max_match_px=25
                "usable_frames": len(usable), "coverage": _ratio(len(usable), len(schedule))}
     if quality_counts is not None:
         mapping["quality_counts"] = dict(sorted(quality_counts.items()))
-    return {
-        "schema_version": 1 if quality_counts is None else REPORT_SCHEMA_VERSION,
+    report = {
+        "schema_version": schema if schema < 3 else REPORT_SCHEMA_VERSION,
         "clip_id": clip_id,
         "source_video_sha256": source_hash,
         "sampling": manifest["sampling"],
@@ -230,8 +266,11 @@ def evaluate_clip(export_dir, annotations_path, *, run_dir=None, max_match_px=25
                      "unassigned_tracks": candidates - matched,
                      "match_coverage": _ratio(matched, players_count),
                      "identity_comparisons": comparisons, "id_switches": switches},
-        "team": {"correct": correct_team, "matched": matched, "accuracy": _ratio(correct_team, matched)},
+        "team": _classification_metrics(classification["team"], include_unknown=schema >= 3),
     }
+    if schema >= 3:
+        report["role"] = _classification_metrics(classification["role"], include_unknown=True)
+    return report
 
 
 def main(argv=None):

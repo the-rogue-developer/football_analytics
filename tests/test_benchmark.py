@@ -79,7 +79,10 @@ class BenchmarkTest(unittest.TestCase):
             "matched_observations": 3, "unmatched_observations": 1, "unassigned_tracks": 1,
             "match_coverage": 0.75, "identity_comparisons": 2, "id_switches": 1,
         })
-        self.assertEqual(result["team"], {"correct": 1, "matched": 3, "accuracy": 1 / 3})
+        self.assertEqual(result["team"], {"correct": 1, "matched": 3, "accuracy": 1 / 3,
+                                          "annotated": 4, "unknown": 0, "unknown_rate": 0.0})
+        self.assertEqual(result["role"], {"correct": 0, "matched": 0, "accuracy": None,
+                                          "annotated": 0, "unknown": 0, "unknown_rate": None})
 
     def test_rejects_calibration_landmark_reused_on_later_frame(self):
         self.labels["frames"]["2"]["landmarks"][0]["pitch_xy_m"] = [40, 40]
