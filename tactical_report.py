@@ -45,13 +45,10 @@ def _load_run(run_dir):
     return manifest, schedule, pitch, teams
 
 
-def _read_observations(path, metadata, frame_info, quality, teams, pitch):
+def _read_track_rows(path, metadata, frame_info, quality):
     digest, _ = pipeline._fingerprint(path, "tracks CSV")
     if digest != metadata["sha256"]:
         raise ValueError("tracks.csv does not match the saved run SHA-256")
-    visible = {team: defaultdict(set) for team in teams}
-    positions = {team: defaultdict(dict) for team in teams}
-    unclassified = Counter()
     seen = set()
     expected_columns = {
         "source_frame", "timestamp_s", "track_id", "team", "role",
@@ -72,20 +69,34 @@ def _read_observations(path, metadata, frame_info, quality, teams, pitch):
                     or row["mapping_quality"] != quality[frame] or (frame, player) in seen):
                 raise ValueError(f"Inconsistent observation at tracks.csv row {reader.line_num}")
             seen.add((frame, player))
-            team = row["team"]
-            if team not in visible:
-                continue
-            if row["role"] == pipeline.UNKNOWN_KIT_LABEL:
-                unclassified[team] += 1
-            if row["role"] != "player":
-                continue
-            visible[team][frame].add(player)
-            if quality[frame] in TRUSTED and row["mapping_status"] == "mapped":
-                point = pipeline._finite_position((row["pitch_x_m"], row["pitch_y_m"]))
-                if point is not None and (point >= 0).all() and (point <= pitch).all():
-                    positions[team][frame][player] = point
+            yield frame, player, row
     if len(seen) != metadata["rows"]:
         raise ValueError("tracks.csv row count does not match the saved run")
+
+
+def _mapped_position(row, pitch):
+    if row["mapping_quality"] in TRUSTED and row["mapping_status"] == "mapped":
+        point = pipeline._finite_position((row["pitch_x_m"], row["pitch_y_m"]))
+        if point is not None and (point >= 0).all() and (point <= pitch).all():
+            return point
+    return None
+
+
+def _read_observations(path, metadata, frame_info, quality, teams, pitch):
+    visible = {team: defaultdict(set) for team in teams}
+    positions = {team: defaultdict(dict) for team in teams}
+    unclassified = Counter()
+    for frame, player, row in _read_track_rows(path, metadata, frame_info, quality):
+        team = row["team"]
+        if team not in visible:
+            continue
+        if row["role"] == pipeline.UNKNOWN_KIT_LABEL:
+            unclassified[team] += 1
+        if row["role"] == "player":
+            visible[team][frame].add(player)
+            point = _mapped_position(row, pitch)
+            if point is not None:
+                positions[team][frame][player] = point
     return visible, positions, unclassified
 
 

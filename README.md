@@ -381,6 +381,16 @@ pitch heatmaps, time-weighted average track positions, observed team width and d
 and coverage for both teams. [Metric definitions and output files](docs/TACTICAL_REPORT.md)
 are illustrated by the [SNGS-090 example](benchmarks/SNGS-090/task-18/README.md).
 
+### Local match viewer
+
+```bash
+python viewer.py exports/match reports/match --open
+```
+
+Play or seek the original footage, inspect the corresponding pitch positions, and filter
+tracks by team or ID. The viewer also shows per-frame mapping and visibility alongside
+the saved tactical plots. [Viewer inputs, playback rules, and SNGS-090 launch command](docs/VIEWER.md)
+
 ### Synchronized minimap video
 
 Render the source footage and top-down pitch side by side from a clip config and its exported

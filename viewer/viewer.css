@@ -1,0 +1,89 @@
+:root {
+  color-scheme: dark;
+  font-family: "Segoe UI", system-ui, sans-serif;
+  background: #10171b;
+  color: #e8efee;
+  line-height: 1.45;
+  --panel: #172127;
+  --edge: #34434a;
+  --muted: #aabbbf;
+  --mint: #9aebc0;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; }
+.page-header, main { width: min(100% - 2.5rem, 94rem); margin: auto; }
+.page-header { display: flex; align-items: center; gap: .95rem; padding: 1.4rem 0 1.15rem; }
+.brand-mark {
+  position: relative;
+  flex: 0 0 2.5rem;
+  height: 1.7rem;
+  border: 1px solid var(--mint);
+  border-radius: .2rem;
+  color: var(--mint);
+}
+.brand-mark::before, .brand-mark::after { content: ""; position: absolute; left: 50%; }
+.brand-mark::before { border-left: 1px solid; height: 100%; }
+.brand-mark::after {
+  width: .68rem; height: .68rem; top: 50%; transform: translate(-50%, -50%);
+  border: 1px solid; border-radius: 50%;
+}
+
+h1, h2, p, dl, dd { margin: 0; }
+h1 { font-size: clamp(1.35rem, 2.3vw, 1.85rem); letter-spacing: -.035em; }
+h2 { font-size: 1rem; font-weight: 650; }
+.muted, #clip-info, .time-labels, .frame-number, dt { color: var(--muted); font-size: .82rem; }
+main { padding-bottom: 2rem; }
+.workspace { display: grid; grid-template-columns: minmax(0, 1.32fr) minmax(0, 1fr); gap: 1rem; }
+.panel { min-width: 0; border: 1px solid var(--edge); border-radius: .7rem; background: var(--panel); overflow: hidden; }
+.panel-heading { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; padding: .85rem 1rem; }
+output, .frame-number, .time-labels, dd { font-variant-numeric: tabular-nums; }
+#playhead { color: var(--mint); font-size: .9rem; }
+.video-stage { background: #090e11; display: grid; place-items: center; }
+video { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: contain; }
+.playback-controls { display: flex; align-items: center; gap: .9rem; padding: .75rem 1rem .3rem; }
+button, select { font: inherit; border: 1px solid var(--edge); border-radius: .35rem; }
+button {
+  min-width: 4.6rem; min-height: 2.5rem; padding: .4rem .75rem; cursor: pointer;
+  background: var(--mint); color: #14251c; font-weight: 650;
+}
+button:disabled { opacity: .5; cursor: default; }
+button:hover:not(:disabled) { background: #c0f3d6; }
+.playback-controls input { flex: 1; min-width: 0; accent-color: var(--mint); cursor: pointer; }
+.time-labels { margin: 0 1rem .75rem 6.5rem; display: flex; justify-content: space-between; }
+:focus-visible { outline: 2px solid var(--mint); outline-offset: 2px; }
+
+.filters { display: flex; gap: .7rem; padding: 0 1rem .8rem; }
+.filters label { display: flex; align-items: center; flex: 1; min-width: 0; gap: .45rem; color: var(--muted); font-size: .84rem; }
+select { flex: 1; min-width: 0; padding: .42rem; background: #111a1f; color: #e8efee; }
+.pitch-stage { position: relative; margin: 0 1rem; min-height: 7.5rem; }
+canvas { display: block; width: 100%; border-radius: .35rem; }
+.pitch-message {
+  position: absolute; inset: 50% auto auto 50%; translate: -50% -50%;
+  max-width: 90%; width: max-content; text-align: center; font-size: .9rem;
+  padding: .55rem .75rem; border-radius: .35rem; background: #10251e; color: #e8efee;
+}
+.frame-counts, .coverage { display: flex; flex-wrap: wrap; gap: 1rem; }
+.frame-counts { padding: .75rem 1rem .35rem; }
+.frame-counts div { flex: 1; }
+dd { font-weight: 650; }
+.pitch-panel > p { padding: .15rem 1rem; overflow-wrap: anywhere; }
+.mapping-status { margin-bottom: .6rem; font-size: .83rem; color: var(--mint); }
+.mapping-status[data-usable="false"] { color: #ffe0a4; }
+
+.tactical-panel { margin-top: 1rem; }
+.coverage { gap: .5rem; padding: 0 1rem .85rem; }
+.coverage div { flex: 1 1 11rem; padding: .5rem .75rem; border: 1px solid var(--edge); border-radius: .35rem; }
+.coverage dd { margin-top: .12rem; }
+#tactical-plot { display: block; width: calc(100% - 2rem); margin: 0 1rem 1rem; border-radius: .35rem; background: white; }
+.error { color: #ffe0a4; background: #422e1c; padding: .65rem .9rem; margin-bottom: .85rem; border-radius: .35rem; }
+
+@media (max-width: 56rem) {
+  .workspace { grid-template-columns: minmax(0, 1fr); }
+  .pitch-stage { max-width: 38rem; margin-inline: auto; width: calc(100% - 2rem); }
+}
+@media (max-width: 32rem) {
+  .page-header, main { width: calc(100% - 1rem); }
+  .filters label { flex-direction: column; align-items: stretch; gap: .2rem; }
+  .tactical-panel .panel-heading { flex-wrap: wrap; }
+}

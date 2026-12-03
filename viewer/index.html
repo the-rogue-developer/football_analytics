@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Football match viewer</title>
+  <link rel="stylesheet" href="/viewer.css">
+  <script src="/app.mjs" type="module"></script>
+</head>
+<body>
+  <header class="page-header">
+    <div class="brand-mark" aria-hidden="true"></div>
+    <div>
+      <h1 id="match-name">Football match viewer</h1>
+      <p id="clip-info">Loading saved run…</p>
+    </div>
+  </header>
+  <main>
+    <p id="error" class="error" role="alert" hidden></p>
+    <section class="workspace" aria-label="Synchronized playback">
+      <section class="panel video-panel" aria-labelledby="video-heading">
+        <div class="panel-heading">
+          <h2 id="video-heading">Match video</h2>
+          <output id="playhead" aria-label="Source time">—</output>
+        </div>
+        <div class="video-stage">
+          <video id="video" preload="metadata" playsinline aria-label="Match footage"></video>
+        </div>
+        <div class="playback-controls">
+          <button type="button" id="play-toggle" disabled>Play</button>
+          <input id="seek" type="range" aria-label="Seek source time" disabled>
+        </div>
+        <div class="time-labels"><span id="start-time"></span><span id="end-time"></span></div>
+      </section>
+      <section class="panel pitch-panel" aria-labelledby="pitch-heading">
+        <div class="panel-heading">
+          <h2 id="pitch-heading">Pitch view</h2>
+          <span id="source-frame" class="frame-number">Source frame —</span>
+        </div>
+        <div class="filters">
+          <label>Team <select id="team-filter"><option value="">All teams</option></select></label>
+          <label>Track ID <select id="track-filter"><option value="">All tracks</option></select></label>
+        </div>
+        <div class="pitch-stage">
+          <canvas id="pitch" width="640" height="432" role="img" aria-label="Top-down pitch"></canvas>
+          <p id="pitch-message" class="pitch-message" role="status">Waiting for the video</p>
+        </div>
+        <dl class="frame-counts">
+          <div><dt>Visible tracks</dt><dd id="visible-count">—</dd></div>
+          <div><dt>On the pitch</dt><dd id="mapped-count">—</dd></div>
+        </dl>
+        <p id="outfield-counts" class="muted"></p>
+        <p id="mapping-quality" class="mapping-status" role="status"></p>
+      </section>
+    </section>
+    <section class="panel tactical-panel" aria-labelledby="report-heading">
+      <div class="panel-heading">
+        <h2 id="report-heading">Tactical report</h2>
+        <p class="muted">Totals for the saved clip</p>
+      </div>
+      <dl class="coverage" id="coverage"></dl>
+      <img id="tactical-plot" src="/tactical-report.png"
+           alt="Saved pitch heatmaps, average track positions, observed width and depth, and outfield counts">
+    </section>
+  </main>
+</body>
+</html>
