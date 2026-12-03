@@ -33,12 +33,14 @@ import numpy as np
 
 import ball_tracking
 import pitch_reanchor
+import shot_timeline
 
 __version__ = "1.0"
 
 CHECKPOINT_SCHEMA_VERSION = 1
 DETECTION_CACHE_SCHEMA_VERSION = 1
 TRACK_EXPORT_SCHEMA_VERSION = 4
+SHOT_EXPORT_SCHEMA_VERSION = 5
 TRACK_EXPORT_BASE_COLUMNS = (
     "source_frame", "timestamp_s", "track_id", "team", "image_x_px", "image_y_px",
     "pitch_x_m", "pitch_y_m", "mapping_status",
@@ -215,6 +217,60 @@ def _track_overrides(value, teams):
     return overrides
 
 
+def _clip_anchors(spec, name, schedule, fps, pitch):
+    calibration, homography = _calibration_anchor(spec.get("calibration"), f"{name}calibration", pitch)
+    if calibration["source_frame"] != schedule[0]:
+        raise ValueError(f"{name}calibration.source_frame must match the first scheduled source frame "
+                         f"({schedule[0]}), got {calibration['source_frame']}")
+    first = dict(calibration, timestamp_s=schedule[0] / fps, homography=homography)
+    keyframes = spec.get("calibration_keyframes", [])
+    if not isinstance(keyframes, list):
+        raise ValueError(f"{name}calibration_keyframes must be an array")
+    anchors = {}
+    for index, value in enumerate(keyframes):
+        label = f"{name}calibration_keyframes[{index}]"
+        anchor, transform = _calibration_anchor(value, label, pitch)
+        frame = anchor["source_frame"]
+        if frame not in schedule:
+            raise ValueError(f"{label}.source_frame {frame} must be a sampled source frame in its shot")
+        if frame == schedule[0] or frame in anchors:
+            raise ValueError(f"{label}.source_frame {frame} duplicates a calibration anchor")
+        anchors[frame] = dict(anchor, timestamp_s=frame / fps, homography=transform)
+    return first, [anchors[frame] for frame in sorted(anchors)]
+
+
+def _clip_shots(value, schedule, fps, pitch, teams):
+    if not isinstance(value, list) or not value:
+        raise ValueError("shots must be a nonempty array starting at the clip start")
+    specs = [_config_object(item, f"shots[{index}]") for index, item in enumerate(value)]
+    starts = [_config_integer(item.get("source_frame"), f"shots[{index}].source_frame", 0)
+              for index, item in enumerate(specs)]
+    if starts[0] != schedule.start or starts != sorted(set(starts)) or starts[-1] >= schedule.stop:
+        raise ValueError("Shot boundaries must start at the clip start and increase within the original frame range")
+    shots = []
+    for index, (item, start, stop) in enumerate(zip(specs, starts, [*starts[1:], schedule.stop], strict=True)):
+        name = f"shots[{index}]"
+        kind = _config_text(item.get("kind"), f"{name}.kind")
+        if kind not in shot_timeline.KINDS:
+            raise ValueError(f"{name}.kind must be wide, close_up, or replay")
+        shot = dict(start_source_frame=start, end_source_frame_exclusive=stop, kind=kind)
+        anchors = {"calibration", "calibration_keyframes", "track_overrides"}
+        allowed = {"source_frame", "kind"} | (anchors if kind == shot_timeline.WIDE else set())
+        if item.keys() - allowed:
+            raise ValueError(f"{name} has unsupported fields for a {kind} shot")
+        if kind == shot_timeline.WIDE:
+            first_offset = (start - schedule.start + schedule.step - 1) // schedule.step
+            end_offset = (stop - schedule.start + schedule.step - 1) // schedule.step
+            sampled = schedule[first_offset:end_offset]
+            if not sampled:
+                raise ValueError(f"{name} needs a sampled source frame for calibration")
+            anchor, keyframes = _clip_anchors(item, f"{name}.", sampled, fps, pitch)
+            shot.update(calibration=anchor, calibration_keyframes=keyframes,
+                        track_overrides=_track_overrides(item.get("track_overrides", {}), teams))
+        shots.append(shot)
+    return shots
+
+
 def load_clip_config(path):
     """Read and validate a per-clip JSON file before loading any detector."""
     spec = _config_object(load_json(path), "Clip config")
@@ -223,8 +279,6 @@ def load_clip_config(path):
     cache = directory / _config_text(spec.get("local_clip", str(video)), "local_clip")
 
     length, width = _pitch_dimensions(spec.get("pitch"))
-
-    calibration, H0 = _calibration_anchor(spec.get("calibration"), "calibration", (length, width))
 
     teams = spec.get("teams")
     if not isinstance(teams, list) or len(teams) != 2:
@@ -263,24 +317,18 @@ def load_clip_config(path):
         conf=conf, imgsz=imgsz, tracker=tracker, weights=weights,
     )
     schedule = _source_frame_schedule(cfg)
-    source_frame = calibration["source_frame"]
-    if source_frame != schedule.start:
-        raise ValueError(f"calibration.source_frame must match the first scheduled source frame "
-                         f"({cfg['start']}), got {source_frame}")
-
-    keyframes = spec.get("calibration_keyframes", [])
-    if not isinstance(keyframes, list):
-        raise ValueError("calibration_keyframes must be an array")
-    anchors = {}
-    for index, value in enumerate(keyframes):
-        name = f"calibration_keyframes[{index}]"
-        anchor, homography = _calibration_anchor(value, name, (length, width))
-        frame = anchor["source_frame"]
-        if frame not in schedule:
-            raise ValueError(f"{name}.source_frame {frame} must be a sampled source frame")
-        if frame == source_frame or frame in anchors:
-            raise ValueError(f"{name}.source_frame {frame} duplicates a calibration anchor")
-        anchors[frame] = dict(anchor, timestamp_s=frame / cfg["fps"], homography=homography)
+    shots = []
+    if "shots" in spec:
+        if spec.keys() & {"calibration", "calibration_keyframes", "track_overrides"}:
+            raise ValueError("Place calibration, calibration_keyframes and track_overrides inside each wide shot")
+        shots = _clip_shots(spec["shots"], schedule, cfg["fps"], (length, width), teams)
+        calibration, H0, anchors = None, np.eye(3).tolist(), {}
+    else:
+        first, keyframes = _clip_anchors(spec, "", schedule, cfg["fps"], (length, width))
+        H0 = first.pop("homography")
+        first.pop("timestamp_s")
+        calibration = first
+        anchors = {anchor["source_frame"]: anchor for anchor in keyframes}
 
     automatic = spec.get("automatic_reanchor")
     if automatic is not None:
@@ -290,7 +338,7 @@ def load_clip_config(path):
         automatic = {"interval_samples": _config_integer(
             automatic.get("interval_samples", 25), "automatic_reanchor.interval_samples", 1
         )}
-        if anchors:
+        if anchors or any(shot.get("calibration_keyframes") for shot in shots):
             raise ValueError("Choose either automatic_reanchor or calibration_keyframes for a clip")
 
     ball = spec.get("ball_tracking", False)
@@ -322,6 +370,8 @@ def load_clip_config(path):
         team_map=team_map,
         track_overrides=_track_overrides(spec.get("track_overrides", {}), teams),
     )
+    if shots:
+        cfg["shots"] = shots
     return cfg
 
 
@@ -736,6 +786,9 @@ def calibrate(img_pts, pitch_pts):
 def collect_color_samples(cfg, n_frames=14, log=print, *, cache_dir=None):
     """Collect crops and LAB colours from evenly spaced frames."""
     schedule = _source_frame_schedule(cfg)
+    if cfg.get("shots"):
+        schedule = [frame for frame, shot in shot_timeline.by_frame(cfg["shots"], schedule).items()
+                    if shot["kind"] == shot_timeline.WIDE]
     picks = [schedule[index] for index in np.linspace(0, len(schedule) - 1,
                                                       min(n_frames, len(schedule)), dtype=int)]
     cached_boxes = None
@@ -900,6 +953,10 @@ def _calibration_identity(cfg, H0):
     keyframes = cfg.get("calibration_keyframes")
     if keyframes:
         calibration["keyframes"] = [keyframes[frame] for frame in sorted(keyframes)]
+    if cfg.get("shots"):
+        calibration["shots"] = [dict(shot, track_overrides={str(track): label for track, label in
+                                                           shot.get("track_overrides", {}).items()})
+                                for shot in cfg["shots"]]
     if cfg.get("automatic_reanchor") is not None:
         calibration["automatic_reanchor"] = {
             **cfg["automatic_reanchor"], "policy": pitch_reanchor.POLICY.copy(),
@@ -909,10 +966,16 @@ def _calibration_identity(cfg, H0):
 
 
 def _calibration_anchors(identity):
-    if identity is None or not identity["calibration"]["landmarks"]:
+    if identity is None:
         return []
     calibration = identity["calibration"]
+    if calibration.get("shots"):
+        return [dict(anchor, shot_id=shot["start_source_frame"]) for shot in calibration["shots"]
+                if shot["kind"] == shot_timeline.WIDE
+                for anchor in (shot["calibration"], *shot["calibration_keyframes"])]
     initial = calibration["landmarks"]
+    if initial is None:
+        return []
     return [
         dict(initial, timestamp_s=initial["source_frame"] / identity["frame range"]["fps"],
              homography=calibration["homography"]),
@@ -1011,6 +1074,8 @@ def run(cfg, run_dir, H0=None, kmeans=None, team_map=None, log=print):
 
     A loaded clip config provides H0 and team_map when they are omitted.
     """
+    if cfg.get("shots"):
+        raise ValueError("Explicit shots require the shared analyzer (analyze.py or analyze_clip)")
     schedule = _source_frame_schedule(cfg)
     n_proc = len(schedule)
     chunk = cfg["chunk"]
@@ -1142,7 +1207,7 @@ def load_run(run_dir, cfg=None):
 
 def _load_run_chunks(files, cfg):
     frames, Hs, frame_info, mapping_quality = {}, {}, {}, {}
-    raw_visibility = {}
+    raw_visibility, track_origins = {}, {}
     checkpoint = None
     for path in files:
         checkpoint = load_pickle(path)
@@ -1151,13 +1216,14 @@ def _load_run_chunks(files, cfg):
         frame_info.update(checkpoint.get("frame_info", {}))
         mapping_quality.update(checkpoint.get("mapping_quality", {}))
         raw_visibility.update(checkpoint.get("raw_visibility", {}))
+        track_origins.update(checkpoint.get("track_origins", {}))
     if cfg is not None:
         schedule = _source_frame_schedule(cfg)
         for f in frames:
             if f not in frame_info:
                 frame_info[f] = _frame_info(schedule[f], cfg["fps"])
     return dict(frames=frames, Hs=Hs, frame_info=frame_info, mapping_quality=mapping_quality,
-                raw_visibility=raw_visibility), checkpoint
+                raw_visibility=raw_visibility, track_origins=track_origins), checkpoint
 
 
 # --------------------------------------------------------------------------
@@ -1412,9 +1478,9 @@ def _read_bytetrack_settings(tracker_path):
     return settings
 
 
-def replay_tracks(cache_dir, tracker_yaml):
+def replay_tracks(cache_dir, tracker_yaml, *, shots=()):
     """Return one ByteTrack result per cached source frame, in source order."""
-    _, identity, _ = _detection_catalog(cache_dir)
+    _, identity, schedule = _detection_catalog(cache_dir)
     if identity["detector"]["class_id"] != PERSON_CLASS_ID:
         raise ValueError("Player replay requires a person detection cache")
     from ultralytics.engine.results import Boxes
@@ -1422,24 +1488,34 @@ def replay_tracks(cache_dir, tracker_yaml):
     from ultralytics.utils import IterableSimpleNamespace
 
     settings = _read_bytetrack_settings(_tracker_file(tracker_yaml))
-    tracker = BYTETracker(IterableSimpleNamespace(**settings))
-
+    shot_by_frame = shot_timeline.by_frame(shots, schedule)
+    tracker, active_shot = None, None
     frames = []
     for frame in iter_cached_detections(cache_dir):
-        rows = np.asarray(
-            [(*item["xyxy"], item["confidence"], item["class_id"]) for item in frame["detections"]],
-            dtype=np.float32,
-        ).reshape(-1, 6)
-        # ByteTrack consumes pixel coordinates. Boxes uses orig_shape for normalization.
-        tracked = tracker.update(Boxes(rows, orig_shape=(0, 0)))
-        tracks = [
-            dict(raw_track_id=int(track_id), xyxy=[float(x1), float(y1), float(x2), float(y2)],
-                 confidence=float(confidence), class_id=int(class_id))
-            for x1, y1, x2, y2, track_id, confidence, class_id, _ in tracked
-        ]
-        frames.append(dict(source_frame=frame["source_frame"], timestamp_s=frame["timestamp_s"],
-                           tracks=tracks))
+        shot = shot_by_frame.get(frame["source_frame"])
+        if shot is not active_shot:
+            active_shot, tracker = shot, None
+        tracks = []
+        if shot is None or shot["kind"] == shot_timeline.WIDE:
+            if tracker is None:
+                tracker = BYTETracker(IterableSimpleNamespace(**settings))
+            tracks = _replay_frame(frame, tracker, Boxes)
+        frames.append(dict(source_frame=frame["source_frame"], timestamp_s=frame["timestamp_s"], tracks=tracks))
     return frames
+
+
+def _replay_frame(frame, tracker, boxes_type):
+    rows = np.asarray(
+        [(*item["xyxy"], item["confidence"], item["class_id"]) for item in frame["detections"]],
+        dtype=np.float32,
+    ).reshape(-1, 6)
+    # ByteTrack consumes pixel coordinates. Boxes uses orig_shape for normalization.
+    tracked = tracker.update(boxes_type(rows, orig_shape=(0, 0)))
+    return [
+        dict(raw_track_id=int(track_id), xyxy=[float(x1), float(y1), float(x2), float(y2)],
+             confidence=float(confidence), class_id=int(class_id))
+        for x1, y1, x2, y2, track_id, confidence, class_id, _ in tracked
+    ]
 
 
 # --------------------------------------------------------------------------
@@ -1821,9 +1897,15 @@ def _stitch_export_tracks(data, offsets, quality, cfg, segment_starts):
     frames, timing = data["frames"], data["frame_info"]
     teams, _ = vote_teams(frames, min_frames=1)
     roles, _ = vote_roles(frames, min_frames=1)
-    overrides = {track: label for track, label in cfg.get("track_overrides", {}).items() if track in teams}
-    if len(offsets) == len(_source_frame_schedule(cfg)) and overrides.keys() != cfg.get("track_overrides", {}).keys():
-        missing = sorted(cfg["track_overrides"].keys() - overrides.keys())
+    requested = cfg.get("track_overrides", {})
+    origins = {track: track for track in teams}
+    if cfg.get("shots"):
+        requested = {(shot["start_source_frame"], raw): label for shot in cfg["shots"]
+                     for raw, label in shot.get("track_overrides", {}).items()}
+        origins = {origin: scope for scope, origin in data["track_origins"].items() if scope in teams}
+    overrides = {origins[key]: label for key, label in requested.items() if key in origins}
+    if len(offsets) == len(_source_frame_schedule(cfg)) and len(overrides) != len(requested):
+        missing = sorted(requested.keys() - origins.keys())
         raise ValueError(f"No exported observations for overridden raw track IDs {missing}")
 
     merges, accepted, final_overrides = {}, [], overrides
@@ -1849,7 +1931,7 @@ def _stitch_export_tracks(data, offsets, quality, cfg, segment_starts):
     return merges, teams, roles, audit
 
 
-def _export_track_rows(data, offsets, quality_by_frame, merges, teams, roles):
+def _export_track_rows(data, offsets, quality_by_frame, merges, teams, roles, shot_by_frame):
     frames, frame_info = data["frames"], data["frame_info"]
     paths = defaultdict(dict)
     rows = []
@@ -1858,8 +1940,8 @@ def _export_track_rows(data, offsets, quality_by_frame, merges, teams, roles):
         quality = quality_by_frame[str(source_frame)]
         mapped_frame = quality["status"] in USABLE_MAPPING_QUALITY
 
-        for raw_id, x1, _, x2, y2, _, pitch_x, pitch_y, *_ in frames[offset]:
-            track_id = root_of(raw_id, merges)
+        for scope, x1, _, x2, y2, _, pitch_x, pitch_y, *_ in frames[offset]:
+            track_id = root_of(scope, merges)
             if offset in paths[track_id]:
                 raise ValueError(f"Duplicate track ID {track_id} at source frame "
                                  f"{frame_info[offset]['source_frame']}")
@@ -1882,7 +1964,8 @@ def _export_track_rows(data, offsets, quality_by_frame, merges, teams, roles):
                 camera_inlier_coverage=quality["inlier_coverage"],
                 camera_residual_px=quality["residual_px"],
                 role=roles[track_id],
-                raw_track_id=raw_id,
+                raw_track_id=data["track_origins"][scope][1] if shot_by_frame else scope,
+                **(shot_timeline.csv_fields(shot_by_frame[source_frame]) if shot_by_frame else {}),
             ))
     return rows, paths
 
@@ -1893,6 +1976,8 @@ def export_run(cfg, run_dir, output_dir, *, invalid_frames=(), min_seconds=2.0,
     import pandas as pd
 
     schedule = _source_frame_schedule(cfg)
+    shots = cfg.get("shots", ())
+    shot_by_frame = shot_timeline.by_frame(shots, schedule)
     data, checkpoint = _load_run_chunks(_checkpoints(run_dir), cfg)
     offsets = _export_timing(data, schedule)
     source = Path(cfg["drive_clip"]).resolve()
@@ -1904,9 +1989,13 @@ def export_run(cfg, run_dir, output_dir, *, invalid_frames=(), min_seconds=2.0,
             "frame range": {"start": cfg["start"], "n_frames": cfg["n_frames"], "fps": cfg["fps"]},
             "stride": cfg["stride"],
         }, run_dir)
+    if shots or (identity and identity["calibration"].get("shots")):
+        if identity is None:
+            raise ValueError("Edited runs require a checkpoint with a saved shot identity")
+        _verify_identity(identity, {"calibration": _calibration_identity(cfg, np.asarray(cfg["H0"]))}, run_dir)
 
     anchors = _calibration_anchors(identity)
-    reset_frames = {anchor["source_frame"] for anchor in anchors[1:]}
+    reset_frames = {anchor["source_frame"] for anchor in anchors if anchor["source_frame"] != schedule.start}
     invalid_frames = set(invalid_frames)
     segment_starts = set()
     quality_by_frame = {}
@@ -1920,8 +2009,9 @@ def export_run(cfg, run_dir, output_dir, *, invalid_frames=(), min_seconds=2.0,
         if source_frame in reset_frames or quality.get("automatic_reanchor", {}).get("status") == "accepted":
             segment_starts.add(offset)
     merges, teams, roles, stitching = _stitch_export_tracks(data, offsets, quality_by_frame, cfg, segment_starts)
-    rows, paths = _export_track_rows(data, offsets, quality_by_frame, merges, teams, roles)
-    tracks = pd.DataFrame.from_records(rows, columns=TRACK_EXPORT_COLUMNS)
+    rows, paths = _export_track_rows(data, offsets, quality_by_frame, merges, teams, roles, shot_by_frame)
+    columns = (*TRACK_EXPORT_COLUMNS, *shot_timeline.CSV_COLUMNS) if shots else TRACK_EXPORT_COLUMNS
+    tracks = pd.DataFrame.from_records(rows, columns=columns)
     for column in ("camera_reference_frame", "camera_inlier_count"):
         tracks[column] = tracks[column].astype("Int64")
     player_paths = {track: path for track, path in paths.items()
@@ -1931,8 +2021,11 @@ def export_run(cfg, run_dir, output_dir, *, invalid_frames=(), min_seconds=2.0,
                           segment_starts=segment_starts, min_seconds=min_seconds,
                           max_gap_seconds=max_gap_seconds)
     stats.insert(2, "role", stats["player_id"].map(roles).astype("string"))
+    if shots:
+        identifiers = {scope: origin[0] for scope, origin in data["track_origins"].items()}
+        stats.insert(1, "shot_id", stats["player_id"].map(identifiers).astype("Int64"))
     metadata = {
-        "schema_version": TRACK_EXPORT_SCHEMA_VERSION,
+        "schema_version": SHOT_EXPORT_SCHEMA_VERSION if shots else TRACK_EXPORT_SCHEMA_VERSION,
         "source_video": {"path": str(source), "sha256": source_hash},
         "sampling": {
             "start": schedule.start,
@@ -1954,6 +2047,13 @@ def export_run(cfg, run_dir, output_dir, *, invalid_frames=(), min_seconds=2.0,
             "stats": {"min_seconds": float(min_seconds), "max_gap_seconds": float(max_gap_seconds)},
         },
     }
+    if shots:
+        fields = ("start_source_frame", "end_source_frame_exclusive", "kind")
+        metadata["shots"] = [{key: shot[key] for key in fields} for shot in shots]
+        usable = {int(frame) for frame, evidence in quality_by_frame.items()
+                  if evidence["status"] in {"calibrated", "accepted"}}
+        resets = {data["frame_info"][offset]["source_frame"] for offset in segment_starts}
+        metadata["shot_coverage"] = shot_timeline.coverage(shots, schedule, cfg["fps"], usable, resets)
     # Validate the manifest before publishing either CSV.
     json.dumps(metadata, allow_nan=False)
     directory = Path(output_dir)
@@ -2150,6 +2250,9 @@ def preview_team_clusters(config_path, output_dir, *, log=print):
 def _project_replayed_tracks(cfg, cache_dir, replayed, kmeans):
     schedule = _source_frame_schedule(cfg)
     frames, homographies, frame_info, mapping_quality, raw_visibility = {}, {}, {}, {}, {}
+    scoped_ids, track_origins = {}, {}
+    shot_by_frame = shot_timeline.by_frame(cfg.get("shots", ()), schedule)
+    active_shot = None
     mapping = _PitchMapping(np.asarray(cfg["H0"], dtype=float), cfg.get("calibration_keyframes", {}), cfg)
     with _open_scheduled_clip(cfg) as capture:
         decoded = _decode_schedule(capture, schedule)
@@ -2162,21 +2265,46 @@ def _project_replayed_tracks(cfg, cache_dir, replayed, kmeans):
                                                 "Saved detection chunks are available for retry.")
             if source_frame != detection["source_frame"] or source_frame != tracked["source_frame"]:
                 raise ValueError(f"Cached detections and replay are out of sync at source frame {source_frame}")
-            mask = pitch_mask(image)
-            boxes = [item["xyxy"] for item in detection["detections"]]
-            homography, evidence = mapping.advance(source_frame, image, mask, boxes)
-            tracks = tracked["tracks"]
-            raw_visibility[offset] = [item["raw_track_id"] for item in tracks]
-            frames[offset] = _classify_track_rows(
-                image, mask, [item["xyxy"] for item in tracks], raw_visibility[offset],
-                homography, kmeans, cfg["team_map"],
-            )
+            shot = shot_by_frame.get(source_frame)
+            if shot is not active_shot:
+                active_shot = shot
+                mapping = _shot_mapping(shot, cfg)
+            frame_info[offset] = _frame_info(source_frame, cfg["fps"])
+            if mapping is None:
+                frames[offset], raw_visibility[offset] = [], []
+                homography, evidence = None, dict(_camera_evidence("excluded"), reference_source_frame=None)
+            else:
+                mask = pitch_mask(image)
+                boxes = [item["xyxy"] for item in detection["detections"]]
+                homography, evidence = mapping.advance(source_frame, image, mask, boxes)
+                tracks = tracked["tracks"]
+                ids = [item["raw_track_id"] for item in tracks]
+                if shot is not None:
+                    internal = []
+                    for raw_id in ids:
+                        key = shot["start_source_frame"], raw_id
+                        track = scoped_ids.setdefault(key, len(scoped_ids) + 1)
+                        track_origins[track] = key
+                        internal.append(track)
+                    ids = internal
+                raw_visibility[offset] = ids
+                frames[offset] = _classify_track_rows(
+                    image, mask, [item["xyxy"] for item in tracks], ids, homography, kmeans, cfg["team_map"],
+                )
             homographies[offset] = homography
-            frame_info[offset] = dict(source_frame=source_frame, timestamp_s=tracked["timestamp_s"])
             mapping_quality[offset] = evidence
-    state = dict(f_next=len(frames), session=0, **mapping.checkpoint())
+    state = dict(f_next=len(frames), session=0, **(mapping.checkpoint() if mapping is not None else {}))
     return dict(frames=frames, Hs=homographies, frame_info=frame_info, mapping_quality=mapping_quality,
-                raw_visibility=raw_visibility, state=state)
+                raw_visibility=raw_visibility, track_origins=track_origins, state=state)
+
+
+def _shot_mapping(shot, cfg):
+    if shot["kind"] != shot_timeline.WIDE:
+        return None
+    calibration = shot["calibration"]
+    return _PitchMapping(np.asarray(calibration["homography"], dtype=float),
+                         {anchor["source_frame"]: anchor for anchor in shot["calibration_keyframes"]},
+                         dict(cfg, start=calibration["source_frame"]))
 
 
 def _read_ball_heights(path, source_hash, schedule, image_size, inputs):
@@ -2219,7 +2347,15 @@ def _analyze_ball(cfg, work, detections, source, inputs, log):
     _, identity, _ = _detection_catalog(cache)
     if any(identity[key] != detections[key] for key in ("source_video_sha256", "weights_sha256", "sampling")):
         raise ValueError("Ball detections and player detections must use the same video, weights, and source frames")
-    rows = ball_tracking.associate(iter_cached_detections(cache), image_size)
+    records = list(iter_cached_detections(cache))
+    rows = []
+    for shot, group in shot_timeline.split_frames(records, cfg.get("shots", ())):
+        if shot is None or shot["kind"] == shot_timeline.WIDE:
+            rows.extend(ball_tracking.associate(group, image_size))
+        else:
+            rows.extend(dict(source_frame=row["source_frame"], timestamp_s=row["timestamp_s"],
+                             observation_status="excluded", position=None, detection_confidence=None,
+                             contact_y=None) for row in group)
     return rows, heights, {
         "schema_version": 1, "detection_cache_key": cache.name, "detector": identity["detector"],
         "weights_sha256": identity["weights_sha256"], "image_size_px": list(image_size),
@@ -2227,10 +2363,12 @@ def _analyze_ball(cfg, work, detections, source, inputs, log):
     }
 
 
-def _write_ball_csv(path, rows, heights, matrices, quality, pitch):
+def _write_ball_csv(path, rows, heights, matrices, quality, pitch, *, shots=()):
     buffer = io.StringIO(newline="")
-    writer = csv.DictWriter(buffer, fieldnames=ball_tracking.COLUMNS, lineterminator="\n")
+    columns = (*ball_tracking.COLUMNS, *shot_timeline.CSV_COLUMNS) if shots else ball_tracking.COLUMNS
+    writer = csv.DictWriter(buffer, fieldnames=columns, lineterminator="\n")
     writer.writeheader()
+    shot_by_frame = shot_timeline.by_frame(shots, (row["source_frame"] for row in rows))
     for offset, row in enumerate(rows):
         frame = row["source_frame"]
         position = row["position"]
@@ -2252,6 +2390,7 @@ def _write_ball_csv(path, rows, heights, matrices, quality, pitch):
             "detection_confidence": row["detection_confidence"], "observation_status": row["observation_status"],
             "height_status": height, "pitch_x_m": mapped[0] if mapped is not None else None,
             "pitch_y_m": mapped[1] if mapped is not None else None,
+            **(shot_timeline.csv_fields(shot_by_frame[frame]) if shots else {}),
         })
     _atomic_write(str(path), lambda handle: handle.write(buffer.getvalue().encode("utf-8")))
 
@@ -2282,7 +2421,7 @@ def analyze_clip(config_path, output_dir, *, log=print):
     ball = None if cfg.get("ball_tracking") is None else _analyze_ball(cfg, work, detection_identity, source, inputs, log)
 
     log("Replaying ByteTrack and mapping players to the pitch.")
-    replayed = replay_tracks(cache_dir, tracker_path)
+    replayed = replay_tracks(cache_dir, tracker_path, shots=cfg.get("shots", ()))
     kmeans, _ = _fit_cached_team_clusters(cfg, cache_dir, log)
     checkpoint = _project_replayed_tracks(cfg, cache_dir, replayed, kmeans)
     identity = _run_identity(cfg, np.asarray(cfg["H0"]), kmeans, cfg["team_map"], source_hash)
@@ -2312,7 +2451,7 @@ def analyze_clip(config_path, output_dir, *, log=print):
             rows, heights, provenance = ball
             files["ball"] = staging / "ball.csv"
             _write_ball_csv(files["ball"], rows, heights, checkpoint["Hs"], manifest["mapping_quality"],
-                            _pitch_dimensions(cfg["pitch"]))
+                            _pitch_dimensions(cfg["pitch"]), shots=cfg.get("shots", ()))
             digest, _ = _fingerprint(files["ball"], "ball export")
             manifest["files"]["ball.csv"] = {"sha256": digest, "rows": len(rows)}
             manifest["provenance"]["ball_tracking"] = provenance

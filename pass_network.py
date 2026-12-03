@@ -12,6 +12,7 @@ from scipy.optimize import linear_sum_assignment
 import ball_tracking
 import pipeline
 import possession
+import shot_timeline
 import tactical_report
 
 
@@ -47,6 +48,7 @@ def _read_control(directory, manifest, frame_info):
     expected = {name: manifest["files"][name] for name in ("tracks.csv", "ball.csv") if name in manifest["files"]}
     if (report.get("schema_version") != 1 or report.get("sampling") != manifest["sampling"]
             or report.get("source_video_sha256") != manifest["source_video"]["sha256"]
+            or report.get("shots") != manifest.get("shots")
             or report.get("input_files") != expected):
         raise ValueError("Possession export is for a different saved run. Regenerate it with possession.py")
     rows = []
@@ -158,7 +160,7 @@ def _match_foot(label, key, frame, feet):
     return None
 
 
-def _score(labels, source, schedule, fps, events, feet, teams):
+def _score(labels, source, schedule, fps, events, feet, teams, shot_by_frame):
     labels = pipeline._config_object(labels, "Pass review")
     if (labels.get("schema_version") != 1 or labels.get("source_video_sha256") != source
             or labels.get("window") != dict(start=schedule.start, stop_exclusive=schedule.stop, stride=schedule.step)
@@ -188,6 +190,9 @@ def _score(labels, source, schedule, fps, events, feet, teams):
                 or (team == receiver_team) != (kind == "pass") or (kind, release, reception) in seen
                 or any(release in span for span in excluded)):
             raise ValueError(f"Invalid or duplicate reviewed event at source frames {release}–{reception}")
+        if shot_by_frame and (shot_by_frame[release] is not shot_by_frame[reception]
+                              or shot_by_frame[release]["kind"] != shot_timeline.WIDE):
+            raise ValueError("A reviewed pass or turnover must stay within a wide shot")
         seen.add((kind, release, reception))
         review = dict(type=kind, release_frame=release, reception_frame=reception, team=team,
                       passer_track_id=_match_foot(label, "passer_foot_px", release, feet),
@@ -228,12 +233,14 @@ def export_pass_network(run_dir, possession_dir, output_dir, *, labels_path=None
     """Read verified exports and write passes.csv, pass_network.csv and passes.json."""
     run, output = Path(run_dir), Path(output_dir)
     manifest, schedule, pitch, teams = tactical_report._load_run(run)
+    shots = manifest.get("shots", ())
+    shot_by_frame = shot_timeline.by_frame(shots, schedule)
     fps = manifest["sampling"]["source_fps"]
     frame_info = {frame: pipeline._frame_info(frame, fps) for frame in schedule}
     quality = {int(frame): value["status"] for frame, value in manifest["mapping_quality"].items()}
     control = _read_control(Path(possession_dir), manifest, frame_info)
     files = manifest["files"]
-    ball = possession._read_ball(run, files.get("ball.csv"), frame_info, quality)
+    ball = possession._read_ball(run, files.get("ball.csv"), frame_info, quality, shot_by_frame=shot_by_frame)
     size = pipeline._finite_position((manifest["provenance"].get("ball_tracking") or {}).get("image_size_px"))
     if ball and (size is None or min(size) <= 0):
         raise ValueError("Saved ball provenance requires positive image_size_px")
@@ -249,6 +256,8 @@ def export_pass_network(run_dir, possession_dir, output_dir, *, labels_path=None
                 ground[frame] = point
     players, feet = defaultdict(dict), defaultdict(dict)
     for frame, track, row in tactical_report._read_track_rows(run / "tracks.csv", files["tracks.csv"], frame_info, quality):
+        if frame in shot_by_frame and shot_by_frame[frame]["kind"] != shot_timeline.WIDE:
+            continue
         if row["role"] not in {"player", "goalkeeper", possession.UNKNOWN} or row["team"] == "other":
             continue
         point = tactical_report._mapped_position(row, pitch)
@@ -259,7 +268,8 @@ def export_pass_network(run_dir, possession_dir, output_dir, *, labels_path=None
             feet[frame][track] = foot
     eligible = {frame: [(track, team, point) for track, (team, point) in observations.items()]
                 for frame, observations in players.items()}
-    expected_control, control_time = possession._estimate(frame_info, quality, ball, eligible, pitch, teams, schedule.stop / fps)
+    expected_control, control_time = possession._estimate(frame_info, quality, ball, eligible, pitch, teams,
+                                                          schedule.stop / fps, shots=shots, fps=fps)
     distances = {}
     for saved, expected in zip(control, expected_control, strict=True):
         frame = saved["source_frame"]
@@ -268,21 +278,37 @@ def export_pass_network(run_dir, possession_dir, output_dir, *, labels_path=None
         if _confirmed(saved) is not None:
             distances[frame] = expected["nearest_distance_m"]
 
-    events = [_assess(control, start, stop, quality, images, ground, players, distances, size)
-              for start, stop in _transitions(control)]
+    events = []
+    for shot, group in shot_timeline.split_frames(control, shots):
+        if shot is not None and shot["kind"] != shot_timeline.WIDE:
+            continue
+        rows = list(group)
+        for start, stop in _transitions(rows):
+            event = _assess(rows, start, stop, quality, images, ground, players, distances, size)
+            if shot is not None:
+                event.update(shot_timeline.csv_fields(shot))
+            events.append(event)
     accepted = [event for event in events if event["status"] == "accepted"]
     counts = Counter((event["team"], event["passer_track_id"], event["receiver_track_id"]) for event in accepted)
     edges = [dict(zip(EDGE_COLUMNS, (*edge, count))) for edge, count in sorted(counts.items())]
     coverage = dict(sampled_frames=len(schedule))
+    eligible_count = len(schedule)
+    if shots:
+        eligible_count = sum(shot["kind"] == shot_timeline.WIDE for shot in shot_by_frame.values())
+        coverage.update(eligible_sampled_frames=eligible_count, excluded_sampled_frames=len(schedule) - eligible_count)
     usable_ball_frames = sum(quality[frame] in tactical_report.TRUSTED for frame in images)
     for name, count in (("credible_ball_image", len(images)), ("credible_ball_image_with_mapping", usable_ball_frames),
                         ("trusted_ground_ball", len(ground)),
                         ("confirmed_possession", len(distances))):
-        coverage[name] = dict(frames=count, fraction_of_schedule=count / len(schedule))
+        fraction = possession._fraction(count, eligible_count)
+        coverage[name] = dict(frames=count, **{"fraction_of_eligible_schedule" if shots else "fraction_of_schedule": fraction})
     duration = (schedule.stop - schedule.start) / fps
+    eligible_duration = shot_timeline.eligible_seconds(shots, schedule.start, schedule.stop, fps) if shots else duration
     known_time = math.fsum(control_time[team] for team in teams)
     coverage["possession_time"] = dict(known_seconds=known_time, unknown_seconds=control_time[possession.UNKNOWN],
-                                       window_seconds=duration, fraction_of_window=known_time / duration)
+                                       window_seconds=duration, fraction_of_window=possession._fraction(known_time, eligible_duration))
+    if shots:
+        coverage["possession_time"].update(eligible_seconds=eligible_duration, excluded_seconds=duration - eligible_duration)
     summary = dict(schema_version=1, source_video_sha256=manifest["source_video"]["sha256"],
                    input_sha256={"tracks.csv": files["tracks.csv"]["sha256"],
                                  "ball.csv": files.get("ball.csv", {}).get("sha256"),
@@ -291,14 +317,17 @@ def export_pass_network(run_dir, possession_dir, output_dir, *, labels_path=None
                    candidate_counts={status: sum(row["status"] == status for row in events)
                                      for status in ("accepted", "rejected", "unresolved")},
                    candidate_reasons=dict(sorted(Counter(row["reason"] for row in events).items())), directed_edges=len(edges))
+    if shots:
+        summary["shots"] = shots
     if labels_path is not None:
         summary["review"] = _score(pipeline.load_json(labels_path), summary["source_video_sha256"],
-                                   schedule, fps, accepted, feet, teams)
+                                   schedule, fps, accepted, feet, teams, shot_by_frame)
     artifacts = {"passes": output / "passes.csv", "network": output / "pass_network.csv", "summary": output / "passes.json"}
     if labels_path is not None and Path(labels_path).resolve() in {path.resolve() for path in artifacts.values()}:
         raise ValueError("Choose a separate file for the independent pass labels")
     with pipeline._chunk_write_lock(output):
-        tactical_report._write_csv(artifacts["passes"], COLUMNS, events)
+        columns = (*COLUMNS, *shot_timeline.CSV_COLUMNS) if shots else COLUMNS
+        tactical_report._write_csv(artifacts["passes"], columns, events)
         tactical_report._write_csv(artifacts["network"], EDGE_COLUMNS, edges)
         pipeline.save_json(summary, str(artifacts["summary"]))
     return artifacts

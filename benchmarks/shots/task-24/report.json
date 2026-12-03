@@ -1,0 +1,64 @@
+{
+  "schema_version": 1,
+  "policy": {
+    "resize_wh": [
+      160,
+      90
+    ],
+    "layout_min": 0.45,
+    "chroma_min": 0.3,
+    "value_min": 0.28
+  },
+  "source_fps": 25.0,
+  "decoded_frames": 264,
+  "detected_cuts": [
+    {
+      "source_frame": 116,
+      "timestamp_s": 4.64,
+      "layout_distance": 0.8981643769202821,
+      "chroma_distance": 0.8530671986189806,
+      "value_distance": 0.7156649744459409
+    },
+    {
+      "source_frame": 160,
+      "timestamp_s": 6.4,
+      "layout_distance": 0.906996041683313,
+      "chroma_distance": 0.8528304609656508,
+      "value_distance": 0.35227384276275814
+    },
+    {
+      "source_frame": 235,
+      "timestamp_s": 9.4,
+      "layout_distance": 0.7800760050541863,
+      "chroma_distance": 0.7093317886136531,
+      "value_distance": 0.598023007865743
+    }
+  ],
+  "source_video_sha256": "d3fa03131018fd701faa2457c16d98638f992d226a3027a83b115086ca5fe4ac",
+  "review": {
+    "match_tolerance_frames": 1,
+    "labelled_cuts": 3,
+    "detected_cuts": 3,
+    "matched_cuts": [
+      {
+        "label": 116,
+        "detection": 116
+      },
+      {
+        "label": 160,
+        "detection": 160
+      },
+      {
+        "label": 235,
+        "detection": 235
+      }
+    ],
+    "missed_cuts": [],
+    "false_alarms": [],
+    "pan_source_frames": [
+      17,
+      90
+    ],
+    "pan_false_alarms": []
+  }
+}

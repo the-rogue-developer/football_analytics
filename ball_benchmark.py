@@ -11,6 +11,7 @@ import cv2
 
 import ball_tracking
 import pipeline
+import shot_timeline
 
 
 BALL_CLASS_ID = ball_tracking.BALL_CLASS_ID
@@ -198,6 +199,7 @@ def _score_saved_ball_run(run, annotations, tolerance):
     schedule = pipeline._source_frame_schedule(dict(sampling, total_frames=stop))
     fps, size = sampling["source_fps"], provenance["image_size_px"]
     truth = _read_labels(annotations, manifest["source_video"]["sha256"], size, fps, schedule)
+    by_frame = shot_timeline.by_frame(shot_timeline.from_manifest(manifest, schedule), schedule)
     path = run / "ball.csv"
     digest, _ = pipeline._fingerprint(path, "ball export")
     if manifest["files"]["ball.csv"] != {"sha256": digest, "rows": len(schedule)}:
@@ -209,11 +211,13 @@ def _score_saved_ball_run(run, annotations, tolerance):
             raise ValueError(f"Missing ball.csv columns in {run}")
         for index, row in enumerate(reader):
             frame, status = int(row["source_frame"]), row["observation_status"]
+            excluded = frame in by_frame and by_frame[frame]["kind"] != shot_timeline.WIDE
+            allowed = {"excluded"} if excluded else {"observed", "interpolated", "missing", "uncertain"}
             if (index >= len(schedule) or frame != schedule[index] or float(row["timestamp_s"]) != frame / fps
-                    or status not in {"observed", "interpolated", "missing", "uncertain"}):
+                    or status not in allowed):
                 raise ValueError(f"Unexpected ball.csv frame, timestamp, or status on line {reader.line_num} in {run}")
             observations[status] += 1
-            if frame not in truth["frames"]:
+            if excluded or frame not in truth["frames"]:
                 continue
             statuses[frame], selected[frame] = status, []
             if status == "observed":
@@ -223,7 +227,10 @@ def _score_saved_ball_run(run, annotations, tolerance):
                 selected[frame] = [dict(center_px=[x, y], confidence=confidence)]
     if sum(observations.values()) != len(schedule):
         raise ValueError(f"ball.csv does not cover every sampled frame in {run}")
-    report = score_detections(truth["frames"], selected, tolerance_px=tolerance)
+    labels = {frame: item for frame, item in truth["frames"].items() if frame in selected}
+    report = score_detections(labels, selected, tolerance_px=tolerance)
+    if by_frame:
+        report["excluded_annotation_frames"] = len(truth["frames"]) - len(labels)
     for row in report["frames"]:
         row["tracker_observation_status"] = statuses[row["source_frame"]]
     return dict(clip_id=truth["clip_id"], source_video_sha256=truth["video_hash"],

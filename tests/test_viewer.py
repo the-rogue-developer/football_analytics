@@ -87,6 +87,17 @@ class ViewerTest(unittest.TestCase):
           assert.equal(presentedFrameTime({source_fps: fractionalFps, video_origin_s: 0}, 0.033), 1 / fractionalFps);
           assert.deepEqual(filterTracks(sampleAtTime(run, 0.5).tracks, 'North', '10')[0].pitch, [20, 25]);
           assert.equal(filterTracks(sampleAtTime(run, 0.5).tracks, 'South', '10').length, 0);
+          run.shots = [
+            {start_source_frame: 1, end_source_frame_exclusive: 2, kind: 'wide'},
+            {start_source_frame: 2, end_source_frame_exclusive: 3, kind: 'replay'},
+            {start_source_frame: 3, end_source_frame_exclusive: 5, kind: 'wide'},
+          ];
+          run.timeline[0].shot_id = 1;
+          run.timeline[1].shot_id = 3;
+          assert.equal(sampleAtTime(run, 0.5).tracks.length, 3);
+          assert.equal(sampleAtTime(run, 1.0).shot_kind, 'replay');
+          assert.deepEqual(sampleAtTime(run, 1.0).tracks, []);
+          assert.equal(sampleAtTime(run, 1.5).shot_id, 3);
         """
         result = subprocess.run(["node", "--input-type=module", "-e", script],
                                 cwd=viewer.ASSETS.parent, input=json.dumps(data), text=True, capture_output=True)

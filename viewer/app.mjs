@@ -111,6 +111,12 @@ function updatePitch(sample, force = false) {
     return;
   }
   const status = sample.mapping_quality.replaceAll("_", " ");
+  if (sample.shot_kind && sample.shot_kind !== "wide") {
+    text("mapping-quality", `Excluded ${sample.shot_kind.replaceAll("_", " ")}`);
+    text("pitch-message", "This shot is excluded from tactical analysis");
+    $("outfield-counts").replaceChildren();
+    return;
+  }
   if (available) {
     text("mapping-quality", `Mapping usable · ${status}`);
     text("pitch-message", visible.length ? "No visible tracks have usable pitch coordinates" : "No tracks match this frame and filter");
@@ -190,8 +196,9 @@ function initialize(data) {
   updateTrackOptions();
   const mapping = match.coverage.mapping;
   $("coverage").append(
-    coverageItem("Usable mapping time", `${mapping.usable_seconds.toFixed(2)} / ${seconds(mapping.scheduled_seconds)}`),
-    coverageItem("Usable mapping frames", `${mapping.usable_frames} / ${mapping.scheduled_frames}`),
+    coverageItem("Usable mapping time", `${mapping.usable_seconds.toFixed(2)} / ${seconds(mapping.eligible_seconds ?? mapping.scheduled_seconds)}`),
+    coverageItem("Usable mapping frames", `${mapping.usable_frames} / ${mapping.eligible_frames ?? mapping.scheduled_frames}`),
+    ...(match.shots ? [coverageItem("Eligible wide-view time", `${seconds(mapping.eligible_seconds)} / ${seconds(mapping.scheduled_seconds)}`)] : []),
     ...match.teams.map(team => coverageItem(`${team} outfield coverage`, percent(match.coverage.outfield_fractions[team]))),
   );
   updatePitch(null, true);

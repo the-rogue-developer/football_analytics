@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "source_video_sha256": "d3fa03131018fd701faa2457c16d98638f992d226a3027a83b115086ca5fe4ac",
+  "source_fps": 25,
+  "frame_count": 264,
+  "match_tolerance_frames": 1,
+  "cut_source_frames": [
+    116,
+    160,
+    235
+  ],
+  "pan_source_frames": [
+    17,
+    90
+  ],
+  "shots": [
+    {
+      "start_source_frame": 0,
+      "kind": "wide",
+      "original_video": "SNGS-090/SNGS-090.mp4",
+      "original_start_frame": 210,
+      "original_stop_exclusive": 326,
+      "crop_xyxy": null
+    },
+    {
+      "start_source_frame": 116,
+      "kind": "close_up",
+      "original_video": "SNGS-045/SNGS-045.mp4",
+      "original_start_frame": 248,
+      "original_stop_exclusive": 292,
+      "crop_xyxy": [
+        340,
+        340,
+        1300,
+        880
+      ]
+    },
+    {
+      "start_source_frame": 160,
+      "kind": "wide",
+      "original_video": "ISSIA-CNR-S1-C3/Film Role-0 ID-3 T-2 m00s00-000-m00s00-185.avi",
+      "original_start_frame": 95,
+      "original_stop_exclusive": 170,
+      "crop_xyxy": null
+    },
+    {
+      "start_source_frame": 235,
+      "kind": "replay",
+      "original_video": "SNGS-090/SNGS-090.mp4",
+      "original_start_frame": 210,
+      "original_stop_exclusive": 239,
+      "crop_xyxy": null
+    }
+  ],
+  "input_sha256": {
+    "SNGS-090/SNGS-090.mp4": "6b8c57163ba03221ffc406694cd99fa5b06a7ce16dfffcf082f1cc469cf856a2",
+    "SNGS-045/SNGS-045.mp4": "ee51600bf3d9e88b8cf0c18bf149594d367f5eda67b279374c028cb5424a8bc8",
+    "ISSIA-CNR-S1-C3/Film Role-0 ID-3 T-2 m00s00-000-m00s00-185.avi": "b2d75f42d12c51a19be354e2ae428a55a767a03c048f6778d70ef221e33a380b"
+  }
+}

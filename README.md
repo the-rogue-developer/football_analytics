@@ -79,6 +79,7 @@ source-frame range length, and `stride` to the sampling step.
 | `pitch.length_m`, `pitch.width_m` | Positive pitch dimensions in metres. Use a pitch corner as the origin, with x along the length and y along the width. |
 | `calibration.source_frame`, `calibration.image_points`, `calibration.pitch_points` | The source frame must equal `start`. Supply at least four usable image and pitch points in matching order. |
 | `calibration_keyframes` (optional) | A list of additional anchors with `source_frame`, `image_points`, and `pitch_points`. Use a unique sampled source frame after `start` and four or more usable landmark pairs per anchor. |
+| `shots` (optional) | Ordered original-frame boundaries with `wide`, `close_up`, or `replay` views. Put calibration inside each wide shot. [Edited clip setup and cut review](docs/SHOTS.md) |
 | `automatic_reanchor` (optional) | An object with a positive `interval_samples` (default 25). Uses the initial calibration and video to attempt pitch-template registration. Use it with a single initial calibration. |
 | `teams`, `team_map` | Two distinct team names and a map from contiguous cluster IDs starting at `"0"`. Each entry is a team string or a reviewed object with separate `team` and `role` fields. |
 | `detector.weights`, `detector.conf`, `detector.imgsz` | Ultralytics weights name or a path relative to the JSON file, confidence in `(0, 1]`, and positive integer inference size. |

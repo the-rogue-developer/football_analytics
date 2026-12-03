@@ -17,6 +17,7 @@ import cv2
 
 import pipeline
 import tactical_report
+import shot_timeline
 
 
 ASSETS = Path(__file__).resolve().parent / "viewer"
@@ -37,7 +38,7 @@ def _load_viewer(run_dir, report_dir, video_override=None):
     if (report["schema_version"] != 1 or report["source_video_sha256"] != source["sha256"]
             or report["tracks_sha256"] != tracks["sha256"] or report["sampling"] != manifest["sampling"]
             or report["pitch"] != {"length_m": pitch[0], "width_m": pitch[1]}
-            or report["teams"].keys() != set(teams)):
+            or report["teams"].keys() != set(teams) or report.get("shots") != manifest.get("shots")):
         raise ValueError("The tactical report belongs to a different analyzer run")
     plot_path = report_dir / "tactical_report.png"
     if not plot_path.is_file():
@@ -56,8 +57,15 @@ def _load_viewer(run_dir, report_dir, video_override=None):
                     mapping_usable=quality.get(frame) in tactical_report.TRUSTED, tracks=[])
         for frame, info in frame_info.items()
     }
+    shots = manifest.get("shots", ())
+    for frame, shot in shot_timeline.by_frame(shots, schedule).items():
+        timeline[frame].update(shot_timeline.csv_fields(shot))
+        if shot["kind"] != shot_timeline.WIDE:
+            timeline[frame].update(mapping_quality="excluded", mapping_usable=False)
     all_tracks = {}
     for frame, player, row in tactical_report._read_track_rows(run_dir / "tracks.csv", tracks, frame_info, quality):
+        if timeline[frame].get("shot_kind", shot_timeline.WIDE) != shot_timeline.WIDE:
+            continue
         team, role = row["team"], row["role"]
         if role in {"other", "referee"} or (team not in teams and team != pipeline.UNKNOWN_KIT_LABEL):
             continue
@@ -83,6 +91,8 @@ def _load_viewer(run_dir, report_dir, video_override=None):
             "outfield_fractions": {team: report["teams"][team]["outfield_slot_coverage"] for team in teams},
         },
     }
+    if shots:
+        data["shots"] = shots
     return data, (video_path, digest, stamp), plot_path
 
 

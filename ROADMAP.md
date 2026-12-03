@@ -62,4 +62,4 @@ what needs to be resolved. Use fast-forward pushes only.
 
 ## Later · Broadcast footage
 
-- [ ] **24. Introduce shot boundaries before processing edited footage.** Start with explicit cut positions, then evaluate automatic cut detection on labelled transitions. Start a new tracker and calibration per shot, and mark close-ups or replays as excluded from tactical summaries. Done when a cut fixture cannot carry player trajectories or movement stats across unrelated shots.
+- [x] **24. Introduce shot boundaries before processing edited footage.** Start with explicit cut positions, then evaluate automatic cut detection on labelled transitions. Start a new tracker and calibration per shot, and mark close-ups or replays as excluded from tactical summaries. Done when a cut fixture cannot carry player trajectories or movement stats across unrelated shots.

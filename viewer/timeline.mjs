@@ -21,7 +21,14 @@ export function sampleAtTime(match, time) {
     if (match.timeline[middle].timestamp_s <= time + 1e-7) left = middle + 1;
     else right = middle;
   }
-  return match.timeline[left - 1] ?? null;
+  const sample = match.timeline[left - 1] ?? null;
+  if (!match.shots) return sample;
+  const frame = Math.floor(time * match.source_fps + 1e-7);
+  const shot = match.shots.find(item => item.start_source_frame <= frame && frame < item.end_source_frame_exclusive);
+  if (!shot || sample?.shot_id === shot.start_source_frame) return sample;
+  // An edit can begin between two scheduled samples. Never show the previous shot's tracks here.
+  return {source_frame: frame, shot_id: shot.start_source_frame, shot_kind: shot.kind,
+          mapping_usable: false, mapping_quality: shot.kind === "wide" ? "unprocessed" : "excluded", tracks: []};
 }
 
 export function filterTracks(tracks, team, trackId) {

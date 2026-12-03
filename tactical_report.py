@@ -10,6 +10,7 @@ from pathlib import Path
 import numpy as np
 
 import pipeline
+import shot_timeline
 
 
 TRUSTED = pipeline.USABLE_MAPPING_QUALITY - {"legacy_unverified"}
@@ -24,8 +25,8 @@ BIN_METRES = 5
 
 def _load_run(run_dir):
     manifest = pipeline.load_json(run_dir / "run.json")
-    if manifest.get("schema_version") not in (3, 4):
-        raise ValueError("Tactical reports need export schema 3 or 4 with mapping quality and roles")
+    if manifest.get("schema_version") not in (3, pipeline.TRACK_EXPORT_SCHEMA_VERSION, pipeline.SHOT_EXPORT_SCHEMA_VERSION):
+        raise ValueError("Tactical reports need a saved export with mapping quality and roles")
     sampling = manifest["sampling"]
     schedule = pipeline._source_frame_schedule({
         **sampling, "total_frames": sampling["start"] + sampling["n_frames"],
@@ -36,6 +37,12 @@ def _load_run(run_dir):
     if (fps <= 0 or processed > len(schedule) or len(schedule) != sampling["expected_sampled_frames"]
             or set(quality) != {str(frame) for frame in schedule[:processed]}):
         raise ValueError("Saved run mapping quality does not match its source-frame schedule")
+    shots = shot_timeline.from_manifest(manifest, schedule)
+    if bool(shots) != (manifest["schema_version"] == pipeline.SHOT_EXPORT_SCHEMA_VERSION):
+        raise ValueError("Saved run shot timeline does not match the export schema")
+    for frame, shot in shot_timeline.by_frame(shots, schedule[:processed]).items():
+        if shot["kind"] != shot_timeline.WIDE and quality[str(frame)]["status"] != "excluded":
+            raise ValueError(f"Excluded shot has unexpected mapping at source frame {frame}")
     identity = manifest["provenance"].get("checkpoint_identity") or {}
     pitch = pipeline._pitch_dimensions(identity.get("calibration", {}).get("pitch"))
     teams = identity.get("team labels", {}).get("teams")
@@ -100,11 +107,13 @@ def _read_observations(path, metadata, frame_info, quality, teams, pitch):
     return visible, positions, unclassified
 
 
-def _shape_row(team, frame, time, quality, visible_count, points, expected):
+def _shape_row(team, frame, time, quality, visible_count, points, expected, shot):
     count = len(points)
     width = depth = None
     partial = 0 < count < expected if quality in TRUSTED else None
-    if quality == "unprocessed":
+    if shot is not None and shot["kind"] != shot_timeline.WIDE:
+        status = "excluded_shot"
+    elif quality == "unprocessed":
         status = "unprocessed"
     elif quality not in TRUSTED:
         status = "mapping_unavailable"
@@ -114,15 +123,16 @@ def _shape_row(team, frame, time, quality, visible_count, points, expected):
         depth, width = np.ptp(list(points.values()), axis=0).tolist()
         status = "partial_team" if partial else ("full_team" if count == expected else "excess_tracks")
     return dict(team=team, source_frame=frame, timestamp_s=time, mapping_quality=quality,
-                visible_outfield_count=visible_count if status != "unprocessed" else None,
-                mapped_outfield_count=count if status != "unprocessed" else None,
+                visible_outfield_count=visible_count if status not in {"unprocessed", "excluded_shot"} else None,
+                mapped_outfield_count=count if status not in {"unprocessed", "excluded_shot"} else None,
                 expected_outfield_count=expected, partial_team=partial,
-                shape_status=status, width_m=width, depth_m=depth)
+                shape_status=status, width_m=width, depth_m=depth,
+                **(shot_timeline.csv_fields(shot) if shot is not None else {}))
 
 
-def _team_metrics(team, schedule, times, intervals, quality, visible, positions, expected, bins):
+def _team_metrics(team, schedule, times, intervals, quality, visible, positions, expected, bins, shot_by_frame):
     shapes = [_shape_row(team, f, t, quality.get(f, "unprocessed"), len(visible.get(f, ())),
-                         positions.get(f, {}), expected) for f, t in zip(schedule, times, strict=True)]
+                         positions.get(f, {}), expected, shot_by_frame.get(f)) for f, t in zip(schedule, times, strict=True)]
     moments = defaultdict(lambda: np.zeros(3))
     shape_totals = {scope: np.zeros(3) for scope in SHAPE_SCOPES}
     points, weights = [], []
@@ -175,8 +185,8 @@ def _plot(shapes, averages, heatmaps, summary):
     x_bins, y_bins = summary["heatmap"]["x_edges_m"], summary["heatmap"]["y_edges_m"]
     maximum = max(grid.max() for grid in heatmaps.values())
     coverage = summary["mapping"]
-    figure.suptitle(f"Tactical report  |  Usable mapping {coverage['usable_seconds']:.2f} / "
-                    f"{coverage['scheduled_seconds']:.2f} s", fontsize=15)
+    denominator = coverage.get("eligible_seconds", coverage["scheduled_seconds"])
+    figure.suptitle(f"Tactical report  |  Usable mapping {coverage['usable_seconds']:.2f} / {denominator:.2f} s", fontsize=15)
     for column, (team, grid) in enumerate(heatmaps.items()):
         pitch, shape, counts = axes[:, column]
         heat = pitch.pcolormesh(x_bins, y_bins, grid, cmap="YlGnBu", vmin=0, vmax=maximum or 1)
@@ -203,9 +213,10 @@ def _plot(shapes, averages, heatmaps, summary):
             shape.legend(loc="best", fontsize=7)
         else:
             shape.text(0.5, 0.5, "Fewer than two mapped outfield tracks", ha="center", transform=shape.transAxes)
-        unavailable = sum(r["width_m"] is None for r in rows)
+        eligible = [row for row in rows if row["shape_status"] != "excluded_shot"]
+        unavailable = sum(r["width_m"] is None for r in eligible)
         shape.set(xlabel="Source time (s)", ylabel="Observed extent (m)",
-                  title=f"Shape unavailable on {unavailable}/{len(rows)} samples")
+                  title=f"Shape unavailable on {unavailable}/{len(eligible)} eligible samples")
         times = [r["timestamp_s"] for r in rows]
         for key, style, label in (("visible_outfield_count", "-", "Visible"), ("mapped_outfield_count", ":", "Mapped")):
             counts.step(times, [np.nan if r[key] is None else r[key] for r in rows], where="post", linestyle=style,
@@ -233,12 +244,17 @@ def generate_report(run_dir, output_dir, *, expected_outfield=10):
     expected = pipeline._config_integer(expected_outfield, "expected_outfield", 2)
     run_dir = Path(run_dir)
     manifest, schedule, pitch, teams = _load_run(run_dir)
+    shots = manifest.get("shots", ())
+    shot_by_frame = shot_timeline.by_frame(shots, schedule)
     quality = {int(frame): evidence["status"] for frame, evidence in manifest["mapping_quality"].items()}
     frame_info = {f: pipeline._frame_info(f, manifest["sampling"]["source_fps"]) for f in schedule}
     invalid = {f for f in schedule if quality.get(f) not in TRUSTED}
     resets = {f for f, status in quality.items() if status == "calibrated" and f != schedule.start}
     _, times, groups = pipeline._stats_timing((), None, frame_info, invalid, resets)
     usable_intervals = (groups[:-1] >= 0) & (groups[:-1] == groups[1:])
+    if shots:
+        usable_intervals &= np.array([shot_by_frame[left] is shot_by_frame[right]
+                                     for left, right in zip(schedule, schedule[1:])], dtype=bool)
     intervals = np.diff(times) * usable_intervals
     scheduled_seconds = float(times[-1] - times[0])
     mapping_seconds = float(intervals.sum())
@@ -262,20 +278,26 @@ def generate_report(run_dir, output_dir, *, expected_outfield=10):
                         units="observed_player_seconds", teams={}),
         "teams": {},
     }
+    if shots:
+        membership = set(schedule) - invalid
+        summary["mapping"].update(shot_timeline.coverage(shots, schedule, manifest["sampling"]["source_fps"], membership, resets))
+        summary["shots"] = shots
+    eligible_seconds = summary["mapping"].get("eligible_seconds", scheduled_seconds)
     shapes, averages, heatmaps = {}, {}, {}
     for team in teams:
         shape, average, grid, metrics, slots = _team_metrics(
-            team, schedule, times, intervals, quality, visible[team], positions[team], expected, bins,
+            team, schedule, times, intervals, quality, visible[team], positions[team], expected, bins, shot_by_frame,
         )
         shapes[team], averages[team], heatmaps[team] = shape, average, grid
-        denominator = expected * scheduled_seconds
+        denominator = expected * eligible_seconds
         summary["teams"][team] = dict(
             visible_outfield_observations=sum(map(len, visible[team].values())),
             mapped_outfield_observations=sum(map(len, positions[team].values())),
             unknown_role_observations=unclassified[team],
             observed_player_seconds=float(grid.sum()), covered_outfield_slot_seconds=slots,
             expected_outfield_slot_seconds=denominator, outfield_slot_coverage=slots / denominator if denominator else None,
-            shape_frames_by_status=dict(sorted(Counter(r["shape_status"] for r in shape).items())),
+            shape_frames_by_status=dict(sorted(Counter(r["shape_status"] for r in shape
+                                                       if r["shape_status"] != "excluded_shot").items())),
             shape=metrics,
         )
         summary["heatmap"]["teams"][team] = grid.tolist()
@@ -285,7 +307,8 @@ def generate_report(run_dir, output_dir, *, expected_outfield=10):
              ("coverage.json", "team_shape.csv", "average_positions.csv", "tactical_report.png")}
     figure = _plot(shapes, averages, heatmaps, summary)
     with pipeline._chunk_write_lock(output):
-        _write_csv(paths["team_shape"], SHAPE_COLUMNS, (r for rows in shapes.values() for r in rows))
+        columns = (*SHAPE_COLUMNS, *shot_timeline.CSV_COLUMNS) if shots else SHAPE_COLUMNS
+        _write_csv(paths["team_shape"], columns, (r for rows in shapes.values() for r in rows))
         _write_csv(paths["average_positions"], POSITION_COLUMNS, (r for rows in averages.values() for r in rows))
         pipeline._atomic_write(str(paths["tactical_report"]), lambda handle: figure.savefig(handle, format="png", dpi=125))
         pipeline.save_json(summary, str(paths["coverage"]))

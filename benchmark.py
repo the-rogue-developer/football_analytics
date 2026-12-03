@@ -10,6 +10,7 @@ import numpy as np
 from scipy.optimize import linear_sum_assignment
 
 import pipeline
+import shot_timeline
 
 
 ANNOTATION_SCHEMA_VERSION = 1
@@ -30,7 +31,7 @@ def _run_inputs(export_dir, run_dir):
     export_dir = Path(export_dir)
     manifest = pipeline.load_json(export_dir / "run.json")
     schema = manifest["schema_version"]
-    if schema not in (1, 2, 3, pipeline.TRACK_EXPORT_SCHEMA_VERSION):
+    if schema not in (1, 2, 3, pipeline.TRACK_EXPORT_SCHEMA_VERSION, pipeline.SHOT_EXPORT_SCHEMA_VERSION):
         raise ValueError("Unsupported export schema version")
     source_hash = manifest["source_video"]["sha256"]
     sampling = manifest["sampling"]
@@ -204,6 +205,8 @@ def evaluate_clip(export_dir, annotations_path, *, run_dir=None, max_match_px=25
     if max_match_px <= 0:
         raise ValueError("max_match_px must be positive")
     manifest, schedule, anchors, usable, timing, quality_counts = _run_inputs(export_dir, run_dir)
+    shots = shot_timeline.from_manifest(manifest, schedule)
+    by_frame = shot_timeline.by_frame(shots, schedule)
     source_hash = manifest["source_video"]["sha256"]
     clip_id, annotations = _read_annotations(annotations_path, source_hash, schedule, anchors)
     schema = manifest["schema_version"]
@@ -214,6 +217,9 @@ def evaluate_clip(export_dir, annotations_path, *, run_dir=None, max_match_px=25
     matched = comparisons = switches = 0
     classification = {"team": Counter(), "role": Counter()}
     for frame, (landmarks, players) in sorted(annotations.items()):
+        shot = by_frame.get(frame)
+        if shot is not None and shot["kind"] != shot_timeline.WIDE:
+            continue
         landmark_frames += bool(landmarks)
         landmark_count += len(landmarks)
         if frame in usable:
@@ -242,15 +248,21 @@ def evaluate_clip(export_dir, annotations_path, *, run_dir=None, max_match_px=25
                     counts["correct"] += found == expected
                     counts["unknown"] += found == pipeline.UNKNOWN_KIT_LABEL
         for player_id, track_id in matches:
-            if player_id in last_track:
+            key = (shot["start_source_frame"], player_id) if shot is not None else player_id
+            if key in last_track:
                 comparisons += 1
-                switches += last_track[player_id] != track_id
-            last_track[player_id] = track_id
+                switches += last_track[key] != track_id
+            last_track[key] = track_id
 
     mapping = {"scheduled_frames": len(schedule), "processed_frames": len(timing),
                "usable_frames": len(usable), "coverage": _ratio(len(usable), len(schedule))}
     if quality_counts is not None:
         mapping["quality_counts"] = dict(sorted(quality_counts.items()))
+    if shots:
+        coverage = manifest["shot_coverage"]
+        mapping.update(coverage, coverage=coverage["usable_frame_fraction"],
+                       excluded_annotation_frames=sum(by_frame[frame]["kind"] != shot_timeline.WIDE
+                                                      for frame in annotations))
     report = {
         "schema_version": schema if schema < 3 else REPORT_SCHEMA_VERSION,
         "clip_id": clip_id,
