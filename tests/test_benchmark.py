@@ -65,6 +65,7 @@ class BenchmarkTest(unittest.TestCase):
         self.assertEqual(result["clip_id"], "cpu-fixture")
         self.assertEqual(result["mapping"], {
             "scheduled_frames": 3, "processed_frames": 3, "usable_frames": 2, "coverage": 2 / 3,
+            "quality_counts": {"invalid_transform": 1, "legacy_unverified": 2},
         })
         self.assertEqual(result["pitch"]["annotated_frames"], 3)
         self.assertEqual(result["pitch"]["annotations"], 3)
@@ -84,6 +85,7 @@ class BenchmarkTest(unittest.TestCase):
         self.save_labels()
         with self.assertRaisesRegex(ValueError, "reuses a calibration pitch point"):
             benchmark.evaluate_clip(self.exports, self.annotations)
+
 
     def test_matching_maximizes_in_gate_assignment_before_distance(self):
         players = {"A": ("North", np.array([0, 0])), "B": ("South", np.array([5, 0]))}

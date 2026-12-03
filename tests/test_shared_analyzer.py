@@ -83,14 +83,18 @@ class SharedAnalyzerTest(unittest.TestCase):
             rows = list(csv.DictReader(handle))
         self.assertEqual([int(row["source_frame"]) for row in rows], [0, 2, 4])
         self.assertEqual([float(row["timestamp_s"]) for row in rows], [0.0, 1.0, 2.0])
-        self.assertTrue(all(row["mapping_status"] == "mapped" for row in rows))
+        self.assertEqual([row["mapping_quality"] for row in rows],
+                         ["calibrated", "featureless", "featureless"])
+        self.assertEqual([row["mapping_status"] for row in rows],
+                         ["mapped", "unmapped", "unmapped"])
+        self.assertTrue(all(row["pitch_x_m"] == "" and row["pitch_y_m"] == "" for row in rows[1:]))
         self.assertIn(rows[0]["team"], self.spec["teams"])
         with (output / "player_stats.csv").open(encoding="utf-8", newline="") as handle:
-            (stats,) = list(csv.DictReader(handle))
-        self.assertEqual({row["track_id"] for row in rows}, {stats["player_id"]})
+            self.assertEqual(list(csv.DictReader(handle)), [])
         manifest = pipeline.load_json(output / "run.json")
         self.assertEqual(manifest["status"], "complete")
         self.assertEqual(manifest["provenance"]["checkpoint_identity"]["processing mode"], "cached ByteTrack replay")
+        self.assertEqual(manifest["mapping_quality"]["4"]["reference_source_frame"], 0)
         self.assertEqual(set(manifest["files"]), ARTIFACTS - {"run.json"})
         capture = cv2.VideoCapture(str(output / "minimap.mp4"))
         try:

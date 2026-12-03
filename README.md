@@ -158,13 +158,38 @@ scheduled frame, including any frame with zero detections. Tracker buffer sizes 
 sampled frames. Each replay starts with a fresh tracker. Pass another ByteTrack YAML to compare
 settings using the same cache. Replay reads the cached boxes and tracker YAML on CPU.
 
+### Camera-motion quality
+
+`camera_step()` returns a homography from the current image to the trusted reference image
+and the evidence for that fit. A rejected estimate returns `None` for the transform.
+Optical flow starts from features on the reference pitch mask, with player boxes removed.
+A frame with fewer than 12 usable corners in either image is `featureless`. A size change
+or fewer than 12 tracks after the flow checks is a `discontinuity`. Those checks require a
+forward patch error of at most 22 grayscale levels and a round-trip error of at most 1.5 px.
+
+RANSAC uses a 3 px threshold. A fit needs at least 12 inliers and at least half the surviving
+tracks as inliers. Their convex hull must cover at least 2% of the full image in both views,
+and their root-mean-square reprojection residual in reference pixels must be at most 2 px.
+Failures are reported as `too_few_inliers`, `poor_spread`, or `high_residual`. An
+`invalid_transform` includes a failed, non-finite, or singular fit, a horizon through the
+image, a projected image area outside 50–200% of the original area, or a corner moving more
+than 35% of the image diagonal.
+
+The first frame is `calibrated`. Each `accepted` frame becomes the reference for the next
+estimate. After a rejection, subsequent frames must pass the same checks directly against
+the last trusted frame before pitch mapping resumes. A rejected frame can still have
+ByteTrack observations in image pixels, even if its pitch mask is empty.
+
 ### Movement statistics
 
 Use the pitch-metre trajectories returned by `finalize()` and the full `frame_info` schedule
 from `load_run()`. Both use the same sampled-frame keys.
 
 ```python
-stats = pipeline.compute_stats(final_team, final_traj, frame_info=data["frame_info"])
+invalid = {offset for offset, quality in data["mapping_quality"].items()
+           if quality["status"] not in pipeline.USABLE_MAPPING_QUALITY}
+stats = pipeline.compute_stats(final_team, final_traj, frame_info=data["frame_info"],
+                               invalid_frames=invalid)
 ```
 
 Distance follows the smoothed path. Top speed is the largest displacement over a one-second
@@ -193,7 +218,7 @@ files = pipeline.export_run(cfg, "runs/match", "exports/match")
 The function returns paths keyed by `tracks`, `player_stats`, and `run`. Both CSVs use UTF-8
 and have headers even when there are no rows.
 
-#### Export schema version 1
+#### Export schema version 2
 
 | `tracks.csv` columns | Meaning |
 |---|---|
@@ -202,6 +227,9 @@ and have headers even when there are no rows.
 | `image_x_px`, `image_y_px` | Foot position in image pixels, measured at the bottom centre of the bounding box from the top-left of the image. |
 | `pitch_x_m`, `pitch_y_m` | Foot position in metres along the pitch length and width. Both fields are blank when the mapping is unavailable. |
 | `mapping_status` | `mapped` when both pitch coordinates are usable, or `unmapped` when the transform or projected point is unavailable or invalid. Image coordinates are present in either case. |
+| `mapping_quality` | Frame-level status from the camera-motion checks. `excluded` marks a user-supplied invalid frame. `legacy_unverified` indicates a finite transform loaded from a checkpoint without quality evidence. |
+| `camera_reference_frame` | Original source-frame index of the trusted reference used for the estimate. Blank for initial calibration and legacy data. |
+| `camera_inlier_count`, `camera_inlier_coverage`, `camera_residual_px` | RANSAC inlier count, the smaller of the two inlier hulls as a fraction of image area, and the fit's RMS reprojection error in pixels. Unavailable evidence is blank. |
 
 Pass `invalid_frames` as sampled-frame keys to mark an additional frame as unmapped.
 `player_stats.csv` has `player_id`, `team`, `seconds_visible` (seconds), `distance_m` (metres),
@@ -209,7 +237,9 @@ and `top_speed_kmh` (km/h). Join `player_id` to `tracks.csv`'s `track_id`. Stats
 that qualify under `compute_stats()` and use the same invalid mappings as the track export.
 
 `run.json` records the schema version, source video path and SHA-256, source frame range and
-stride, source FPS, and expected and processed sampled-frame counts. Its status is `complete`
+stride, source FPS, and expected and processed sampled-frame counts. Its `mapping_quality`
+object records the same frame evidence by source index, including frames with zero tracks.
+Unavailable evidence is JSON `null`. Its status is `complete`
 when every scheduled frame was saved, including frames with no tracks. Provenance includes the
 pipeline version, checkpoint directory and identity, and movement stats settings. The shared analyzer also records the detection cache key and
 minimap SHA-256. Checkpoint

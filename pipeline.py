@@ -33,11 +33,20 @@ __version__ = "1.0"
 
 CHECKPOINT_SCHEMA_VERSION = 1
 DETECTION_CACHE_SCHEMA_VERSION = 1
-TRACK_EXPORT_SCHEMA_VERSION = 1
-TRACK_EXPORT_COLUMNS = (
+TRACK_EXPORT_SCHEMA_VERSION = 2
+TRACK_EXPORT_BASE_COLUMNS = (
     "source_frame", "timestamp_s", "track_id", "team", "image_x_px", "image_y_px",
     "pitch_x_m", "pitch_y_m", "mapping_status",
 )
+TRACK_EXPORT_COLUMNS = (*TRACK_EXPORT_BASE_COLUMNS, "mapping_quality", "camera_reference_frame",
+                        "camera_inlier_count", "camera_inlier_coverage", "camera_residual_px")
+CAMERA_MAPPING_POLICY = {
+    "version": 1, "min_inliers": 12, "min_inlier_ratio": 0.5, "min_coverage": 0.02,
+    "max_round_trip_px": 1.5, "max_patch_error": 22.0, "ransac_px": 3.0,
+    "max_residual_px": 2.0, "min_area_ratio": 0.5, "max_area_ratio": 2.0,
+    "max_corner_shift_diagonals": 0.35,
+}
+USABLE_MAPPING_QUALITY = {"calibrated", "accepted", "legacy_unverified"}
 PERSON_CLASS_ID = 0
 MAX_INTERPOLATION_GAP_S = 1.0
 _TIME_EPSILON_S = 1e-9
@@ -396,22 +405,129 @@ def torso_color(frame, box):
     return np.median(lab, axis=0)
 
 
+def _camera_evidence(status, inlier_count=None, inlier_coverage=None, residual_px=None):
+    return dict(status=status, inlier_count=inlier_count, inlier_coverage=inlier_coverage,
+                residual_px=residual_px)
+
+
+def _warp_points(matrix, points):
+    with np.errstate(over="ignore", divide="ignore", invalid="ignore"):
+        projected = np.column_stack((points, np.ones(len(points)))) @ matrix.T
+        denominators = projected[:, 2]
+        scale = np.abs(matrix[2]).max()
+        xy = projected[:, :2] / denominators[:, None]
+    valid = np.isfinite(xy).all(axis=1) & (np.abs(denominators) > 1e-12 * scale)
+    return xy, valid, denominators
+
+
+def _plausible_camera_warp(matrix, shape):
+    height, width = shape
+    corners = np.array([[0, 0], [width, 0], [width, height], [0, height]], dtype=float)
+    mapped, valid, denominators = _warp_points(matrix, corners)
+    if not valid.all() or np.any(np.sign(denominators) != np.sign(denominators[0])):
+        return False
+    policy = CAMERA_MAPPING_POLICY
+    if np.linalg.norm(mapped - corners, axis=1).max() > (
+        policy["max_corner_shift_diagonals"] * math.hypot(width, height)
+    ):
+        return False
+    area = cv2.contourArea(mapped.astype(np.float32), oriented=True) / (width * height)
+    return policy["min_area_ratio"] <= area <= policy["max_area_ratio"]
+
+
 def camera_step(prev_gray, gray, prev_mask, prev_boxes):
-    """3x3 matrix mapping this frame's pixels to the previous frame's pixels (ignores people)."""
-    m = prev_mask.copy()
+    """Return (current-to-reference homography or None, fit quality evidence)."""
+    policy = CAMERA_MAPPING_POLICY
+    minimum = policy["min_inliers"]
+    if prev_gray.shape != gray.shape:
+        return None, _camera_evidence("discontinuity")
+    mask = prev_mask.copy()
     for x1, y1, x2, y2 in prev_boxes:
-        cv2.rectangle(m, (int(x1) - 8, int(y1) - 8), (int(x2) + 8, int(y2) + 8), 0, -1)
+        cv2.rectangle(mask, (int(x1) - 8, int(y1) - 8), (int(x2) + 8, int(y2) + 8), 0, -1)
     p0 = cv2.goodFeaturesToTrack(prev_gray, maxCorners=800, qualityLevel=0.01,
-                                 minDistance=10, mask=m)
-    P = np.eye(3)
-    if p0 is not None and len(p0) >= 8:
-        p1, st, _ = cv2.calcOpticalFlowPyrLK(prev_gray, gray, p0, None)
-        good = st.ravel() == 1
-        if good.sum() >= 8:
-            Pm, _ = cv2.findHomography(p1[good], p0[good], cv2.RANSAC, 3.0)
-            if Pm is not None:
-                P = Pm
-    return P
+                                 minDistance=10, mask=mask)
+    current_features = cv2.goodFeaturesToTrack(gray, maxCorners=minimum, qualityLevel=0.01,
+                                               minDistance=10)
+    if p0 is None or len(p0) < minimum or current_features is None or len(current_features) < minimum:
+        return None, _camera_evidence("featureless")
+
+    p1, forward, patch_error = cv2.calcOpticalFlowPyrLK(prev_gray, gray, p0, None)
+    if p1 is None:
+        return None, _camera_evidence("discontinuity")
+    good = (forward.ravel().astype(bool) & np.isfinite(p1).all(axis=(1, 2))
+            & (patch_error.ravel() <= policy["max_patch_error"]))
+    if good.sum() < minimum:
+        return None, _camera_evidence("discontinuity")
+    p0, p1 = p0[good], p1[good]
+    returned, backward, _ = cv2.calcOpticalFlowPyrLK(gray, prev_gray, p1, None)
+    if returned is None:
+        return None, _camera_evidence("discontinuity")
+    good = (backward.ravel().astype(bool)
+            & (np.linalg.norm((returned - p0)[:, 0], axis=1) <= policy["max_round_trip_px"]))
+    if good.sum() < minimum:
+        return None, _camera_evidence("discontinuity")
+
+    reference, current = p0[good, 0], p1[good, 0]
+    try:
+        matrix, inliers = cv2.findHomography(current, reference, cv2.RANSAC, policy["ransac_px"])
+    except cv2.error:
+        return None, _camera_evidence("invalid_transform")
+    if inliers is None or not _has_pitch_transform(matrix):
+        return None, _camera_evidence("invalid_transform")
+    keep = inliers.ravel().astype(bool)
+    count = int(keep.sum())
+    if not count:
+        return None, _camera_evidence("too_few_inliers", inlier_count=0, inlier_coverage=0.0)
+
+    coverage = min(cv2.contourArea(cv2.convexHull(points[keep])) for points in (current, reference)) / gray.size
+    fitted, valid, _ = _warp_points(matrix, current[keep])
+    residual = float(np.sqrt(np.mean(np.sum((fitted - reference[keep]) ** 2, axis=1)))) if valid.all() else None
+    status = "accepted"
+    if residual is None or not _plausible_camera_warp(matrix, gray.shape):
+        status = "invalid_transform"
+    elif count < minimum or count / len(keep) < policy["min_inlier_ratio"]:
+        status = "too_few_inliers"
+    elif coverage < policy["min_coverage"]:
+        status = "poor_spread"
+    elif residual > policy["max_residual_px"]:
+        status = "high_residual"
+    return (matrix if status == "accepted" else None), _camera_evidence(status, count, coverage, residual)
+
+
+class _PitchMapping:
+    """Only the last calibrated or accepted frame can become a motion reference."""
+
+    def __init__(self, homography):
+        self.homography = homography
+        self.source_frame = None
+        self.gray = self.mask = self.boxes = None
+
+    def _trust(self, source_frame, gray, mask, boxes, homography):
+        self.source_frame, self.gray, self.mask, self.boxes = source_frame, gray, mask, boxes
+        self.homography = homography
+
+    def advance(self, source_frame, frame, mask, boxes):
+        gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+        reference = self.source_frame
+        if reference is None:
+            homography = self.homography
+            evidence = _camera_evidence("calibrated" if _has_pitch_transform(homography) else "invalid_transform")
+            if evidence["status"] == "invalid_transform":
+                homography = None
+        else:
+            transform, evidence = camera_step(self.gray, gray, self.mask, self.boxes)
+            homography = None if transform is None else self.homography @ transform
+            if transform is not None and not _has_pitch_transform(homography):
+                evidence["status"] = "invalid_transform"
+                homography = None
+        if homography is not None:
+            self._trust(source_frame, gray, mask, boxes, homography)
+        return homography, dict(evidence, reference_source_frame=reference)
+
+    def checkpoint(self):
+        return dict(reference_source_frame=self.source_frame,
+                    reference_homography=self.homography.tolist(),
+                    reference_boxes=np.asarray(self.boxes).tolist())
 
 
 def _landmark_array(points, name):
@@ -615,9 +731,11 @@ def _run_identity(cfg, H0, kmeans, team_map, source_hash):
         "stride": cfg["stride"],
         "calibration": {"homography": H0.tolist(), "landmarks": cfg.get("calibration"),
                         "pitch": cfg.get("pitch")},
+        "camera mapping": dict(CAMERA_MAPPING_POLICY),
         "team cluster centres": centres,
         "team labels": {"teams": cfg.get("teams"), "clusters": team_map},
         "detector settings": {"confidence": cfg["conf"], "image size": cfg["imgsz"]},
+        "camera mapping": CAMERA_MAPPING_POLICY.copy(),
     }
 
 
@@ -651,23 +769,29 @@ def _frame_info(source_frame, fps):
 def _classify_track_rows(frame, mask, boxes, ids, homography, kmeans, team_map):
     if ids is None:
         return []
-    keep, colours = [], []
+    mapped = _has_pitch_transform(homography)
+    keep, coloured, colours = [], [], []
     for box, track_id in zip(boxes, ids):
-        if in_pitch_dynamic(mask, box):
+        if not mapped or in_pitch_dynamic(mask, box):
             colour = torso_color(frame, box)
             if colour is not None:
-                keep.append((int(track_id), box))
+                coloured.append(len(keep))
                 colours.append(colour)
+            if colour is not None or not mapped:
+                keep.append((int(track_id), box))
     if not keep:
         return []
 
     teams = ["other"] * len(keep)
-    if kmeans is not None:
-        teams = [team_map[str(int(label))] for label in kmeans.predict(np.asarray(colours))]
+    if kmeans is not None and colours:
+        for index, label in zip(coloured, kmeans.predict(np.asarray(colours)), strict=True):
+            teams[index] = team_map[str(int(label))]
     points = [(None, None)] * len(keep)
-    if _has_pitch_transform(homography):
-        feet = np.array([[(box[0] + box[2]) / 2, box[3]] for _, box in keep], dtype=np.float32)
-        points = cv2.perspectiveTransform(feet[:, None, :], homography)[:, 0, :].tolist()
+    if mapped:
+        feet = np.array([[(box[0] + box[2]) / 2, box[3]] for _, box in keep], dtype=float)
+        projected, valid, _ = _warp_points(homography, feet)
+        for index in np.flatnonzero(valid):
+            points[index] = projected[index].tolist()
     return [(track_id, *map(float, box), team, *point)
             for (track_id, box), team, point in zip(keep, teams, points, strict=True)]
 
@@ -725,22 +849,20 @@ def run(cfg, run_dir, H0=None, kmeans=None, team_map=None, log=print):
         log(f"Starting at source frame {schedule[f]} ({f}/{n_proc} sampled frames saved, "
             f"session {session})")
 
-        prev_gray = prev_mask = None
-        prev_boxes = []
-        decoded = _decode_schedule(cap, schedule[max(0, f - 1):])
-        if f:
-            # Restore the previous sampled frame before advancing to the next one.
-            previous_index, previous_frame = next(decoded)
-            if previous_frame is None:
-                log(f"Incomplete: could not decode checkpoint source frame {previous_index} "
+        mapping = _PitchMapping(H0)
+        if state and state["reference_source_frame"] is not None:
+            reference_index = state["reference_source_frame"]
+            reference = _read_frame_at(cap, reference_index)
+            if reference is None:
+                log(f"Incomplete: could not decode checkpoint source frame {reference_index} "
                     f"({f}/{n_proc} sampled frames saved).")
                 return "incomplete"
-            prev_gray = cv2.cvtColor(previous_frame, cv2.COLOR_BGR2GRAY)
-            prev_mask = pitch_mask(previous_frame)
-            prev_boxes = state["prev_boxes"]
-        Hcur = np.array(state["Hcur"] if state else H0, dtype=np.float64)
+            mapping._trust(reference_index, cv2.cvtColor(reference, cv2.COLOR_BGR2GRAY),
+                           pitch_mask(reference), state["reference_boxes"],
+                           np.asarray(state["reference_homography"], dtype=float))
+        decoded = _decode_schedule(cap, schedule[f:])
 
-        buf_rows, buf_H, buf_info = {}, {}, {}
+        buf_rows, buf_H, buf_info, buf_quality = {}, {}, {}, {}
         settings = identity["detector settings"]
         fps = identity["frame range"]["fps"]
         t0, f_at_t0 = time.time(), f
@@ -750,12 +872,12 @@ def run(cfg, run_dir, H0=None, kmeans=None, team_map=None, log=print):
                 return
             _verify_input_files(input_files, run_dir)
             _verify_identity(identity, _run_identity(cfg, H0, kmeans, team_map, source_hash), run_dir)
-            state_out = dict(f_next=f, Hcur=Hcur.tolist(), session=session,
-                             prev_boxes=np.array(prev_boxes).tolist())
+            state_out = dict(f_next=f, session=session, **mapping.checkpoint())
             _append_checkpoint(
                 run_dir, files, min(buf_rows),
                 dict(schema_version=CHECKPOINT_SCHEMA_VERSION, run_identity=identity,
-                     frames=buf_rows, Hs=buf_H, frame_info=buf_info, state=state_out),
+                     frames=buf_rows, Hs=buf_H, frame_info=buf_info, mapping_quality=buf_quality,
+                     state=state_out),
             )
             rate = (f - f_at_t0) / max(time.time() - t0, 1e-6)
             left = (n_proc - f) / max(rate, 1e-6) / 60
@@ -764,6 +886,7 @@ def run(cfg, run_dir, H0=None, kmeans=None, team_map=None, log=print):
             buf_rows.clear()
             buf_H.clear()
             buf_info.clear()
+            buf_quality.clear()
 
         model = None
         for source_frame, frame in decoded:
@@ -771,21 +894,19 @@ def run(cfg, run_dir, H0=None, kmeans=None, team_map=None, log=print):
                 break
             if model is None:
                 model = get_model(str(weights_path))
-            gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
             mask = pitch_mask(frame)
-            if prev_gray is not None:
-                Hcur = Hcur @ camera_step(prev_gray, gray, prev_mask, prev_boxes)
 
             res = model.track(frame, persist=True, tracker=str(tracker_path), classes=[0],
                               conf=settings["confidence"], imgsz=settings["image size"], verbose=False)[0]
             boxes_all = res.boxes.xyxy.cpu().numpy() if len(res.boxes) else np.zeros((0, 4))
             ids = res.boxes.id.cpu().numpy().astype(int) if res.boxes.id is not None else None
 
-            rows = _classify_track_rows(frame, mask, boxes_all, ids, Hcur, kmeans, team_map)
+            homography, evidence = mapping.advance(source_frame, frame, mask, boxes_all)
+            rows = _classify_track_rows(frame, mask, boxes_all, ids, homography, kmeans, team_map)
             buf_rows[f] = [(track_id + session * SESSION_STEP, *data) for track_id, *data in rows]
-            buf_H[f] = Hcur.copy()
+            buf_H[f] = homography
             buf_info[f] = _frame_info(source_frame, fps)
-            prev_gray, prev_mask, prev_boxes = gray, mask, boxes_all
+            buf_quality[f] = evidence
             f += 1
             if len(buf_rows) >= chunk:
                 flush()
@@ -811,19 +932,20 @@ def load_run(run_dir, cfg=None):
 
 
 def _load_run_chunks(files, cfg):
-    frames, Hs, frame_info = {}, {}, {}
+    frames, Hs, frame_info, mapping_quality = {}, {}, {}, {}
     checkpoint = None
     for path in files:
         checkpoint = load_pickle(path)
         frames.update(checkpoint["frames"])
         Hs.update(checkpoint["Hs"])
         frame_info.update(checkpoint.get("frame_info", {}))
+        mapping_quality.update(checkpoint.get("mapping_quality", {}))
     if cfg is not None:
         schedule = _source_frame_schedule(cfg)
         for f in frames:
             if f not in frame_info:
                 frame_info[f] = _frame_info(schedule[f], cfg["fps"])
-    return dict(frames=frames, Hs=Hs, frame_info=frame_info), checkpoint
+    return dict(frames=frames, Hs=Hs, frame_info=frame_info, mapping_quality=mapping_quality), checkpoint
 
 
 # --------------------------------------------------------------------------
@@ -1339,15 +1461,26 @@ def _has_pitch_transform(matrix):
         return False
 
 
-def _export_track_rows(data, offsets, invalid_frames):
+def _frame_mapping_quality(matrix, evidence, excluded=False):
+    if evidence is None:
+        evidence = dict(_camera_evidence("legacy_unverified"), reference_source_frame=None)
+    quality = dict(evidence)
+    if excluded:
+        quality["status"] = "excluded"
+    elif quality["status"] in USABLE_MAPPING_QUALITY and not _has_pitch_transform(matrix):
+        quality["status"] = "invalid_transform"
+    return quality
+
+
+def _export_track_rows(data, offsets, quality_by_frame):
     frames, frame_info = data["frames"], data["frame_info"]
     teams, _ = vote_teams(frames, min_frames=1)
     paths = defaultdict(dict)
     rows = []
     for offset in offsets:
-        mapped_frame = offset not in invalid_frames and _has_pitch_transform(data["Hs"].get(offset))
-        if not mapped_frame:
-            invalid_frames.add(offset)
+        source_frame = frame_info[offset]["source_frame"]
+        quality = quality_by_frame[str(source_frame)]
+        mapped_frame = quality["status"] in USABLE_MAPPING_QUALITY
 
         for track_id, x1, _, x2, y2, _, pitch_x, pitch_y in frames[offset]:
             if offset in paths[track_id]:
@@ -1360,12 +1493,17 @@ def _export_track_rows(data, offsets, invalid_frames):
             point = _finite_position((pitch_x, pitch_y)) if mapped_frame else None
             paths[track_id][offset] = point
             rows.append(dict(
-                source_frame=frame_info[offset]["source_frame"],
+                source_frame=source_frame,
                 timestamp_s=frame_info[offset]["timestamp_s"],
                 track_id=track_id, team=teams[track_id], image_x_px=foot[0], image_y_px=foot[1],
                 pitch_x_m=point[0] if point is not None else None,
                 pitch_y_m=point[1] if point is not None else None,
                 mapping_status="mapped" if point is not None else "unmapped",
+                mapping_quality=quality["status"],
+                camera_reference_frame=quality["reference_source_frame"],
+                camera_inlier_count=quality["inlier_count"],
+                camera_inlier_coverage=quality["inlier_coverage"],
+                camera_residual_px=quality["residual_px"],
             ))
     return rows, teams, paths
 
@@ -1389,8 +1527,17 @@ def export_run(cfg, run_dir, output_dir, *, invalid_frames=(), min_seconds=2.0,
         }, run_dir)
 
     invalid_frames = set(invalid_frames)
-    rows, teams, paths = _export_track_rows(data, offsets, invalid_frames)
+    quality_by_frame = {}
+    for offset in offsets:
+        quality = _frame_mapping_quality(data["Hs"].get(offset), data["mapping_quality"].get(offset),
+                                         offset in invalid_frames)
+        quality_by_frame[str(data["frame_info"][offset]["source_frame"])] = quality
+        if quality["status"] not in USABLE_MAPPING_QUALITY:
+            invalid_frames.add(offset)
+    rows, teams, paths = _export_track_rows(data, offsets, quality_by_frame)
     tracks = pd.DataFrame.from_records(rows, columns=TRACK_EXPORT_COLUMNS)
+    for column in ("camera_reference_frame", "camera_inlier_count"):
+        tracks[column] = tracks[column].astype("Int64")
     stats = compute_stats(teams, paths, frame_info=data["frame_info"], invalid_frames=invalid_frames,
                           min_seconds=min_seconds, max_gap_seconds=max_gap_seconds)
     metadata = {
@@ -1405,6 +1552,7 @@ def export_run(cfg, run_dir, output_dir, *, invalid_frames=(), min_seconds=2.0,
             "processed_sampled_frames": len(offsets),
         },
         "status": "complete" if len(offsets) == len(schedule) else "incomplete",
+        "mapping_quality": quality_by_frame,
         "provenance": {
             "pipeline_version": __version__,
             "run_dir": str(Path(run_dir).resolve()),
@@ -1441,7 +1589,7 @@ def _render_observations(tracks_csv, schedule):
     observations = defaultdict(list)
     with open(tracks_csv, encoding="utf-8", newline="") as handle:
         reader = csv.DictReader(handle)
-        missing = set(TRACK_EXPORT_COLUMNS) - set(reader.fieldnames or ())
+        missing = set(TRACK_EXPORT_BASE_COLUMNS) - set(reader.fieldnames or ())
         if missing:
             raise ValueError(f"Tracks CSV {tracks_csv} is missing columns: {', '.join(sorted(missing))}")
         for row in reader:
@@ -1608,9 +1756,8 @@ def preview_team_clusters(config_path, output_dir, *, log=print):
 
 def _project_replayed_tracks(cfg, cache_dir, replayed, kmeans):
     schedule = _source_frame_schedule(cfg)
-    frames, homographies, frame_info = {}, {}, {}
-    previous_gray = previous_mask = previous_boxes = None
-    homography = np.asarray(cfg["H0"], dtype=float)
+    frames, homographies, frame_info, mapping_quality = {}, {}, {}, {}
+    mapping = _PitchMapping(np.asarray(cfg["H0"], dtype=float))
     with _open_scheduled_clip(cfg) as capture:
         decoded = _decode_schedule(capture, schedule)
         cached = iter_cached_detections(cache_dir)
@@ -1622,21 +1769,19 @@ def _project_replayed_tracks(cfg, cache_dir, replayed, kmeans):
                                                 "Saved detection chunks are available for retry.")
             if source_frame != detection["source_frame"] or source_frame != tracked["source_frame"]:
                 raise ValueError(f"Cached detections and replay are out of sync at source frame {source_frame}")
-            gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
             mask = pitch_mask(image)
-            if previous_gray is not None:
-                homography = homography @ camera_step(previous_gray, gray, previous_mask, previous_boxes)
+            boxes = [item["xyxy"] for item in detection["detections"]]
+            homography, evidence = mapping.advance(source_frame, image, mask, boxes)
             tracks = tracked["tracks"]
             frames[offset] = _classify_track_rows(
                 image, mask, [item["xyxy"] for item in tracks], [item["raw_track_id"] for item in tracks],
                 homography, kmeans, cfg["team_map"],
             )
-            homographies[offset] = homography.copy()
+            homographies[offset] = homography
             frame_info[offset] = dict(source_frame=source_frame, timestamp_s=tracked["timestamp_s"])
-            previous_gray, previous_mask = gray, mask
-            previous_boxes = np.array([item["xyxy"] for item in detection["detections"]]).reshape(-1, 4)
-    state = dict(f_next=len(frames), session=0, Hcur=homography.tolist(), prev_boxes=previous_boxes.tolist())
-    return dict(frames=frames, Hs=homographies, frame_info=frame_info, state=state)
+            mapping_quality[offset] = evidence
+    state = dict(f_next=len(frames), session=0, **mapping.checkpoint())
+    return dict(frames=frames, Hs=homographies, frame_info=frame_info, mapping_quality=mapping_quality, state=state)
 
 
 def analyze_clip(config_path, output_dir, *, log=print):

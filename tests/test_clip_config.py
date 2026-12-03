@@ -56,6 +56,8 @@ class ClipConfigTest(unittest.TestCase):
         path.write_text(json.dumps(spec, ensure_ascii=False), encoding="utf-8")
         return pipeline.load_clip_config(path)
 
+
+
     def test_two_matches_use_their_own_calibration_teams_and_models(self):
         first_path, first_spec = self.make_match("first")
         second_path, second_spec = self.make_match("second")
@@ -116,10 +118,14 @@ class ClipConfigTest(unittest.TestCase):
         ):
             data = pipeline.load_run(config_path.parent / "run")
             self.assertEqual([info["source_frame"] for info in data["frame_info"].values()], frames)
-            for rows in data["frames"].values():
+            for offset, rows in data["frames"].items():
                 self.assertEqual(len(rows), 1)
                 self.assertEqual(rows[0][5], team)
-                np.testing.assert_allclose(rows[0][6:], point, atol=1e-6)
+                if offset == 0:
+                    np.testing.assert_allclose(rows[0][6:], point, atol=1e-6)
+                else:
+                    self.assertEqual(rows[0][6:], (None, None))
+                    self.assertEqual(data["mapping_quality"][offset]["status"], "featureless")
 
     def test_invalid_landmark_arrays_fail_before_inference(self):
         path, spec = self.make_match("invalid_landmarks")

@@ -23,8 +23,8 @@ For each real run, keep the approved source footage outside Git. Record its loca
 SHA-256, and save the clip ID, source-frame start and count, stride, calibration config,
 converted annotation JSON, exact analyzer and evaluator commands, and benchmark report.
 Keep `run.json` with the run outputs so the saved homographies and detector weights can be
-identified. Use the pinned pipeline revision and the same measurement procedure for the
-remaining clips.
+identified. Use the pinned pipeline revision to reproduce the reference runs and the same
+measurement procedure to evaluate pipeline changes.
 
 ### Verification and comparison
 
@@ -36,6 +36,41 @@ The [four-clip comparison](../benchmarks/ISSIA-CNR-S1-C3/README.md#results) incl
 denominators. The ISSIA-CNR clip adds a longer fixed-camera test with a narrower view and
 a different annotation protocol. The benchmark reuses the same detector, tracker, and
 25 px matching threshold across runs.
+
+### Task 13 camera-quality comparison
+
+SNGS-045 was rerun in a separate output directory using the same source, frame schedule,
+calibration, kit assignments, YOLO weights, detector settings, ByteTrack YAML, and 25 px
+matching threshold. The analyzer replayed a copy of the reference detection cache.
+
+| Metric | SNGS-045 at `fc5445d` | Task 13 |
+|---|---:|---:|
+| Usable-frame coverage | 400/400 (100%) | 400/400 (100%) |
+| Held-out landmarks projected | 26/26 | 26/26 |
+| Median pitch error | 2.65 m | 3.04 m |
+| 95th-percentile pitch error | 7.87 m | 7.98 m |
+
+The new run recorded one calibrated frame and 399 accepted motion estimates. The error
+increase is measured on the same landmark sample. This clip exercised the acceptance
+path. The CPU camera fixture exercised featureless and discontinuous frames and recovery.
+See the [Task 13 report](../benchmarks/SNGS-045/task-13-report.json) and the
+[camera acceptance criteria](../README.md#camera-motion-quality).
+
+Run the comparison from the repository root with the local source and model files from
+the [SNGS-045 record](../benchmarks/SNGS-045/README.md).
+
+```powershell
+$root = 'C:\Users\Ritikesh\Documents\ChatGPT\football project'
+$output = Join-Path $root 'benchmark-runs\SNGS-045-task-13'
+$env:YOLO_CONFIG_DIR = Join-Path $root 'benchmark-runtime\ultralytics-config'
+$env:OMP_NUM_THREADS = '6'
+$env:MKL_NUM_THREADS = '6'
+& '.venv\Scripts\python.exe' -B -u analyze.py benchmarks/SNGS-045/config.json $output
+& '.venv\Scripts\python.exe' -B benchmark.py $output benchmarks/SNGS-045/annotations.json --max-match-px 25 --out (Join-Path $output 'report.json')
+```
+
+Copy the reference `.work/detections` directory into the new output's `.work` directory
+to reuse detections. The analyzer checks cache identity and completeness before replay.
 
 ## Prepare the baseline
 
@@ -90,7 +125,8 @@ indices from the configured sampling schedule.
 
 | Report field | Calculation |
 |---|---|
-| `mapping.coverage` | Scheduled frames with a finite, nonsingular saved homography divided by all scheduled frames. Missing or unprocessed frames remain in the denominator. This measures transform availability. |
+| `mapping.coverage` | Scheduled frames with a finite, nonsingular saved homography and usable frame quality divided by all scheduled frames. Rejected, excluded, and missing frames remain in the denominator. Version 1 reports use transform availability alone. |
+| `mapping.quality_counts` | Version 2 reports count each frame-level status across the processed frames, including frames with zero tracks. |
 | `pitch.projection_coverage` | Successfully projected held-out landmark labels divided by all held-out landmark labels. |
 | `pitch.median_error_m`, `pitch.p95_error_m` | Euclidean distance in pitch metres between each successfully projected image landmark and its labelled field position. The 95th percentile uses linear interpolation. The denominator is the reported `projected` count. |
 | `tracking.match_coverage` | One-to-one matches divided by labelled player observations. The assignment first maximizes matches within the pixel threshold and then minimizes image-foot distance. It uses neither team nor identity nor pitch coordinates. |

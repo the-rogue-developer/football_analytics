@@ -18,6 +18,8 @@ from tests.synthetic_fixture import CLIP_FPS, FRAME_COUNT, FRAME_LEVELS, make_tr
 TRACK_COLUMNS = [
     "source_frame", "timestamp_s", "track_id", "team", "image_x_px", "image_y_px",
     "pitch_x_m", "pitch_y_m", "mapping_status",
+    "mapping_quality", "camera_reference_frame", "camera_inlier_count",
+    "camera_inlier_coverage", "camera_residual_px",
 ]
 STATS_COLUMNS = ["player_id", "team", "seconds_visible", "distance_m", "top_speed_kmh"]
 
@@ -67,7 +69,7 @@ class RunExportsTest(unittest.TestCase):
 
     def assert_manifest(self, outputs, track_count, stats_count):
         manifest = json.loads(outputs["run"].read_text(encoding="utf-8"))
-        self.assertEqual(manifest["schema_version"], 1)
+        self.assertEqual(manifest["schema_version"], 2)
         self.assertEqual(manifest["source_video"], {"path": str(self.clip), "sha256": self.source_hash})
         self.assertEqual(manifest["sampling"], {
             "start": 0, "n_frames": 5, "stride": 2, "source_fps": CLIP_FPS,
@@ -102,6 +104,8 @@ class RunExportsTest(unittest.TestCase):
         self.assertEqual([int(row["source_frame"]) for row in tracks], [0, 2, 4])
         self.assertEqual([float(row["timestamp_s"]) for row in tracks], [0.0, 1.0, 2.0])
         self.assertEqual([row["mapping_status"] for row in tracks], ["mapped", "mapped", "unmapped"])
+        self.assertEqual([row["mapping_quality"] for row in tracks],
+                         ["legacy_unverified", "legacy_unverified", "excluded"])
         self.assertEqual((float(tracks[0]["pitch_x_m"]), float(tracks[0]["pitch_y_m"])), (10.0, 15.0))
         self.assertEqual((tracks[2]["pitch_x_m"], tracks[2]["pitch_y_m"]), ("", ""))
         self.assertEqual((float(tracks[2]["image_x_px"]), float(tracks[2]["image_y_px"])), (6.0, 12.0))
@@ -128,6 +132,7 @@ class RunExportsTest(unittest.TestCase):
             self.assertEqual((float(row["image_x_px"]), float(row["image_y_px"])), (6.0, 12.0))
         self.assertEqual(read_csv(outputs["player_stats"]), (STATS_COLUMNS, []))
         self.assert_manifest(outputs, 3, 0)
+
 
     def test_empty_tracks_produce_both_headers_and_valid_manifest(self):
         self.write_run({offset: [] for offset in self.frames},

@@ -3,7 +3,7 @@
 import argparse
 import csv
 import json
-from collections import defaultdict
+from collections import Counter, defaultdict
 from pathlib import Path
 
 import numpy as np
@@ -13,7 +13,7 @@ import pipeline
 
 
 ANNOTATION_SCHEMA_VERSION = 1
-REPORT_SCHEMA_VERSION = 1
+REPORT_SCHEMA_VERSION = 2
 
 
 def _ratio(numerator, denominator):
@@ -29,7 +29,8 @@ def _point(value, name):
 def _run_inputs(export_dir, run_dir):
     export_dir = Path(export_dir)
     manifest = pipeline.load_json(export_dir / "run.json")
-    if manifest["schema_version"] != pipeline.TRACK_EXPORT_SCHEMA_VERSION:
+    schema = manifest["schema_version"]
+    if schema not in (1, pipeline.TRACK_EXPORT_SCHEMA_VERSION):
         raise ValueError("Unsupported export schema version")
     source_hash = manifest["source_video"]["sha256"]
     sampling = manifest["sampling"]
@@ -60,11 +61,31 @@ def _run_inputs(export_dir, run_dir):
     if not calibration:
         raise ValueError("The benchmark requires calibration landmarks in the saved run identity")
     anchor_points = np.asarray(calibration["pitch_points"], dtype=float)
-    transforms = {schedule[offset]: data["Hs"].get(offset) for offset in offsets}
-    usable = {frame: np.asarray(matrix, dtype=float) for frame, matrix in transforms.items()
-              if pipeline._has_pitch_transform(matrix)}
+    quality_counts = None
+    reported = None
+    if schema != 1:
+        reported = pipeline._config_object(manifest.get("mapping_quality"), "Export mapping quality")
+        if set(reported) != {str(schedule[offset]) for offset in offsets}:
+            raise ValueError("Export mapping quality must cover every processed source frame")
+        quality_counts = Counter()
+    usable = {}
+    for offset in offsets:
+        frame = schedule[offset]
+        matrix = data["Hs"].get(offset)
+        if reported is not None:
+            entry = pipeline._config_object(reported[str(frame)], f"Mapping quality at frame {frame}")
+            quality = pipeline._frame_mapping_quality(matrix, data["mapping_quality"].get(offset),
+                                                      entry.get("status") == "excluded")
+            if entry != quality:
+                raise ValueError(f"Export mapping quality disagrees with the checkpoint at frame {frame}")
+            quality_counts[quality["status"]] += 1
+            valid = quality["status"] in pipeline.USABLE_MAPPING_QUALITY
+        else:
+            valid = pipeline._has_pitch_transform(matrix)
+        if valid:
+            usable[frame] = np.asarray(matrix, dtype=float)
     timing = {schedule[offset]: data["frame_info"][offset]["timestamp_s"] for offset in offsets}
-    return manifest, schedule, anchor_points, usable, timing
+    return manifest, schedule, anchor_points, usable, timing, quality_counts
 
 
 def _read_tracks(path, expected_hash, timing):
@@ -74,7 +95,7 @@ def _read_tracks(path, expected_hash, timing):
     tracks = defaultdict(dict)
     with path.open(encoding="utf-8", newline="") as handle:
         reader = csv.DictReader(handle)
-        if set(pipeline.TRACK_EXPORT_COLUMNS) - set(reader.fieldnames or ()):
+        if set(pipeline.TRACK_EXPORT_BASE_COLUMNS) - set(reader.fieldnames or ()):
             raise ValueError("tracks.csv is missing required export columns")
         for row in reader:
             frame = int(row["source_frame"])
@@ -156,7 +177,7 @@ def evaluate_clip(export_dir, annotations_path, *, run_dir=None, max_match_px=25
     max_match_px = pipeline._config_number(max_match_px, "max_match_px")
     if max_match_px <= 0:
         raise ValueError("max_match_px must be positive")
-    manifest, schedule, anchors, usable, timing = _run_inputs(export_dir, run_dir)
+    manifest, schedule, anchors, usable, timing, quality_counts = _run_inputs(export_dir, run_dir)
     source_hash = manifest["source_video"]["sha256"]
     clip_id, annotations = _read_annotations(annotations_path, source_hash, schedule, anchors)
     tracks = _read_tracks(Path(export_dir) / "tracks.csv", manifest["files"]["tracks.csv"]["sha256"], timing)
@@ -188,14 +209,17 @@ def evaluate_clip(export_dir, annotations_path, *, run_dir=None, max_match_px=25
                 switches += last_track[player_id] != track_id
             last_track[player_id] = track_id
 
+    mapping = {"scheduled_frames": len(schedule), "processed_frames": len(timing),
+               "usable_frames": len(usable), "coverage": _ratio(len(usable), len(schedule))}
+    if quality_counts is not None:
+        mapping["quality_counts"] = dict(sorted(quality_counts.items()))
     return {
-        "schema_version": REPORT_SCHEMA_VERSION,
+        "schema_version": 1 if quality_counts is None else REPORT_SCHEMA_VERSION,
         "clip_id": clip_id,
         "source_video_sha256": source_hash,
         "sampling": manifest["sampling"],
         "max_match_px": max_match_px,
-        "mapping": {"scheduled_frames": len(schedule), "processed_frames": len(timing),
-                    "usable_frames": len(usable), "coverage": _ratio(len(usable), len(schedule))},
+        "mapping": mapping,
         "pitch": {"annotated_frames": landmark_frames, "annotations": landmark_count,
                   "projected": len(errors), "projection_coverage": _ratio(len(errors), landmark_count),
                   "median_error_m": float(np.median(errors)) if errors else None,
