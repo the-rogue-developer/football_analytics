@@ -79,6 +79,7 @@ source-frame range length, and `stride` to the sampling step.
 | `pitch.length_m`, `pitch.width_m` | Positive pitch dimensions in metres. Use a pitch corner as the origin, with x along the length and y along the width. |
 | `calibration.source_frame`, `calibration.image_points`, `calibration.pitch_points` | The source frame must equal `start`. Supply at least four usable image and pitch points in matching order. |
 | `calibration_keyframes` (optional) | A list of additional anchors with `source_frame`, `image_points`, and `pitch_points`. Use a unique sampled source frame after `start` and four or more usable landmark pairs per anchor. |
+| `automatic_reanchor` (optional) | An object with a positive `interval_samples` (default 25). Uses the initial calibration and video to attempt pitch-template registration. Use it with a single initial calibration. |
 | `teams`, `team_map` | Two distinct team names and a map from contiguous cluster IDs starting at `"0"`. Each entry is a team string or a reviewed object with separate `team` and `role` fields. |
 | `detector.weights`, `detector.conf`, `detector.imgsz` | Ultralytics weights name or a path relative to the JSON file, confidence in `(0, 1]`, and positive integer inference size. |
 | `tracker` | A ByteTrack YAML path relative to the JSON file or `"bytetrack.yaml"`. |
@@ -143,8 +144,8 @@ to your sampling schedule, the additional JSON field could look like this.
 ```
 
 The analyzer derives each anchor's timestamp as its original frame index divided by source
-FPS. Omit `calibration_keyframes` to use only the initial calibration. Changes to additional
-anchors require a new tracking run and can reuse the existing detection cache.
+FPS. Omit both re-anchoring options to use only the initial calibration. Changes to either
+option require a new tracking run and can reuse the existing detection cache.
 
 ### Colab notebook
 
@@ -227,6 +228,33 @@ estimate. After a rejection, subsequent frames must pass the same checks directl
 the last trusted frame or reach a manual keyframe before pitch mapping resumes. A rejected frame can still have
 ByteTrack observations in image pixels, even if its pitch mask is empty.
 
+#### Automatic pitch re-anchoring
+
+Add `"automatic_reanchor": {"interval_samples": 25}` to a clip config to try a
+registration at every 25th sampled offset after the initial anchor. The experimental
+mode uses video-only optical flow to project a metre-based template, then matches
+bright paint ridges along the projected marking normals. It uses the configured pitch
+length and width with regulation box dimensions and a 9.15 m centre-circle radius.
+The existing camera checks must link the current frame to a trusted view before
+registration. This gives the fit an orientation and prevents a symmetric view
+from independently resetting which end is which.
+
+The halfway line, centre-circle evidence on both sides of that line, and a
+longitudinal marking must all be visible. Repeated goal-area and penalty-area
+patterns alone are ambiguous. The fit needs at least 24 paint samples whose hull covers
+at least 2.5% of the image. The RMS normal residual must be at most 1.5 px in the
+working image, scaled down to at most 960 px wide. The fit also has to be
+well-conditioned, pass the existing projective warp checks, and move the matched
+template points no more than 26 working pixels from the flow prediction.
+
+The accepted anchor becomes the next trusted reference. A separate video-only flow
+supplies registration seeds. A rejected attempt leaves the pipeline's standard
+camera mapping in place if it passed the camera checks. In `run.json`,
+`mapping_quality[<source_frame>].automatic_reanchor` logs the original frame, timestamp,
+seed status, decision and reason. When measured, it includes per-marking hit and visible
+sample counts, inlier spread, residual and correction size. Residual and correction size
+are recorded in original image pixels.
+
 ### Movement statistics
 
 Use the pitch-metre trajectories returned by `finalize()` and the full `frame_info` schedule
@@ -249,7 +277,7 @@ The default interpolation limit is **1.0 second** between the valid observations
 a missed scheduled frame. Adjacent scheduled frames can be farther apart when using stride.
 Longer gaps and invalid pitch mappings split the path. Pass invalid sampled-frame keys as
 `invalid_frames` to split paths even when the player has no observation on those frames.
-Pass manual keyframe offsets as `segment_starts`. A valid observation at the anchor starts
+Pass accepted manual or automatic anchor offsets as `segment_starts`. A valid observation at the anchor starts
 the new segment. The displacement and elapsed interval across the reset are excluded.
 
 `seconds_visible` sums the elapsed time between adjacent scheduled frames that both have a
@@ -325,7 +353,7 @@ Pass `invalid_frames` as sampled-frame keys to mark an additional frame as unmap
 `distance_m` (metres), and `top_speed_kmh` (km/h). Join `player_id` to `tracks.csv`'s
 `track_id`. Player and goalkeeper tracks can qualify, along with team-labelled tracks
 from team-only configs. Referees and other roles remain in `tracks.csv`. Movement splits
-at invalid mappings and manual keyframes.
+at invalid mappings and all accepted re-anchors.
 
 `run.json` records the schema version, source video path and SHA-256, source frame range and
 stride, source FPS, and expected and processed sampled-frame counts. Its `mapping_quality`

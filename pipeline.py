@@ -30,6 +30,8 @@ from pathlib import Path
 import cv2
 import numpy as np
 
+import pitch_reanchor
+
 __version__ = "1.0"
 
 CHECKPOINT_SCHEMA_VERSION = 1
@@ -278,10 +280,22 @@ def load_clip_config(path):
             raise ValueError(f"{name}.source_frame {frame} duplicates a calibration anchor")
         anchors[frame] = dict(anchor, timestamp_s=frame / cfg["fps"], homography=homography)
 
+    automatic = spec.get("automatic_reanchor")
+    if automatic is not None:
+        automatic = _config_object(automatic, "automatic_reanchor")
+        if automatic.keys() - {"interval_samples"}:
+            raise ValueError("automatic_reanchor only supports interval_samples")
+        automatic = {"interval_samples": _config_integer(
+            automatic.get("interval_samples", 25), "automatic_reanchor.interval_samples", 1
+        )}
+        if anchors:
+            raise ValueError("Choose either automatic_reanchor or calibration_keyframes for a clip")
+
     cfg.update(
         pitch={"length_m": length, "width_m": width},
         calibration=calibration,
         calibration_keyframes=dict(sorted(anchors.items())),
+        automatic_reanchor=automatic,
         H0=H0,
         teams=teams,
         team_map=team_map,
@@ -556,9 +570,11 @@ def camera_step(prev_gray, gray, prev_mask, prev_boxes):
 class _PitchMapping:
     """Only the last calibrated or accepted frame can become a motion reference."""
 
-    def __init__(self, homography, keyframes):
+    def __init__(self, homography, keyframes, cfg=None):
         self.homography = homography
         self.keyframes = keyframes
+        self.automatic = cfg if cfg is not None and cfg.get("automatic_reanchor") is not None else None
+        self.automatic_reference = _PitchMapping(homography, {}) if self.automatic is not None else None
         self.source_frame = None
         self.gray = self.mask = self.boxes = None
 
@@ -566,8 +582,29 @@ class _PitchMapping:
         self.source_frame, self.gray, self.mask, self.boxes = source_frame, gray, mask, boxes
         self.homography = homography
 
+    def _try_automatic_anchor(self, source_frame, frame, mask, homography, quality):
+        cfg = self.automatic
+        sample = (source_frame - cfg["start"]) // cfg["stride"]
+        if not sample or sample % cfg["automatic_reanchor"]["interval_samples"]:
+            return None, None
+        if homography is None:
+            candidate, attempt = None, {"status": "rejected", "reason": "no_trusted_camera_link"}
+        else:
+            candidate, attempt = pitch_reanchor.estimate_anchor(
+                frame, mask, homography, *_pitch_dimensions(cfg["pitch"])
+            )
+            if candidate is not None and (not _has_pitch_transform(candidate) or not _plausible_camera_warp(
+                np.linalg.solve(homography, candidate), frame.shape[:2]
+            )):
+                candidate, attempt = None, dict(attempt, status="rejected", reason="invalid_geometry")
+        return candidate, dict(attempt, source_frame=source_frame, timestamp_s=source_frame / cfg["fps"],
+                               seed_status=quality)
+
     def advance(self, source_frame, frame, mask, boxes):
         gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+        return self._advance(source_frame, frame, gray, mask, boxes)
+
+    def _advance(self, source_frame, frame, gray, mask, boxes):
         reference = self.source_frame
         anchor = self.keyframes.get(source_frame)
         if reference is None or anchor is not None:
@@ -582,14 +619,43 @@ class _PitchMapping:
             if transform is not None and not _has_pitch_transform(homography):
                 evidence["status"] = "invalid_transform"
                 homography = None
+        if self.automatic_reference is not None:
+            # Keep the registration seed video-only and leave ordinary camera mapping
+            # in use when the template cannot establish an anchor.
+            seed, seed_evidence = self.automatic_reference._advance(source_frame, frame, gray, mask, ())
+            candidate, attempt = self._try_automatic_anchor(source_frame, frame, mask, seed,
+                                                            seed_evidence["status"])
+            if candidate is not None:
+                homography, reference = candidate, None
+                self.automatic_reference._trust(source_frame, gray, mask, (), candidate)
+                evidence = _camera_evidence("calibrated", attempt["inlier_count"],
+                                            attempt["inlier_coverage"], attempt["residual_px"])
+            if attempt is not None:
+                evidence["automatic_reanchor"] = attempt
         if homography is not None:
             self._trust(source_frame, gray, mask, boxes, homography)
         return homography, dict(evidence, reference_source_frame=reference)
 
     def checkpoint(self):
-        return dict(reference_source_frame=self.source_frame,
-                    reference_homography=self.homography.tolist(),
-                    reference_boxes=np.asarray(self.boxes).tolist())
+        saved = dict(reference_source_frame=self.source_frame,
+                     reference_homography=self.homography.tolist(),
+                     reference_boxes=np.asarray(self.boxes).tolist())
+        if self.automatic_reference is not None:
+            saved["automatic_reference"] = self.automatic_reference.checkpoint()
+        return saved
+
+    def restore(self, capture, state):
+        """Restore trusted video references and return the index of any unreadable frame."""
+        reference = state["reference_source_frame"]
+        if reference is not None:
+            frame = _read_frame_at(capture, reference)
+            if frame is None:
+                return reference
+            self._trust(reference, cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY), pitch_mask(frame),
+                        state["reference_boxes"], np.asarray(state["reference_homography"], dtype=float))
+        if self.automatic_reference is not None:
+            return self.automatic_reference.restore(capture, state["automatic_reference"])
+        return None
 
 
 def _landmark_array(points, name):
@@ -813,6 +879,11 @@ def _calibration_identity(cfg, H0):
     keyframes = cfg.get("calibration_keyframes")
     if keyframes:
         calibration["keyframes"] = [keyframes[frame] for frame in sorted(keyframes)]
+    if cfg.get("automatic_reanchor") is not None:
+        calibration["automatic_reanchor"] = {
+            **cfg["automatic_reanchor"], "policy": pitch_reanchor.POLICY.copy(),
+            "seed_flow": "independent video-only", "fallback_flow": "standard",
+        }
     return calibration
 
 
@@ -967,17 +1038,12 @@ def run(cfg, run_dir, H0=None, kmeans=None, team_map=None, log=print):
         log(f"Starting at source frame {schedule[f]} ({f}/{n_proc} sampled frames saved, "
             f"session {session})")
 
-        mapping = _PitchMapping(H0, cfg.get("calibration_keyframes", {}))
-        if state and state["reference_source_frame"] is not None:
-            reference_index = state["reference_source_frame"]
-            reference = _read_frame_at(cap, reference_index)
-            if reference is None:
-                log(f"Incomplete: could not decode checkpoint source frame {reference_index} "
-                    f"({f}/{n_proc} sampled frames saved).")
-                return "incomplete"
-            mapping._trust(reference_index, cv2.cvtColor(reference, cv2.COLOR_BGR2GRAY),
-                           pitch_mask(reference), state["reference_boxes"],
-                           np.asarray(state["reference_homography"], dtype=float))
+        mapping = _PitchMapping(H0, cfg.get("calibration_keyframes", {}), cfg)
+        unreadable = mapping.restore(cap, state) if state else None
+        if unreadable is not None:
+            log(f"Incomplete: could not decode checkpoint source frame {unreadable} "
+                f"({f}/{n_proc} sampled frames saved).")
+            return "incomplete"
         decoded = _decode_schedule(cap, schedule[f:])
 
         buf_rows, buf_H, buf_info, buf_quality, buf_visibility = {}, {}, {}, {}, {}
@@ -1813,7 +1879,7 @@ def export_run(cfg, run_dir, output_dir, *, invalid_frames=(), min_seconds=2.0,
         quality_by_frame[str(source_frame)] = quality
         if quality["status"] not in USABLE_MAPPING_QUALITY:
             invalid_frames.add(offset)
-        if source_frame in reset_frames:
+        if source_frame in reset_frames or quality.get("automatic_reanchor", {}).get("status") == "accepted":
             segment_starts.add(offset)
     merges, teams, roles, stitching = _stitch_export_tracks(data, offsets, quality_by_frame, cfg, segment_starts)
     rows, paths = _export_track_rows(data, offsets, quality_by_frame, merges, teams, roles)
@@ -2046,7 +2112,7 @@ def preview_team_clusters(config_path, output_dir, *, log=print):
 def _project_replayed_tracks(cfg, cache_dir, replayed, kmeans):
     schedule = _source_frame_schedule(cfg)
     frames, homographies, frame_info, mapping_quality, raw_visibility = {}, {}, {}, {}, {}
-    mapping = _PitchMapping(np.asarray(cfg["H0"], dtype=float), cfg.get("calibration_keyframes", {}))
+    mapping = _PitchMapping(np.asarray(cfg["H0"], dtype=float), cfg.get("calibration_keyframes", {}), cfg)
     with _open_scheduled_clip(cfg) as capture:
         decoded = _decode_schedule(capture, schedule)
         cached = iter_cached_detections(cache_dir)

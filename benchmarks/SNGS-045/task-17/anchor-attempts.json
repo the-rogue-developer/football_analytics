@@ -1,0 +1,886 @@
+{
+  "clip_id": "SNGS-045",
+  "source_video_sha256": "ee51600bf3d9e88b8cf0c18bf149594d367f5eda67b279374c028cb5424a8bc8",
+  "accepted_source_frames": [
+    25,
+    50
+  ],
+  "attempts": [
+    {
+      "status": "accepted",
+      "reason": "template_fit",
+      "inlier_count": 361,
+      "inlier_coverage": 0.710404343681328,
+      "residual_px": 1.6676820545005115,
+      "support": {
+        "touchline_near": [
+          30,
+          32
+        ],
+        "touchline_far": [
+          82,
+          82
+        ],
+        "halfway": [
+          80,
+          80
+        ],
+        "right_goal_line": [
+          28,
+          28
+        ],
+        "right_penalty_front": [
+          41,
+          41
+        ],
+        "right_penalty_far": [
+          20,
+          20
+        ],
+        "right_goal_area_front": [
+          9,
+          9
+        ],
+        "right_goal_area_far": [
+          7,
+          7
+        ],
+        "circle_0": [
+          16,
+          16
+        ],
+        "circle_1": [
+          16,
+          16
+        ],
+        "circle_2": [
+          16,
+          16
+        ],
+        "circle_3": [
+          16,
+          16
+        ]
+      },
+      "max_shift_px": 40.808315592477825,
+      "source_frame": 25,
+      "timestamp_s": 1.0,
+      "seed_status": "accepted"
+    },
+    {
+      "status": "accepted",
+      "reason": "template_fit",
+      "inlier_count": 365,
+      "inlier_coverage": 0.6727994698860607,
+      "residual_px": 0.9304587173311528,
+      "support": {
+        "touchline_near": [
+          29,
+          30
+        ],
+        "touchline_far": [
+          74,
+          74
+        ],
+        "halfway": [
+          80,
+          80
+        ],
+        "right_goal_line": [
+          39,
+          39
+        ],
+        "right_penalty_front": [
+          48,
+          48
+        ],
+        "right_penalty_far": [
+          20,
+          20
+        ],
+        "right_goal_area_front": [
+          18,
+          18
+        ],
+        "right_goal_area_far": [
+          7,
+          7
+        ],
+        "circle_0": [
+          16,
+          16
+        ],
+        "circle_1": [
+          8,
+          8
+        ],
+        "circle_2": [
+          10,
+          10
+        ],
+        "circle_3": [
+          16,
+          16
+        ]
+      },
+      "max_shift_px": 42.34533137582815,
+      "source_frame": 50,
+      "timestamp_s": 2.0,
+      "seed_status": "accepted"
+    },
+    {
+      "status": "rejected",
+      "reason": "ambiguous_markings",
+      "inlier_count": 0,
+      "inlier_coverage": 0.0,
+      "residual_px": null,
+      "support": {
+        "touchline_near": [
+          26,
+          28
+        ],
+        "touchline_far": [
+          74,
+          74
+        ],
+        "halfway": [
+          23,
+          80
+        ],
+        "right_goal_line": [
+          39,
+          39
+        ],
+        "right_penalty_front": [
+          48,
+          48
+        ],
+        "right_penalty_far": [
+          20,
+          20
+        ],
+        "right_goal_area_front": [
+          19,
+          19
+        ],
+        "right_goal_area_far": [
+          7,
+          7
+        ],
+        "circle_0": [
+          16,
+          16
+        ],
+        "circle_1": [
+          7,
+          7
+        ],
+        "circle_2": [
+          9,
+          9
+        ],
+        "circle_3": [
+          16,
+          16
+        ]
+      },
+      "source_frame": 75,
+      "timestamp_s": 3.0,
+      "seed_status": "accepted"
+    },
+    {
+      "status": "rejected",
+      "reason": "ambiguous_markings",
+      "inlier_count": 0,
+      "inlier_coverage": 0.0,
+      "residual_px": null,
+      "support": {
+        "touchline_near": [
+          27,
+          30
+        ],
+        "touchline_far": [
+          80,
+          81
+        ],
+        "halfway": [
+          10,
+          80
+        ],
+        "right_goal_line": [
+          33,
+          33
+        ],
+        "right_penalty_front": [
+          43,
+          43
+        ],
+        "right_penalty_far": [
+          20,
+          20
+        ],
+        "right_goal_area_front": [
+          12,
+          13
+        ],
+        "right_goal_area_far": [
+          6,
+          7
+        ],
+        "circle_0": [
+          16,
+          16
+        ],
+        "circle_1": [
+          12,
+          16
+        ],
+        "circle_2": [
+          12,
+          16
+        ],
+        "circle_3": [
+          16,
+          16
+        ]
+      },
+      "source_frame": 100,
+      "timestamp_s": 4.0,
+      "seed_status": "accepted"
+    },
+    {
+      "status": "rejected",
+      "reason": "large_template_correction",
+      "inlier_count": 318,
+      "inlier_coverage": 0.653917435796439,
+      "residual_px": 1.9810422261745944,
+      "support": {
+        "touchline_near": [
+          18,
+          32
+        ],
+        "touchline_far": [
+          88,
+          88
+        ],
+        "halfway": [
+          80,
+          80
+        ],
+        "right_goal_line": [
+          16,
+          16
+        ],
+        "right_penalty_front": [
+          32,
+          32
+        ],
+        "right_penalty_far": [
+          20,
+          20
+        ],
+        "circle_0": [
+          16,
+          16
+        ],
+        "circle_1": [
+          16,
+          16
+        ],
+        "circle_2": [
+          16,
+          16
+        ],
+        "circle_3": [
+          16,
+          16
+        ]
+      },
+      "max_shift_px": 53.40511087685534,
+      "source_frame": 125,
+      "timestamp_s": 5.0,
+      "seed_status": "accepted"
+    },
+    {
+      "status": "rejected",
+      "reason": "ambiguous_markings",
+      "inlier_count": 0,
+      "inlier_coverage": 0.0,
+      "residual_px": null,
+      "support": {
+        "touchline_near": [
+          34,
+          34
+        ],
+        "touchline_far": [
+          84,
+          99
+        ],
+        "halfway": [
+          21,
+          80
+        ],
+        "right_goal_line": [
+          7,
+          13
+        ],
+        "right_penalty_front": [
+          8,
+          29
+        ],
+        "right_penalty_far": [
+          14,
+          20
+        ],
+        "circle_0": [
+          12,
+          16
+        ],
+        "circle_1": [
+          16,
+          16
+        ],
+        "circle_2": [
+          16,
+          16
+        ],
+        "circle_3": [
+          11,
+          16
+        ]
+      },
+      "source_frame": 150,
+      "timestamp_s": 6.0,
+      "seed_status": "accepted"
+    },
+    {
+      "status": "rejected",
+      "reason": "ambiguous_markings",
+      "inlier_count": 0,
+      "inlier_coverage": 0.0,
+      "residual_px": null,
+      "support": {
+        "touchline_near": [
+          35,
+          36
+        ],
+        "touchline_far": [
+          45,
+          109
+        ],
+        "halfway": [
+          15,
+          80
+        ],
+        "left_goal_line": [
+          11,
+          15
+        ],
+        "left_penalty_front": [
+          12,
+          32
+        ],
+        "left_penalty_far": [
+          13,
+          20
+        ],
+        "circle_0": [
+          11,
+          16
+        ],
+        "circle_1": [
+          16,
+          16
+        ],
+        "circle_2": [
+          16,
+          16
+        ],
+        "circle_3": [
+          8,
+          16
+        ]
+      },
+      "source_frame": 175,
+      "timestamp_s": 7.0,
+      "seed_status": "accepted"
+    },
+    {
+      "status": "rejected",
+      "reason": "ambiguous_markings",
+      "inlier_count": 0,
+      "inlier_coverage": 0.0,
+      "residual_px": null,
+      "support": {
+        "touchline_near": [
+          31,
+          32
+        ],
+        "touchline_far": [
+          0,
+          85
+        ],
+        "halfway": [
+          15,
+          80
+        ],
+        "left_goal_line": [
+          18,
+          49
+        ],
+        "left_penalty_front": [
+          11,
+          48
+        ],
+        "left_penalty_near": [
+          1,
+          5
+        ],
+        "left_penalty_far": [
+          11,
+          20
+        ],
+        "left_goal_area_front": [
+          4,
+          22
+        ],
+        "left_goal_area_near": [
+          0,
+          5
+        ],
+        "left_goal_area_far": [
+          0,
+          7
+        ],
+        "circle_0": [
+          9,
+          16
+        ],
+        "circle_1": [
+          15,
+          16
+        ],
+        "circle_2": [
+          13,
+          16
+        ],
+        "circle_3": [
+          6,
+          16
+        ]
+      },
+      "source_frame": 200,
+      "timestamp_s": 8.0,
+      "seed_status": "accepted"
+    },
+    {
+      "status": "rejected",
+      "reason": "ambiguous_markings",
+      "inlier_count": 0,
+      "inlier_coverage": 0.0,
+      "residual_px": null,
+      "support": {
+        "touchline_near": [
+          31,
+          31
+        ],
+        "touchline_far": [
+          1,
+          76
+        ],
+        "halfway": [
+          4,
+          80
+        ],
+        "left_goal_line": [
+          29,
+          57
+        ],
+        "left_penalty_front": [
+          13,
+          48
+        ],
+        "left_penalty_near": [
+          7,
+          11
+        ],
+        "left_penalty_far": [
+          11,
+          20
+        ],
+        "left_goal_area_front": [
+          3,
+          22
+        ],
+        "left_goal_area_near": [
+          3,
+          7
+        ],
+        "left_goal_area_far": [
+          0,
+          7
+        ],
+        "circle_0": [
+          6,
+          7
+        ],
+        "circle_1": [
+          4,
+          16
+        ],
+        "circle_2": [
+          9,
+          16
+        ],
+        "circle_3": [
+          5,
+          10
+        ]
+      },
+      "source_frame": 225,
+      "timestamp_s": 9.0,
+      "seed_status": "accepted"
+    },
+    {
+      "status": "rejected",
+      "reason": "ambiguous_markings",
+      "inlier_count": 0,
+      "inlier_coverage": 0.0,
+      "residual_px": null,
+      "support": {
+        "touchline_near": [
+          30,
+          31
+        ],
+        "touchline_far": [
+          1,
+          79
+        ],
+        "halfway": [
+          4,
+          80
+        ],
+        "left_goal_line": [
+          32,
+          55
+        ],
+        "left_penalty_front": [
+          16,
+          48
+        ],
+        "left_penalty_near": [
+          5,
+          9
+        ],
+        "left_penalty_far": [
+          8,
+          20
+        ],
+        "left_goal_area_front": [
+          4,
+          22
+        ],
+        "left_goal_area_near": [
+          3,
+          7
+        ],
+        "left_goal_area_far": [
+          0,
+          7
+        ],
+        "circle_0": [
+          8,
+          10
+        ],
+        "circle_1": [
+          4,
+          16
+        ],
+        "circle_2": [
+          8,
+          16
+        ],
+        "circle_3": [
+          6,
+          14
+        ]
+      },
+      "source_frame": 250,
+      "timestamp_s": 10.0,
+      "seed_status": "accepted"
+    },
+    {
+      "status": "rejected",
+      "reason": "ambiguous_markings",
+      "inlier_count": 0,
+      "inlier_coverage": 0.0,
+      "residual_px": null,
+      "support": {
+        "touchline_near": [
+          28,
+          30
+        ],
+        "touchline_far": [
+          5,
+          92
+        ],
+        "halfway": [
+          3,
+          80
+        ],
+        "left_goal_line": [
+          21,
+          43
+        ],
+        "left_penalty_front": [
+          16,
+          48
+        ],
+        "left_penalty_near": [
+          0,
+          1
+        ],
+        "left_penalty_far": [
+          6,
+          20
+        ],
+        "left_goal_area_front": [
+          2,
+          22
+        ],
+        "left_goal_area_far": [
+          0,
+          7
+        ],
+        "circle_0": [
+          7,
+          16
+        ],
+        "circle_1": [
+          3,
+          16
+        ],
+        "circle_2": [
+          8,
+          16
+        ],
+        "circle_3": [
+          4,
+          16
+        ]
+      },
+      "source_frame": 275,
+      "timestamp_s": 11.0,
+      "seed_status": "accepted"
+    },
+    {
+      "status": "rejected",
+      "reason": "ambiguous_markings",
+      "inlier_count": 0,
+      "inlier_coverage": 0.0,
+      "residual_px": null,
+      "support": {
+        "touchline_near": [
+          11,
+          37
+        ],
+        "touchline_far": [
+          1,
+          124
+        ],
+        "halfway": [
+          4,
+          80
+        ],
+        "left_penalty_front": [
+          0,
+          18
+        ],
+        "left_penalty_far": [
+          6,
+          10
+        ],
+        "right_penalty_front": [
+          0,
+          19
+        ],
+        "right_penalty_far": [
+          0,
+          12
+        ],
+        "circle_0": [
+          6,
+          16
+        ],
+        "circle_1": [
+          7,
+          16
+        ],
+        "circle_2": [
+          11,
+          16
+        ],
+        "circle_3": [
+          5,
+          16
+        ]
+      },
+      "source_frame": 300,
+      "timestamp_s": 12.0,
+      "seed_status": "accepted"
+    },
+    {
+      "status": "rejected",
+      "reason": "no_trusted_camera_link",
+      "source_frame": 325,
+      "timestamp_s": 13.0,
+      "seed_status": "discontinuity"
+    },
+    {
+      "status": "rejected",
+      "reason": "no_trusted_camera_link",
+      "source_frame": 350,
+      "timestamp_s": 14.0,
+      "seed_status": "discontinuity"
+    },
+    {
+      "status": "rejected",
+      "reason": "no_trusted_camera_link",
+      "source_frame": 375,
+      "timestamp_s": 15.0,
+      "seed_status": "discontinuity"
+    }
+  ],
+  "held_out_landmark_errors_m_by_source_frame": {
+    "0": {
+      "single_anchor": [
+        0.5880422135369797,
+        0.46348111536039305
+      ],
+      "manual_keyframes": [
+        0.5880422135369797,
+        0.46348111536039305
+      ],
+      "automatic": [
+        0.5880422135369797,
+        0.46348111536039305
+      ]
+    },
+    "50": {
+      "single_anchor": [
+        0.7314706494183976,
+        0.5413420080673383,
+        0.8435200871228401
+      ],
+      "manual_keyframes": [
+        0.7314706494183976,
+        0.5413420080673383,
+        0.8435200871228401
+      ],
+      "automatic": [
+        0.14897414404290266,
+        0.34431538241978515,
+        0.138536475785441
+      ]
+    },
+    "100": {
+      "single_anchor": [
+        0.8195943691460003,
+        0.6132430722882996,
+        0.9453791201629578
+      ],
+      "manual_keyframes": [
+        0.26686671447824806,
+        0.155327351129507,
+        0.4240510457897908
+      ],
+      "automatic": [
+        0.23826270984846512,
+        0.23182682536484728,
+        0.3138826510365229
+      ]
+    },
+    "200": {
+      "single_anchor": [
+        7.580674747702988,
+        7.16581686574227
+      ],
+      "manual_keyframes": [
+        0.09811423791515418,
+        0.25348110643559013
+      ],
+      "automatic": [
+        7.301842770666386,
+        6.813356029608121
+      ]
+    },
+    "250": {
+      "single_anchor": [
+        7.439410551652009,
+        3.2038012254705377,
+        7.06266681794055,
+        5.509617554487013
+      ],
+      "manual_keyframes": [
+        0.45133368252903855,
+        0.3689402259782575,
+        0.4950709302683415,
+        0.5278693186464964
+      ],
+      "automatic": [
+        7.273101194985701,
+        2.692969998321965,
+        6.796173709207273,
+        5.071590316301505
+      ]
+    },
+    "350": {
+      "single_anchor": [
+        2.527191483029654,
+        1.8639529467967872
+      ],
+      "manual_keyframes": [
+        11.901105463582997,
+        9.145809866055275
+      ],
+      "automatic": [
+        2.3391277228796716,
+        1.8990975824571554
+      ]
+    },
+    "399": {
+      "single_anchor": [
+        2.9585488069522894,
+        1.9461320669734223,
+        2.743178582060671
+      ],
+      "manual_keyframes": [
+        12.490490520353628,
+        9.30851356872174,
+        12.223178518651228
+      ],
+      "automatic": [
+        2.7806109529896927,
+        2.0176332413185976,
+        2.8532378105769083
+      ]
+    }
+  },
+  "common_projected_landmarks": {
+    "single_anchor": {
+      "count": 19,
+      "median_error_m": 1.9461320669734223,
+      "p95_error_m": 7.4535369712571065
+    },
+    "manual_keyframes": {
+      "count": 19,
+      "median_error_m": 0.5278693186464964,
+      "p95_error_m": 12.249909718821467
+    },
+    "automatic": {
+      "count": 19,
+      "median_error_m": 2.0176332413185976,
+      "p95_error_m": 7.275975352553769
+    }
+  }
+}

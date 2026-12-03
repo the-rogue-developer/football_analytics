@@ -1,0 +1,715 @@
+{
+  "clip_id": "SNGS-090",
+  "source_video_sha256": "6b8c57163ba03221ffc406694cd99fa5b06a7ce16dfffcf082f1cc469cf856a2",
+  "accepted_source_frames": [],
+  "attempts": [
+    {
+      "status": "rejected",
+      "reason": "ambiguous_markings",
+      "inlier_count": 0,
+      "inlier_coverage": 0.0,
+      "residual_px": null,
+      "support": {
+        "touchline_far": [
+          70,
+          70
+        ],
+        "halfway": [
+          16,
+          74
+        ],
+        "right_goal_line": [
+          16,
+          17
+        ],
+        "right_penalty_front": [
+          24,
+          31
+        ],
+        "right_penalty_far": [
+          18,
+          20
+        ],
+        "circle_0": [
+          6,
+          16
+        ],
+        "circle_1": [
+          3,
+          3
+        ],
+        "circle_2": [
+          0,
+          5
+        ],
+        "circle_3": [
+          10,
+          16
+        ]
+      },
+      "source_frame": 325,
+      "timestamp_s": 13.0,
+      "seed_status": "accepted"
+    },
+    {
+      "status": "rejected",
+      "reason": "ambiguous_markings",
+      "inlier_count": 0,
+      "inlier_coverage": 0.0,
+      "residual_px": null,
+      "support": {
+        "touchline_far": [
+          65,
+          65
+        ],
+        "halfway": [
+          7,
+          73
+        ],
+        "right_goal_line": [
+          14,
+          19
+        ],
+        "right_penalty_front": [
+          18,
+          32
+        ],
+        "right_penalty_far": [
+          16,
+          20
+        ],
+        "circle_0": [
+          4,
+          16
+        ],
+        "circle_1": [
+          1,
+          1
+        ],
+        "circle_2": [
+          0,
+          2
+        ],
+        "circle_3": [
+          10,
+          16
+        ]
+      },
+      "source_frame": 350,
+      "timestamp_s": 14.0,
+      "seed_status": "accepted"
+    },
+    {
+      "status": "rejected",
+      "reason": "ambiguous_markings",
+      "inlier_count": 0,
+      "inlier_coverage": 0.0,
+      "residual_px": null,
+      "support": {
+        "touchline_far": [
+          34,
+          57
+        ],
+        "right_goal_line": [
+          15,
+          23
+        ],
+        "right_penalty_front": [
+          18,
+          35
+        ],
+        "right_penalty_far": [
+          9,
+          20
+        ],
+        "right_goal_area_front": [
+          0,
+          3
+        ],
+        "right_goal_area_far": [
+          0,
+          3
+        ],
+        "circle_0": [
+          1,
+          15
+        ],
+        "circle_3": [
+          6,
+          14
+        ]
+      },
+      "source_frame": 375,
+      "timestamp_s": 15.0,
+      "seed_status": "accepted"
+    },
+    {
+      "status": "rejected",
+      "reason": "ambiguous_markings",
+      "inlier_count": 0,
+      "inlier_coverage": 0.0,
+      "residual_px": null,
+      "support": {
+        "touchline_far": [
+          20,
+          51
+        ],
+        "right_goal_line": [
+          19,
+          27
+        ],
+        "right_penalty_front": [
+          14,
+          37
+        ],
+        "right_penalty_far": [
+          7,
+          20
+        ],
+        "right_goal_area_front": [
+          0,
+          7
+        ],
+        "right_goal_area_far": [
+          0,
+          6
+        ],
+        "circle_0": [
+          0,
+          11
+        ],
+        "circle_3": [
+          3,
+          9
+        ]
+      },
+      "source_frame": 400,
+      "timestamp_s": 16.0,
+      "seed_status": "accepted"
+    },
+    {
+      "status": "rejected",
+      "reason": "ambiguous_markings",
+      "inlier_count": 0,
+      "inlier_coverage": 0.0,
+      "residual_px": null,
+      "support": {
+        "touchline_far": [
+          8,
+          29
+        ],
+        "right_goal_line": [
+          33,
+          55
+        ],
+        "right_penalty_front": [
+          23,
+          48
+        ],
+        "right_penalty_near": [
+          4,
+          8
+        ],
+        "right_penalty_far": [
+          3,
+          20
+        ],
+        "right_goal_area_front": [
+          2,
+          22
+        ],
+        "right_goal_area_near": [
+          0,
+          7
+        ],
+        "right_goal_area_far": [
+          0,
+          7
+        ]
+      },
+      "source_frame": 425,
+      "timestamp_s": 17.0,
+      "seed_status": "accepted"
+    },
+    {
+      "status": "rejected",
+      "reason": "ambiguous_markings",
+      "inlier_count": 0,
+      "inlier_coverage": 0.0,
+      "residual_px": null,
+      "support": {
+        "touchline_near": [
+          4,
+          9
+        ],
+        "touchline_far": [
+          9,
+          18
+        ],
+        "right_goal_line": [
+          32,
+          67
+        ],
+        "right_penalty_front": [
+          20,
+          48
+        ],
+        "right_penalty_near": [
+          3,
+          20
+        ],
+        "right_penalty_far": [
+          3,
+          20
+        ],
+        "right_goal_area_front": [
+          3,
+          22
+        ],
+        "right_goal_area_near": [
+          0,
+          7
+        ],
+        "right_goal_area_far": [
+          0,
+          7
+        ]
+      },
+      "source_frame": 450,
+      "timestamp_s": 18.0,
+      "seed_status": "accepted"
+    },
+    {
+      "status": "rejected",
+      "reason": "ambiguous_markings",
+      "inlier_count": 0,
+      "inlier_coverage": 0.0,
+      "residual_px": null,
+      "support": {
+        "touchline_near": [
+          2,
+          10
+        ],
+        "touchline_far": [
+          4,
+          18
+        ],
+        "right_goal_line": [
+          37,
+          67
+        ],
+        "right_penalty_front": [
+          28,
+          48
+        ],
+        "right_penalty_near": [
+          5,
+          20
+        ],
+        "right_penalty_far": [
+          3,
+          20
+        ],
+        "right_goal_area_front": [
+          2,
+          22
+        ],
+        "right_goal_area_near": [
+          2,
+          7
+        ],
+        "right_goal_area_far": [
+          0,
+          7
+        ]
+      },
+      "source_frame": 475,
+      "timestamp_s": 19.0,
+      "seed_status": "accepted"
+    },
+    {
+      "status": "rejected",
+      "reason": "ambiguous_markings",
+      "inlier_count": 0,
+      "inlier_coverage": 0.0,
+      "residual_px": null,
+      "support": {
+        "touchline_near": [
+          1,
+          14
+        ],
+        "touchline_far": [
+          7,
+          19
+        ],
+        "right_goal_line": [
+          45,
+          68
+        ],
+        "right_penalty_front": [
+          33,
+          48
+        ],
+        "right_penalty_near": [
+          8,
+          20
+        ],
+        "right_penalty_far": [
+          4,
+          20
+        ],
+        "right_goal_area_front": [
+          2,
+          22
+        ],
+        "right_goal_area_near": [
+          1,
+          7
+        ],
+        "right_goal_area_far": [
+          1,
+          7
+        ]
+      },
+      "source_frame": 500,
+      "timestamp_s": 20.0,
+      "seed_status": "accepted"
+    },
+    {
+      "status": "rejected",
+      "reason": "ambiguous_markings",
+      "inlier_count": 0,
+      "inlier_coverage": 0.0,
+      "residual_px": null,
+      "support": {
+        "touchline_near": [
+          1,
+          17
+        ],
+        "touchline_far": [
+          7,
+          19
+        ],
+        "right_goal_line": [
+          49,
+          68
+        ],
+        "right_penalty_front": [
+          44,
+          48
+        ],
+        "right_penalty_near": [
+          8,
+          20
+        ],
+        "right_penalty_far": [
+          4,
+          20
+        ],
+        "right_goal_area_front": [
+          3,
+          22
+        ],
+        "right_goal_area_near": [
+          2,
+          7
+        ],
+        "right_goal_area_far": [
+          0,
+          7
+        ]
+      },
+      "source_frame": 525,
+      "timestamp_s": 21.0,
+      "seed_status": "accepted"
+    },
+    {
+      "status": "rejected",
+      "reason": "ambiguous_markings",
+      "inlier_count": 0,
+      "inlier_coverage": 0.0,
+      "residual_px": null,
+      "support": {
+        "touchline_near": [
+          3,
+          22
+        ],
+        "touchline_far": [
+          8,
+          20
+        ],
+        "right_goal_line": [
+          52,
+          69
+        ],
+        "right_penalty_front": [
+          42,
+          48
+        ],
+        "right_penalty_near": [
+          5,
+          20
+        ],
+        "right_penalty_far": [
+          6,
+          20
+        ],
+        "right_goal_area_front": [
+          2,
+          22
+        ],
+        "right_goal_area_near": [
+          3,
+          7
+        ],
+        "right_goal_area_far": [
+          0,
+          7
+        ]
+      },
+      "source_frame": 550,
+      "timestamp_s": 22.0,
+      "seed_status": "accepted"
+    },
+    {
+      "status": "rejected",
+      "reason": "ambiguous_markings",
+      "inlier_count": 0,
+      "inlier_coverage": 0.0,
+      "residual_px": null,
+      "support": {
+        "touchline_near": [
+          4,
+          28
+        ],
+        "touchline_far": [
+          5,
+          20
+        ],
+        "right_goal_line": [
+          57,
+          70
+        ],
+        "right_penalty_front": [
+          41,
+          48
+        ],
+        "right_penalty_near": [
+          3,
+          20
+        ],
+        "right_penalty_far": [
+          7,
+          20
+        ],
+        "right_goal_area_front": [
+          0,
+          22
+        ],
+        "right_goal_area_near": [
+          3,
+          7
+        ],
+        "right_goal_area_far": [
+          1,
+          7
+        ]
+      },
+      "source_frame": 575,
+      "timestamp_s": 23.0,
+      "seed_status": "accepted"
+    },
+    {
+      "status": "rejected",
+      "reason": "ambiguous_markings",
+      "inlier_count": 0,
+      "inlier_coverage": 0.0,
+      "residual_px": null,
+      "support": {
+        "touchline_near": [
+          4,
+          49
+        ],
+        "touchline_far": [
+          12,
+          15
+        ],
+        "right_goal_line": [
+          65,
+          80
+        ],
+        "right_penalty_front": [
+          39,
+          48
+        ],
+        "right_penalty_near": [
+          6,
+          20
+        ],
+        "right_penalty_far": [
+          9,
+          20
+        ],
+        "right_goal_area_front": [
+          7,
+          22
+        ],
+        "right_goal_area_near": [
+          5,
+          7
+        ],
+        "right_goal_area_far": [
+          1,
+          7
+        ]
+      },
+      "source_frame": 600,
+      "timestamp_s": 24.0,
+      "seed_status": "accepted"
+    },
+    {
+      "status": "rejected",
+      "reason": "ambiguous_markings",
+      "inlier_count": 0,
+      "inlier_coverage": 0.0,
+      "residual_px": null,
+      "support": {
+        "touchline_near": [
+          5,
+          54
+        ],
+        "touchline_far": [
+          10,
+          10
+        ],
+        "right_goal_line": [
+          66,
+          80
+        ],
+        "right_penalty_front": [
+          42,
+          48
+        ],
+        "right_penalty_near": [
+          5,
+          20
+        ],
+        "right_penalty_far": [
+          8,
+          20
+        ],
+        "right_goal_area_front": [
+          12,
+          22
+        ],
+        "right_goal_area_near": [
+          7,
+          7
+        ],
+        "right_goal_area_far": [
+          2,
+          7
+        ]
+      },
+      "source_frame": 625,
+      "timestamp_s": 25.0,
+      "seed_status": "accepted"
+    },
+    {
+      "status": "rejected",
+      "reason": "ambiguous_markings",
+      "inlier_count": 0,
+      "inlier_coverage": 0.0,
+      "residual_px": null,
+      "support": {
+        "touchline_near": [
+          5,
+          54
+        ],
+        "touchline_far": [
+          5,
+          5
+        ],
+        "right_goal_line": [
+          68,
+          80
+        ],
+        "right_penalty_front": [
+          39,
+          48
+        ],
+        "right_penalty_near": [
+          7,
+          20
+        ],
+        "right_penalty_far": [
+          13,
+          19
+        ],
+        "right_goal_area_front": [
+          18,
+          22
+        ],
+        "right_goal_area_near": [
+          5,
+          7
+        ],
+        "right_goal_area_far": [
+          3,
+          7
+        ]
+      },
+      "source_frame": 650,
+      "timestamp_s": 26.0,
+      "seed_status": "accepted"
+    },
+    {
+      "status": "rejected",
+      "reason": "ambiguous_markings",
+      "inlier_count": 0,
+      "inlier_coverage": 0.0,
+      "residual_px": null,
+      "support": {
+        "touchline_near": [
+          9,
+          55
+        ],
+        "touchline_far": [
+          6,
+          6
+        ],
+        "right_goal_line": [
+          67,
+          80
+        ],
+        "right_penalty_front": [
+          44,
+          48
+        ],
+        "right_penalty_near": [
+          5,
+          20
+        ],
+        "right_penalty_far": [
+          10,
+          20
+        ],
+        "right_goal_area_front": [
+          15,
+          22
+        ],
+        "right_goal_area_near": [
+          5,
+          7
+        ],
+        "right_goal_area_far": [
+          2,
+          7
+        ]
+      },
+      "source_frame": 675,
+      "timestamp_s": 27.0,
+      "seed_status": "accepted"
+    }
+  ]
+}

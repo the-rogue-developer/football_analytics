@@ -106,6 +106,20 @@ fell from 21 to 20 over the same 95 matched-identity comparisons. Match coverage
 at 119/125 (95.2%). Source footage supports both accepted links. Image-edge checks
 also ruled out two preliminary links, one visually supported and one unconfirmed.
 
+### Task 17 automatic re-anchoring
+
+The [SNGS-045 Task 17 run](../benchmarks/SNGS-045/task-17/README.md) uses the same
+19 held-out landmarks as the Task 14 comparison. All three runs mapped 400/400 frames
+and projected 19/19 landmarks. Automatic registration accepted frames 25 and 50.
+Its median and p95 errors were 2.02 m and 7.28 m. The corresponding results were
+1.95 m and 7.45 m for a single anchor, and 0.53 m and 12.25 m for manual keyframes.
+The registration seed lost its trusted link during the late rightward pan.
+The standard flow preserved mapping through that interval.
+
+On [SNGS-090](../benchmarks/SNGS-090/task-17/README.md), all 15 attempts lacked
+identifying markings. Standard mapping preserved 400/400 usable frames, 42/42 landmark
+projections, and the Task 16 median and p95 of 1.80 m and 6.23 m.
+
 ## Prepare the baseline
 
 Use three short continuous tactical-camera clips from distinct matches and a fourth clip of
