@@ -1,0 +1,638 @@
+{
+  "schema_version": 1,
+  "source_video_sha256": "ee51600bf3d9e88b8cf0c18bf149594d367f5eda67b279374c028cb5424a8bc8",
+  "sampling": {
+    "start": 0,
+    "n_frames": 400,
+    "stride": 1,
+    "source_fps": 25.0,
+    "expected_sampled_frames": 400,
+    "processed_sampled_frames": 400
+  },
+  "policy": {
+    "max_distance_m": 1.75,
+    "min_separation_m": 0.5,
+    "confirmation_s": 0.12,
+    "max_sample_gap_s": 0.2,
+    "min_ball_confidence": 0.2
+  },
+  "input_files": {
+    "tracks.csv": {
+      "sha256": "c836cd22d974377776005773f78c52fc0332ad9d986e17129014e96ee24616a7",
+      "rows": 6787
+    },
+    "ball.csv": {
+      "sha256": "8f9efdc7b0b9a72d1f89401d2243b404cc5f231ff174603898140e72f0b98815",
+      "rows": 400
+    }
+  },
+  "window": {
+    "start_s": 0.0,
+    "end_exclusive_s": 16.0,
+    "duration_s": 16.0,
+    "sampled_frames": 400
+  },
+  "teams": {
+    "left": {
+      "seconds": 0.8800000000000008,
+      "fraction_of_window": 0.05500000000000005
+    },
+    "right": {
+      "seconds": 0.0,
+      "fraction_of_window": 0.0
+    }
+  },
+  "known_seconds": 0.8800000000000008,
+  "unknown_seconds": 15.12,
+  "time_coverage": 0.05500000000000005,
+  "unknown_time_fraction": 0.945,
+  "confirmed_frames": 23,
+  "frame_reasons": {
+    "awaiting_confirmation": 3,
+    "ball_interpolated": 5,
+    "ball_missing": 37,
+    "ball_uncertain": 117,
+    "confirmed": 23,
+    "height_unknown": 215
+  },
+  "review": {
+    "clip_id": "SNGS-045",
+    "labels_sha256": "ea8abb0183243f5f264a5b214de145aa902bb2d2d5a8cd51f45c3c729c94119d",
+    "reviewed_frames": 62,
+    "reference_controlled_frames": 25,
+    "reference_no_control_frames": 20,
+    "uncertain_reference_frames": 17,
+    "unknown_frames": 39,
+    "unknown_fraction": 0.6290322580645161,
+    "unknown_on_controlled_frames": 2,
+    "claimed_on_controlled_frames": 23,
+    "correct_team_frames": 23,
+    "correct_track_frames": 23,
+    "image_matched_controller_frames": 25,
+    "team_accuracy_on_claims": 1.0,
+    "track_accuracy_on_claims": 1.0,
+    "team_accuracy_on_all_controlled": 0.92,
+    "false_claims_on_no_control_frames": 0,
+    "controller_foot_tolerance_px": 25,
+    "frames": [
+      {
+        "source_frame": 217,
+        "reference_status": "uncertain",
+        "reference_team": null,
+        "reference_matched_track_id": null,
+        "track_id": null,
+        "team": "unknown",
+        "reason": "height_unknown"
+      },
+      {
+        "source_frame": 218,
+        "reference_status": "uncertain",
+        "reference_team": null,
+        "reference_matched_track_id": null,
+        "track_id": null,
+        "team": "unknown",
+        "reason": "height_unknown"
+      },
+      {
+        "source_frame": 219,
+        "reference_status": "uncertain",
+        "reference_team": null,
+        "reference_matched_track_id": null,
+        "track_id": null,
+        "team": "unknown",
+        "reason": "ball_uncertain"
+      },
+      {
+        "source_frame": 220,
+        "reference_status": "uncertain",
+        "reference_team": null,
+        "reference_matched_track_id": null,
+        "track_id": null,
+        "team": "unknown",
+        "reason": "ball_missing"
+      },
+      {
+        "source_frame": 221,
+        "reference_status": "uncertain",
+        "reference_team": null,
+        "reference_matched_track_id": null,
+        "track_id": null,
+        "team": "unknown",
+        "reason": "height_unknown"
+      },
+      {
+        "source_frame": 222,
+        "reference_status": "uncertain",
+        "reference_team": null,
+        "reference_matched_track_id": null,
+        "track_id": null,
+        "team": "unknown",
+        "reason": "height_unknown"
+      },
+      {
+        "source_frame": 223,
+        "reference_status": "uncertain",
+        "reference_team": null,
+        "reference_matched_track_id": null,
+        "track_id": null,
+        "team": "unknown",
+        "reason": "height_unknown"
+      },
+      {
+        "source_frame": 224,
+        "reference_status": "no_control",
+        "reference_team": null,
+        "reference_matched_track_id": null,
+        "track_id": null,
+        "team": "unknown",
+        "reason": "height_unknown"
+      },
+      {
+        "source_frame": 225,
+        "reference_status": "no_control",
+        "reference_team": null,
+        "reference_matched_track_id": null,
+        "track_id": null,
+        "team": "unknown",
+        "reason": "ball_uncertain"
+      },
+      {
+        "source_frame": 226,
+        "reference_status": "no_control",
+        "reference_team": null,
+        "reference_matched_track_id": null,
+        "track_id": null,
+        "team": "unknown",
+        "reason": "height_unknown"
+      },
+      {
+        "source_frame": 227,
+        "reference_status": "no_control",
+        "reference_team": null,
+        "reference_matched_track_id": null,
+        "track_id": null,
+        "team": "unknown",
+        "reason": "height_unknown"
+      },
+      {
+        "source_frame": 228,
+        "reference_status": "no_control",
+        "reference_team": null,
+        "reference_matched_track_id": null,
+        "track_id": null,
+        "team": "unknown",
+        "reason": "height_unknown"
+      },
+      {
+        "source_frame": 229,
+        "reference_status": "no_control",
+        "reference_team": null,
+        "reference_matched_track_id": null,
+        "track_id": null,
+        "team": "unknown",
+        "reason": "ball_uncertain"
+      },
+      {
+        "source_frame": 230,
+        "reference_status": "no_control",
+        "reference_team": null,
+        "reference_matched_track_id": null,
+        "track_id": null,
+        "team": "unknown",
+        "reason": "ball_uncertain"
+      },
+      {
+        "source_frame": 231,
+        "reference_status": "no_control",
+        "reference_team": null,
+        "reference_matched_track_id": null,
+        "track_id": null,
+        "team": "unknown",
+        "reason": "ball_uncertain"
+      },
+      {
+        "source_frame": 232,
+        "reference_status": "no_control",
+        "reference_team": null,
+        "reference_matched_track_id": null,
+        "track_id": null,
+        "team": "unknown",
+        "reason": "ball_uncertain"
+      },
+      {
+        "source_frame": 233,
+        "reference_status": "no_control",
+        "reference_team": null,
+        "reference_matched_track_id": null,
+        "track_id": null,
+        "team": "unknown",
+        "reason": "height_unknown"
+      },
+      {
+        "source_frame": 234,
+        "reference_status": "no_control",
+        "reference_team": null,
+        "reference_matched_track_id": null,
+        "track_id": null,
+        "team": "unknown",
+        "reason": "height_unknown"
+      },
+      {
+        "source_frame": 235,
+        "reference_status": "no_control",
+        "reference_team": null,
+        "reference_matched_track_id": null,
+        "track_id": null,
+        "team": "unknown",
+        "reason": "height_unknown"
+      },
+      {
+        "source_frame": 236,
+        "reference_status": "uncertain",
+        "reference_team": null,
+        "reference_matched_track_id": null,
+        "track_id": null,
+        "team": "unknown",
+        "reason": "ball_uncertain"
+      },
+      {
+        "source_frame": 237,
+        "reference_status": "uncertain",
+        "reference_team": null,
+        "reference_matched_track_id": null,
+        "track_id": null,
+        "team": "unknown",
+        "reason": "height_unknown"
+      },
+      {
+        "source_frame": 238,
+        "reference_status": "uncertain",
+        "reference_team": null,
+        "reference_matched_track_id": null,
+        "track_id": null,
+        "team": "unknown",
+        "reason": "ball_uncertain"
+      },
+      {
+        "source_frame": 239,
+        "reference_status": "uncertain",
+        "reference_team": null,
+        "reference_matched_track_id": null,
+        "track_id": null,
+        "team": "unknown",
+        "reason": "ball_uncertain"
+      },
+      {
+        "source_frame": 240,
+        "reference_status": "uncertain",
+        "reference_team": null,
+        "reference_matched_track_id": null,
+        "track_id": null,
+        "team": "unknown",
+        "reason": "ball_uncertain"
+      },
+      {
+        "source_frame": 241,
+        "reference_status": "uncertain",
+        "reference_team": null,
+        "reference_matched_track_id": null,
+        "track_id": null,
+        "team": "unknown",
+        "reason": "ball_uncertain"
+      },
+      {
+        "source_frame": 242,
+        "reference_status": "uncertain",
+        "reference_team": null,
+        "reference_matched_track_id": null,
+        "track_id": null,
+        "team": "unknown",
+        "reason": "ball_uncertain"
+      },
+      {
+        "source_frame": 243,
+        "reference_status": "uncertain",
+        "reference_team": null,
+        "reference_matched_track_id": null,
+        "track_id": null,
+        "team": "unknown",
+        "reason": "height_unknown"
+      },
+      {
+        "source_frame": 244,
+        "reference_status": "uncertain",
+        "reference_team": null,
+        "reference_matched_track_id": null,
+        "track_id": null,
+        "team": "unknown",
+        "reason": "height_unknown"
+      },
+      {
+        "source_frame": 245,
+        "reference_status": "uncertain",
+        "reference_team": null,
+        "reference_matched_track_id": null,
+        "track_id": null,
+        "team": "unknown",
+        "reason": "awaiting_confirmation"
+      },
+      {
+        "source_frame": 246,
+        "reference_status": "controlled",
+        "reference_team": "left",
+        "reference_matched_track_id": 72,
+        "track_id": null,
+        "team": "unknown",
+        "reason": "awaiting_confirmation"
+      },
+      {
+        "source_frame": 247,
+        "reference_status": "controlled",
+        "reference_team": "left",
+        "reference_matched_track_id": 72,
+        "track_id": null,
+        "team": "unknown",
+        "reason": "awaiting_confirmation"
+      },
+      {
+        "source_frame": 248,
+        "reference_status": "controlled",
+        "reference_team": "left",
+        "reference_matched_track_id": 72,
+        "track_id": 72,
+        "team": "left",
+        "reason": "confirmed"
+      },
+      {
+        "source_frame": 249,
+        "reference_status": "controlled",
+        "reference_team": "left",
+        "reference_matched_track_id": 72,
+        "track_id": 72,
+        "team": "left",
+        "reason": "confirmed"
+      },
+      {
+        "source_frame": 250,
+        "reference_status": "controlled",
+        "reference_team": "left",
+        "reference_matched_track_id": 72,
+        "track_id": 72,
+        "team": "left",
+        "reason": "confirmed"
+      },
+      {
+        "source_frame": 251,
+        "reference_status": "controlled",
+        "reference_team": "left",
+        "reference_matched_track_id": 72,
+        "track_id": 72,
+        "team": "left",
+        "reason": "confirmed"
+      },
+      {
+        "source_frame": 252,
+        "reference_status": "controlled",
+        "reference_team": "left",
+        "reference_matched_track_id": 72,
+        "track_id": 72,
+        "team": "left",
+        "reason": "confirmed"
+      },
+      {
+        "source_frame": 253,
+        "reference_status": "controlled",
+        "reference_team": "left",
+        "reference_matched_track_id": 72,
+        "track_id": 72,
+        "team": "left",
+        "reason": "confirmed"
+      },
+      {
+        "source_frame": 254,
+        "reference_status": "controlled",
+        "reference_team": "left",
+        "reference_matched_track_id": 72,
+        "track_id": 72,
+        "team": "left",
+        "reason": "confirmed"
+      },
+      {
+        "source_frame": 255,
+        "reference_status": "controlled",
+        "reference_team": "left",
+        "reference_matched_track_id": 72,
+        "track_id": 72,
+        "team": "left",
+        "reason": "confirmed"
+      },
+      {
+        "source_frame": 256,
+        "reference_status": "controlled",
+        "reference_team": "left",
+        "reference_matched_track_id": 72,
+        "track_id": 72,
+        "team": "left",
+        "reason": "confirmed"
+      },
+      {
+        "source_frame": 257,
+        "reference_status": "controlled",
+        "reference_team": "left",
+        "reference_matched_track_id": 72,
+        "track_id": 72,
+        "team": "left",
+        "reason": "confirmed"
+      },
+      {
+        "source_frame": 258,
+        "reference_status": "controlled",
+        "reference_team": "left",
+        "reference_matched_track_id": 72,
+        "track_id": 72,
+        "team": "left",
+        "reason": "confirmed"
+      },
+      {
+        "source_frame": 259,
+        "reference_status": "controlled",
+        "reference_team": "left",
+        "reference_matched_track_id": 72,
+        "track_id": 72,
+        "team": "left",
+        "reason": "confirmed"
+      },
+      {
+        "source_frame": 260,
+        "reference_status": "controlled",
+        "reference_team": "left",
+        "reference_matched_track_id": 72,
+        "track_id": 72,
+        "team": "left",
+        "reason": "confirmed"
+      },
+      {
+        "source_frame": 261,
+        "reference_status": "controlled",
+        "reference_team": "left",
+        "reference_matched_track_id": 72,
+        "track_id": 72,
+        "team": "left",
+        "reason": "confirmed"
+      },
+      {
+        "source_frame": 262,
+        "reference_status": "controlled",
+        "reference_team": "left",
+        "reference_matched_track_id": 72,
+        "track_id": 72,
+        "team": "left",
+        "reason": "confirmed"
+      },
+      {
+        "source_frame": 263,
+        "reference_status": "controlled",
+        "reference_team": "left",
+        "reference_matched_track_id": 72,
+        "track_id": 72,
+        "team": "left",
+        "reason": "confirmed"
+      },
+      {
+        "source_frame": 264,
+        "reference_status": "controlled",
+        "reference_team": "left",
+        "reference_matched_track_id": 72,
+        "track_id": 72,
+        "team": "left",
+        "reason": "confirmed"
+      },
+      {
+        "source_frame": 265,
+        "reference_status": "controlled",
+        "reference_team": "left",
+        "reference_matched_track_id": 72,
+        "track_id": 72,
+        "team": "left",
+        "reason": "confirmed"
+      },
+      {
+        "source_frame": 266,
+        "reference_status": "controlled",
+        "reference_team": "left",
+        "reference_matched_track_id": 72,
+        "track_id": 72,
+        "team": "left",
+        "reason": "confirmed"
+      },
+      {
+        "source_frame": 267,
+        "reference_status": "controlled",
+        "reference_team": "left",
+        "reference_matched_track_id": 72,
+        "track_id": 72,
+        "team": "left",
+        "reason": "confirmed"
+      },
+      {
+        "source_frame": 268,
+        "reference_status": "controlled",
+        "reference_team": "left",
+        "reference_matched_track_id": 72,
+        "track_id": 72,
+        "team": "left",
+        "reason": "confirmed"
+      },
+      {
+        "source_frame": 269,
+        "reference_status": "controlled",
+        "reference_team": "left",
+        "reference_matched_track_id": 72,
+        "track_id": 72,
+        "team": "left",
+        "reason": "confirmed"
+      },
+      {
+        "source_frame": 270,
+        "reference_status": "controlled",
+        "reference_team": "left",
+        "reference_matched_track_id": 72,
+        "track_id": 72,
+        "team": "left",
+        "reason": "confirmed"
+      },
+      {
+        "source_frame": 271,
+        "reference_status": "no_control",
+        "reference_team": null,
+        "reference_matched_track_id": null,
+        "track_id": null,
+        "team": "unknown",
+        "reason": "ball_uncertain"
+      },
+      {
+        "source_frame": 272,
+        "reference_status": "no_control",
+        "reference_team": null,
+        "reference_matched_track_id": null,
+        "track_id": null,
+        "team": "unknown",
+        "reason": "ball_uncertain"
+      },
+      {
+        "source_frame": 273,
+        "reference_status": "no_control",
+        "reference_team": null,
+        "reference_matched_track_id": null,
+        "track_id": null,
+        "team": "unknown",
+        "reason": "ball_uncertain"
+      },
+      {
+        "source_frame": 274,
+        "reference_status": "no_control",
+        "reference_team": null,
+        "reference_matched_track_id": null,
+        "track_id": null,
+        "team": "unknown",
+        "reason": "ball_uncertain"
+      },
+      {
+        "source_frame": 275,
+        "reference_status": "no_control",
+        "reference_team": null,
+        "reference_matched_track_id": null,
+        "track_id": null,
+        "team": "unknown",
+        "reason": "ball_uncertain"
+      },
+      {
+        "source_frame": 276,
+        "reference_status": "no_control",
+        "reference_team": null,
+        "reference_matched_track_id": null,
+        "track_id": null,
+        "team": "unknown",
+        "reason": "ball_uncertain"
+      },
+      {
+        "source_frame": 277,
+        "reference_status": "no_control",
+        "reference_team": null,
+        "reference_matched_track_id": null,
+        "track_id": null,
+        "team": "unknown",
+        "reason": "ball_uncertain"
+      },
+      {
+        "source_frame": 278,
+        "reference_status": "no_control",
+        "reference_team": null,
+        "reference_matched_track_id": null,
+        "track_id": null,
+        "team": "unknown",
+        "reason": "ball_uncertain"
+      }
+    ]
+  }
+}

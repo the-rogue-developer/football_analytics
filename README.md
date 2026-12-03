@@ -374,6 +374,9 @@ identity fields are null for an older run without a versioned identity. The expo
 Enable [ball tracking](docs/BALL_TRACKING.md) in the clip config to add a frame-aligned
 `ball.csv` and separate resumable sports-ball detection cache.
 
+Run `python possession.py exports/match reports/possession` to estimate possession from
+the saved player and ball observations. [Control rules and coverage denominators](docs/POSSESSION.md)
+
 ### Tactical report from a saved run
 
 ```bash

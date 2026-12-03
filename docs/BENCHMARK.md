@@ -134,6 +134,13 @@ from 11 to 2. Precision improved from 42.1% to 80.0%, recall stayed at 8/18
 (44.4%), and median matched centre error rose from 4.12 to 4.26 px.
 [Task 21 run record](../benchmarks/ball/task-21/README.md)
 
+### Task 22 possession with explicit unknown time
+
+On a reviewed SNGS-045 dribble, all 23 claims matched the reference team and
+player. The estimator identified the team on 23/25 controlled frames and returned
+unknown on 39/62 reviewed samples. It credited 0.88 s of the 16 s analysis window.
+[Task 22 run record](../benchmarks/possession/task-22/README.md)
+
 ## Prepare the baseline
 
 Use three short continuous tactical-camera clips from distinct matches and a fourth clip of
