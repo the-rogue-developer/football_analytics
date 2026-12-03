@@ -370,6 +370,17 @@ minimap SHA-256. Checkpoint
 identity fields are null for an older run without a versioned identity. The exporter writes
 `run.json` last with each CSV's SHA-256 and row count.
 
+### Tactical report from a saved run
+
+```bash
+python tactical_report.py exports/match reports/match
+```
+
+The report uses `run.json` and `tracks.csv` from the saved analyzer output. It writes
+pitch heatmaps, time-weighted average track positions, observed team width and depth,
+and coverage for both teams. [Metric definitions and output files](docs/TACTICAL_REPORT.md)
+are illustrated by the [SNGS-090 example](benchmarks/SNGS-090/task-18/README.md).
+
 ### Synchronized minimap video
 
 Render the source footage and top-down pitch side by side from a clip config and its exported
