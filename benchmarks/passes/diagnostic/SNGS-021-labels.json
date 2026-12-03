@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "clip_id": "SNGS-021",
+  "source_video_sha256": "e64cb29b1afa55a36ecbf56e58e1dcb90d87bcab23b65176913eba27b62b801d",
+  "source_labels_sha256": "b0cc0802499a6e5e7b80ef8b76b27c4f9757c49feccb2d3f72971e5b3c0d4e7f",
+  "window": {
+    "start": 175,
+    "stop_exclusive": 300,
+    "stride": 1
+  },
+  "event_match_tolerance_s": 0.24,
+  "uncertain_release_ranges": [
+    {
+      "start": 175,
+      "stop_exclusive": 188
+    },
+    {
+      "start": 275,
+      "stop_exclusive": 300
+    }
+  ],
+  "events": [
+    {
+      "type": "pass",
+      "release_frame": 204,
+      "reception_frame": 243,
+      "team": "right",
+      "receiver_team": "right",
+      "passer_foot_px": [
+        1344.5,
+        557
+      ],
+      "receiver_foot_px": [
+        1712.5,
+        596
+      ],
+      "soccernet_passer_track_id": 2,
+      "soccernet_receiver_track_id": 20,
+      "review_note": "White No. 8 controls the incoming roll, then plays a low rightward pass. White track 20 redirects it with his feet, follows and keeps control."
+    }
+  ]
+}

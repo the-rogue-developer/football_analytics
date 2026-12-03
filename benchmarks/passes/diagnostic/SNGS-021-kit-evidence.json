@@ -1,0 +1,30 @@
+{
+  "frames": [
+    175,
+    184,
+    260,
+    270,
+    279,
+    289,
+    299
+  ],
+  "crop_count": 182,
+  "matches_within_25_px": {
+    "0": {
+      "right:player": 21
+    },
+    "1": {
+      "left:player": 14
+    },
+    "2": {},
+    "3": {
+      "right:player": 27
+    },
+    "4": {
+      "left:player": 20
+    },
+    "5": {
+      "other:referee": 9
+    }
+  }
+}

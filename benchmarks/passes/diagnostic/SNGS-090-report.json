@@ -1,0 +1,417 @@
+{
+  "schema_version": 1,
+  "clip_id": "SNGS-090",
+  "source_video_sha256": "6b8c57163ba03221ffc406694cd99fa5b06a7ce16dfffcf082f1cc469cf856a2",
+  "sampling": {
+    "start": 100,
+    "n_frames": 310,
+    "stride": 1,
+    "source_fps": 25.0,
+    "expected_sampled_frames": 310,
+    "processed_sampled_frames": 310
+  },
+  "ball_match_px": 10.0,
+  "timeline_context_s": 0.48,
+  "saved_ball_reproduced": true,
+  "fixed_image_association": true,
+  "baseline_height_frames": 61,
+  "manual_height_frames": 34,
+  "diagnostic_ball_review_sha256": "f252ef833e569fcae0172ae0df709a03eb6c7bcdfe5467233248ba254c473f3f",
+  "combined_height_file_sha256": "44baec76b9015966ec56ef9b792b0d2e5bae29149392ee1077a08efbc39184d5",
+  "cache_key": "0fef679e3dd53f4758e7fe5a2ef72c08192d18aba3ebc651a7ab0e0991670a51",
+  "baseline": {
+    "review": {
+      "clip_id": "SNGS-090",
+      "labels_sha256": "2c50a78997a1f138a88bfae15fcaa64868813af672aff487a77c3fc63a9fbf06",
+      "event_match_tolerance_s": 0.24,
+      "player_foot_match_tolerance_px": 25,
+      "reference_passes": 2,
+      "reference_turnovers": 1,
+      "accepted_predictions": 0,
+      "scored_accepted_predictions": 0,
+      "excluded_prediction_release_frames": [],
+      "both_players_matched": 2,
+      "true_positives": 0,
+      "false_positives": 0,
+      "missed_passes": 2,
+      "precision": null,
+      "recall": 0.0,
+      "events": [
+        {
+          "type": "pass",
+          "release_frame": 122,
+          "reception_frame": 146,
+          "team": "right",
+          "passer_track_id": 4,
+          "receiver_track_id": 8,
+          "matched_prediction": null
+        },
+        {
+          "type": "turnover",
+          "release_frame": 192,
+          "reception_frame": 200,
+          "team": "right",
+          "passer_track_id": 8,
+          "receiver_track_id": 4,
+          "matched_prediction": null
+        },
+        {
+          "type": "pass",
+          "release_frame": 363,
+          "reception_frame": 385,
+          "team": "left",
+          "passer_track_id": 10,
+          "receiver_track_id": 55,
+          "matched_prediction": null
+        }
+      ]
+    },
+    "coverage": {
+      "sampled_frames": 310,
+      "credible_ball_image": {
+        "frames": 178,
+        "fraction_of_schedule": 0.5741935483870968
+      },
+      "credible_ball_image_with_mapping": {
+        "frames": 178,
+        "fraction_of_schedule": 0.5741935483870968
+      },
+      "trusted_ground_ball": {
+        "frames": 12,
+        "fraction_of_schedule": 0.03870967741935484
+      },
+      "confirmed_possession": {
+        "frames": 1,
+        "fraction_of_schedule": 0.0032258064516129032
+      },
+      "possession_time": {
+        "known_seconds": 0.0,
+        "unknown_seconds": 12.399999999999999,
+        "window_seconds": 12.4,
+        "fraction_of_window": 0.0
+      }
+    },
+    "events": [
+      {
+        "release_frame": 122,
+        "reception_frame": 146,
+        "first_image_break": {
+          "frame": 123,
+          "stage": "association"
+        },
+        "release": {
+          "scheduled": 13,
+          "reviewed_visible": 13,
+          "reviewed_occluded": 0,
+          "reviewed_grounded": 0,
+          "uncertain_or_unreviewed": 0,
+          "raw_matches": 13,
+          "associated_matches": 7,
+          "trusted_ground_matches": 0,
+          "control_reasons": {
+            "ball_uncertain": 5,
+            "height_unknown": 8
+          },
+          "reference_track": 4,
+          "confirmed_frames": [],
+          "first_empty_gate": "ground_contact"
+        },
+        "reception": {
+          "scheduled": 13,
+          "reviewed_visible": 13,
+          "reviewed_occluded": 0,
+          "reviewed_grounded": 6,
+          "uncertain_or_unreviewed": 0,
+          "raw_matches": 7,
+          "associated_matches": 6,
+          "trusted_ground_matches": 0,
+          "control_reasons": {
+            "ball_missing": 6,
+            "ball_uncertain": 1,
+            "height_unknown": 6
+          },
+          "reference_track": 8,
+          "confirmed_frames": [],
+          "first_empty_gate": "ground_contact"
+        },
+        "core": {
+          "scheduled": 25,
+          "reviewed_visible": 25,
+          "reviewed_occluded": 0,
+          "reviewed_grounded": 0,
+          "uncertain_or_unreviewed": 0,
+          "raw_matches": 24,
+          "associated_matches": 17,
+          "trusted_ground_matches": 0,
+          "control_reasons": {
+            "ball_missing": 1,
+            "ball_uncertain": 6,
+            "height_unknown": 18
+          }
+        },
+        "related_candidates": [],
+        "matched_pass": null
+      },
+      {
+        "release_frame": 363,
+        "reception_frame": 385,
+        "first_image_break": {
+          "frame": 363,
+          "stage": "detection"
+        },
+        "release": {
+          "scheduled": 13,
+          "reviewed_visible": 13,
+          "reviewed_occluded": 0,
+          "reviewed_grounded": 2,
+          "uncertain_or_unreviewed": 0,
+          "raw_matches": 12,
+          "associated_matches": 12,
+          "trusted_ground_matches": 0,
+          "control_reasons": {
+            "ball_interpolated": 1,
+            "height_unknown": 12
+          },
+          "reference_track": 10,
+          "confirmed_frames": [],
+          "first_empty_gate": "ground_contact"
+        },
+        "reception": {
+          "scheduled": 13,
+          "reviewed_visible": 6,
+          "reviewed_occluded": 6,
+          "reviewed_grounded": 6,
+          "uncertain_or_unreviewed": 1,
+          "raw_matches": 0,
+          "associated_matches": 0,
+          "trusted_ground_matches": 0,
+          "control_reasons": {
+            "ball_missing": 9,
+            "ball_uncertain": 4
+          },
+          "reference_track": 55,
+          "confirmed_frames": [],
+          "first_empty_gate": "detection"
+        },
+        "core": {
+          "scheduled": 23,
+          "reviewed_visible": 15,
+          "reviewed_occluded": 7,
+          "reviewed_grounded": 2,
+          "uncertain_or_unreviewed": 1,
+          "raw_matches": 13,
+          "associated_matches": 13,
+          "trusted_ground_matches": 0,
+          "control_reasons": {
+            "ball_interpolated": 1,
+            "ball_missing": 6,
+            "ball_uncertain": 3,
+            "height_unknown": 13
+          }
+        },
+        "related_candidates": [],
+        "matched_pass": null
+      }
+    ]
+  },
+  "manual_ground": {
+    "review": {
+      "clip_id": "SNGS-090",
+      "labels_sha256": "2c50a78997a1f138a88bfae15fcaa64868813af672aff487a77c3fc63a9fbf06",
+      "event_match_tolerance_s": 0.24,
+      "player_foot_match_tolerance_px": 25,
+      "reference_passes": 2,
+      "reference_turnovers": 1,
+      "accepted_predictions": 0,
+      "scored_accepted_predictions": 0,
+      "excluded_prediction_release_frames": [],
+      "both_players_matched": 2,
+      "true_positives": 0,
+      "false_positives": 0,
+      "missed_passes": 2,
+      "precision": null,
+      "recall": 0.0,
+      "events": [
+        {
+          "type": "pass",
+          "release_frame": 122,
+          "reception_frame": 146,
+          "team": "right",
+          "passer_track_id": 4,
+          "receiver_track_id": 8,
+          "matched_prediction": null
+        },
+        {
+          "type": "turnover",
+          "release_frame": 192,
+          "reception_frame": 200,
+          "team": "right",
+          "passer_track_id": 8,
+          "receiver_track_id": 4,
+          "matched_prediction": null
+        },
+        {
+          "type": "pass",
+          "release_frame": 363,
+          "reception_frame": 385,
+          "team": "left",
+          "passer_track_id": 10,
+          "receiver_track_id": 55,
+          "matched_prediction": null
+        }
+      ]
+    },
+    "coverage": {
+      "sampled_frames": 310,
+      "credible_ball_image": {
+        "frames": 178,
+        "fraction_of_schedule": 0.5741935483870968
+      },
+      "credible_ball_image_with_mapping": {
+        "frames": 178,
+        "fraction_of_schedule": 0.5741935483870968
+      },
+      "trusted_ground_ball": {
+        "frames": 13,
+        "fraction_of_schedule": 0.041935483870967745
+      },
+      "confirmed_possession": {
+        "frames": 1,
+        "fraction_of_schedule": 0.0032258064516129032
+      },
+      "possession_time": {
+        "known_seconds": 0.0,
+        "unknown_seconds": 12.399999999999999,
+        "window_seconds": 12.4,
+        "fraction_of_window": 0.0
+      }
+    },
+    "events": [
+      {
+        "release_frame": 122,
+        "reception_frame": 146,
+        "first_image_break": {
+          "frame": 123,
+          "stage": "association"
+        },
+        "release": {
+          "scheduled": 13,
+          "reviewed_visible": 13,
+          "reviewed_occluded": 0,
+          "reviewed_grounded": 0,
+          "uncertain_or_unreviewed": 0,
+          "raw_matches": 13,
+          "associated_matches": 7,
+          "trusted_ground_matches": 0,
+          "control_reasons": {
+            "ball_uncertain": 5,
+            "height_airborne": 7,
+            "height_unknown": 1
+          },
+          "reference_track": 4,
+          "confirmed_frames": [],
+          "first_empty_gate": "ground_contact"
+        },
+        "reception": {
+          "scheduled": 13,
+          "reviewed_visible": 13,
+          "reviewed_occluded": 0,
+          "reviewed_grounded": 6,
+          "uncertain_or_unreviewed": 0,
+          "raw_matches": 7,
+          "associated_matches": 6,
+          "trusted_ground_matches": 0,
+          "control_reasons": {
+            "ball_missing": 6,
+            "ball_uncertain": 1,
+            "height_unknown": 6
+          },
+          "reference_track": 8,
+          "confirmed_frames": [],
+          "first_empty_gate": "ground_contact"
+        },
+        "core": {
+          "scheduled": 25,
+          "reviewed_visible": 25,
+          "reviewed_occluded": 0,
+          "reviewed_grounded": 0,
+          "uncertain_or_unreviewed": 0,
+          "raw_matches": 24,
+          "associated_matches": 17,
+          "trusted_ground_matches": 0,
+          "control_reasons": {
+            "ball_missing": 1,
+            "ball_uncertain": 6,
+            "height_airborne": 1,
+            "height_unknown": 17
+          }
+        },
+        "related_candidates": [],
+        "matched_pass": null
+      },
+      {
+        "release_frame": 363,
+        "reception_frame": 385,
+        "first_image_break": {
+          "frame": 363,
+          "stage": "detection"
+        },
+        "release": {
+          "scheduled": 13,
+          "reviewed_visible": 13,
+          "reviewed_occluded": 0,
+          "reviewed_grounded": 2,
+          "uncertain_or_unreviewed": 0,
+          "raw_matches": 12,
+          "associated_matches": 12,
+          "trusted_ground_matches": 1,
+          "control_reasons": {
+            "awaiting_confirmation": 1,
+            "ball_interpolated": 1,
+            "height_airborne": 6,
+            "height_unknown": 5
+          },
+          "reference_track": 10,
+          "confirmed_frames": [],
+          "first_empty_gate": "possession"
+        },
+        "reception": {
+          "scheduled": 13,
+          "reviewed_visible": 6,
+          "reviewed_occluded": 6,
+          "reviewed_grounded": 6,
+          "uncertain_or_unreviewed": 1,
+          "raw_matches": 0,
+          "associated_matches": 0,
+          "trusted_ground_matches": 0,
+          "control_reasons": {
+            "ball_missing": 9,
+            "ball_uncertain": 4
+          },
+          "reference_track": 55,
+          "confirmed_frames": [],
+          "first_empty_gate": "detection"
+        },
+        "core": {
+          "scheduled": 23,
+          "reviewed_visible": 15,
+          "reviewed_occluded": 7,
+          "reviewed_grounded": 2,
+          "uncertain_or_unreviewed": 1,
+          "raw_matches": 13,
+          "associated_matches": 13,
+          "trusted_ground_matches": 1,
+          "control_reasons": {
+            "awaiting_confirmation": 1,
+            "ball_interpolated": 1,
+            "ball_missing": 6,
+            "ball_uncertain": 3,
+            "height_unknown": 12
+          }
+        },
+        "related_candidates": [],
+        "matched_pass": null
+      }
+    ]
+  }
+}

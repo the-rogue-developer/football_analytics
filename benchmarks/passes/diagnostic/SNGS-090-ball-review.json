@@ -1,0 +1,608 @@
+{
+  "schema_version": 1,
+  "clip_id": "SNGS-090",
+  "source_video_sha256": "6b8c57163ba03221ffc406694cd99fa5b06a7ce16dfffcf082f1cc469cf856a2",
+  "source_labels_sha256": "a141987e27794bfa7945ce1710629d43776aeaac25399d3f1e57de7d6959b4e5",
+  "frames": {
+    "116": {
+      "status": "visible",
+      "center_px": [
+        1399.0,
+        546.5
+      ],
+      "height_status": "airborne",
+      "soccernet_annotation_id": "2090002097"
+    },
+    "117": {
+      "status": "visible",
+      "center_px": [
+        1384.0,
+        555.5
+      ],
+      "height_status": "airborne",
+      "soccernet_annotation_id": "2090002117"
+    },
+    "118": {
+      "status": "visible",
+      "center_px": [
+        1368.0,
+        565.5
+      ],
+      "height_status": "airborne",
+      "soccernet_annotation_id": "2090002137"
+    },
+    "119": {
+      "status": "visible",
+      "center_px": [
+        1352.0,
+        573.5
+      ],
+      "height_status": "airborne",
+      "soccernet_annotation_id": "2090002157"
+    },
+    "120": {
+      "status": "visible",
+      "center_px": [
+        1338.0,
+        584.5
+      ],
+      "height_status": "airborne",
+      "soccernet_annotation_id": "2090002177"
+    },
+    "121": {
+      "status": "visible",
+      "center_px": [
+        1323.0,
+        594.5
+      ],
+      "height_status": "airborne",
+      "soccernet_annotation_id": "2090002197"
+    },
+    "122": {
+      "status": "visible",
+      "center_px": [
+        1309.0,
+        606.5
+      ],
+      "height_status": "airborne",
+      "soccernet_annotation_id": "2090002218"
+    },
+    "123": {
+      "status": "visible",
+      "center_px": [
+        1325.0,
+        606.5
+      ],
+      "height_status": "airborne",
+      "soccernet_annotation_id": "2090002239"
+    },
+    "124": {
+      "status": "visible",
+      "center_px": [
+        1347.0,
+        605.5
+      ],
+      "height_status": "airborne",
+      "soccernet_annotation_id": "2090002260"
+    },
+    "125": {
+      "status": "visible",
+      "center_px": [
+        1369.0,
+        603.5
+      ],
+      "height_status": "airborne",
+      "soccernet_annotation_id": "2090002281"
+    },
+    "126": {
+      "status": "visible",
+      "center_px": [
+        1389.0,
+        605.5
+      ],
+      "height_status": "airborne",
+      "soccernet_annotation_id": "2090002302"
+    },
+    "127": {
+      "status": "visible",
+      "center_px": [
+        1410.0,
+        605.5
+      ],
+      "height_status": "airborne",
+      "soccernet_annotation_id": "2090002323"
+    },
+    "128": {
+      "status": "visible",
+      "center_px": [
+        1431.0,
+        607.5
+      ],
+      "height_status": "airborne",
+      "soccernet_annotation_id": "2090002344"
+    },
+    "129": {
+      "status": "visible",
+      "center_px": [
+        1448.0,
+        609.5
+      ],
+      "height_status": "airborne",
+      "soccernet_annotation_id": "2090002365"
+    },
+    "130": {
+      "status": "visible",
+      "center_px": [
+        1467.0,
+        613.0
+      ],
+      "height_status": "unknown",
+      "soccernet_annotation_id": "2090002386"
+    },
+    "131": {
+      "status": "visible",
+      "center_px": [
+        1486.0,
+        617.0
+      ],
+      "height_status": "unknown",
+      "soccernet_annotation_id": "2090002407"
+    },
+    "132": {
+      "status": "visible",
+      "center_px": [
+        1507.0,
+        621.5
+      ],
+      "height_status": "unknown",
+      "soccernet_annotation_id": "2090002428"
+    },
+    "133": {
+      "status": "visible",
+      "center_px": [
+        1523.0,
+        625.5
+      ],
+      "height_status": "unknown",
+      "soccernet_annotation_id": "2090002449"
+    },
+    "134": {
+      "status": "visible",
+      "center_px": [
+        1541.0,
+        633.5
+      ],
+      "height_status": "unknown",
+      "soccernet_annotation_id": "2090002470"
+    },
+    "135": {
+      "status": "visible",
+      "center_px": [
+        1556.0,
+        634.5
+      ],
+      "height_status": "unknown",
+      "soccernet_annotation_id": "2090002491"
+    },
+    "136": {
+      "status": "visible",
+      "center_px": [
+        1569.0,
+        628.5
+      ],
+      "height_status": "unknown",
+      "soccernet_annotation_id": "2090002512"
+    },
+    "137": {
+      "status": "visible",
+      "center_px": [
+        1583.0,
+        627.5
+      ],
+      "height_status": "unknown",
+      "soccernet_annotation_id": "2090002533"
+    },
+    "138": {
+      "status": "visible",
+      "center_px": [
+        1597.0,
+        625.5
+      ],
+      "height_status": "unknown",
+      "soccernet_annotation_id": "2090002553"
+    },
+    "139": {
+      "status": "visible",
+      "center_px": [
+        1610.0,
+        621.5
+      ],
+      "height_status": "unknown",
+      "soccernet_annotation_id": "2090002573"
+    },
+    "140": {
+      "status": "visible",
+      "center_px": [
+        1628.0,
+        621.5
+      ],
+      "height_status": "unknown",
+      "soccernet_annotation_id": "2090002593"
+    },
+    "141": {
+      "status": "visible",
+      "center_px": [
+        1639.0,
+        621.5
+      ],
+      "height_status": "unknown",
+      "soccernet_annotation_id": "2090002613"
+    },
+    "142": {
+      "status": "visible",
+      "center_px": [
+        1659.0,
+        623.5
+      ],
+      "height_status": "unknown",
+      "soccernet_annotation_id": "2090002633"
+    },
+    "143": {
+      "status": "visible",
+      "center_px": [
+        1675.0,
+        626.5
+      ],
+      "height_status": "unknown",
+      "soccernet_annotation_id": "2090002653"
+    },
+    "144": {
+      "status": "visible",
+      "center_px": [
+        1692.0,
+        629.5
+      ],
+      "height_status": "unknown",
+      "soccernet_annotation_id": "2090002673"
+    },
+    "145": {
+      "status": "visible",
+      "center_px": [
+        1707.0,
+        632.5
+      ],
+      "height_status": "unknown",
+      "soccernet_annotation_id": "2090002693"
+    },
+    "146": {
+      "status": "visible",
+      "center_px": [
+        1722.0,
+        634.5
+      ],
+      "height_status": "unknown",
+      "soccernet_annotation_id": "2090002713"
+    },
+    "147": {
+      "status": "visible",
+      "center_px": [
+        1723.5,
+        634.5
+      ],
+      "height_status": "grounded",
+      "soccernet_annotation_id": "2090002733"
+    },
+    "148": {
+      "status": "visible",
+      "center_px": [
+        1729.5,
+        633.5
+      ],
+      "height_status": "grounded",
+      "soccernet_annotation_id": "2090002753"
+    },
+    "149": {
+      "status": "visible",
+      "center_px": [
+        1730.5,
+        633.5
+      ],
+      "height_status": "grounded",
+      "soccernet_annotation_id": "2090002773"
+    },
+    "150": {
+      "status": "visible",
+      "center_px": [
+        1730.0,
+        633.5
+      ],
+      "height_status": "grounded",
+      "soccernet_annotation_id": "2090002793"
+    },
+    "151": {
+      "status": "visible",
+      "center_px": [
+        1731.0,
+        633.0
+      ],
+      "height_status": "grounded",
+      "soccernet_annotation_id": "2090002813"
+    },
+    "152": {
+      "status": "visible",
+      "center_px": [
+        1732.0,
+        631.5
+      ],
+      "height_status": "grounded",
+      "soccernet_annotation_id": "2090002833"
+    },
+    "357": {
+      "status": "visible",
+      "center_px": [
+        1195.0,
+        521.0
+      ],
+      "height_status": "airborne",
+      "soccernet_annotation_id": "2090006501"
+    },
+    "358": {
+      "status": "visible",
+      "center_px": [
+        1199.0,
+        522.0
+      ],
+      "height_status": "airborne",
+      "soccernet_annotation_id": "2090006521"
+    },
+    "359": {
+      "status": "visible",
+      "center_px": [
+        1207.5,
+        525.0
+      ],
+      "height_status": "airborne",
+      "soccernet_annotation_id": "2090006541"
+    },
+    "360": {
+      "status": "visible",
+      "center_px": [
+        1213.5,
+        529.0
+      ],
+      "height_status": "airborne",
+      "soccernet_annotation_id": "2090006561"
+    },
+    "361": {
+      "status": "visible",
+      "center_px": [
+        1218.5,
+        534.0
+      ],
+      "height_status": "airborne",
+      "soccernet_annotation_id": "2090006581"
+    },
+    "362": {
+      "status": "visible",
+      "center_px": [
+        1223.5,
+        540.0
+      ],
+      "height_status": "airborne",
+      "soccernet_annotation_id": "2090006601"
+    },
+    "363": {
+      "status": "visible",
+      "center_px": [
+        1225.0,
+        542.0
+      ],
+      "height_status": "grounded",
+      "soccernet_annotation_id": "2090006621"
+    },
+    "364": {
+      "status": "visible",
+      "center_px": [
+        1204.5,
+        540.0
+      ],
+      "height_status": "grounded",
+      "soccernet_annotation_id": "2090006641"
+    },
+    "365": {
+      "status": "visible",
+      "center_px": [
+        1185.5,
+        537.0
+      ],
+      "height_status": "unknown",
+      "soccernet_annotation_id": "2090006661"
+    },
+    "366": {
+      "status": "visible",
+      "center_px": [
+        1162.0,
+        539.0
+      ],
+      "height_status": "unknown",
+      "soccernet_annotation_id": "2090006681"
+    },
+    "367": {
+      "status": "visible",
+      "center_px": [
+        1142.5,
+        535.0
+      ],
+      "height_status": "unknown",
+      "soccernet_annotation_id": "2090006701"
+    },
+    "368": {
+      "status": "visible",
+      "center_px": [
+        1122.5,
+        535.0
+      ],
+      "height_status": "unknown",
+      "soccernet_annotation_id": "2090006721"
+    },
+    "369": {
+      "status": "visible",
+      "center_px": [
+        1104.5,
+        533.0
+      ],
+      "height_status": "unknown",
+      "soccernet_annotation_id": "2090006741"
+    },
+    "370": {
+      "status": "visible",
+      "center_px": [
+        1085.5,
+        530.0
+      ],
+      "height_status": "unknown",
+      "soccernet_annotation_id": "2090006761"
+    },
+    "371": {
+      "status": "visible",
+      "center_px": [
+        1066.5,
+        530.0
+      ],
+      "height_status": "unknown",
+      "soccernet_annotation_id": "2090006781"
+    },
+    "372": {
+      "status": "visible",
+      "center_px": [
+        1049.5,
+        527.0
+      ],
+      "height_status": "unknown",
+      "soccernet_annotation_id": "2090006801"
+    },
+    "373": {
+      "status": "visible",
+      "center_px": [
+        1032.5,
+        527.0
+      ],
+      "height_status": "unknown",
+      "soccernet_annotation_id": "2090006821"
+    },
+    "374": {
+      "status": "visible",
+      "center_px": [
+        1012.5,
+        527.0
+      ],
+      "height_status": "unknown",
+      "soccernet_annotation_id": "2090006839"
+    },
+    "375": {
+      "status": "visible",
+      "center_px": [
+        997.5,
+        523.0
+      ],
+      "height_status": "unknown",
+      "soccernet_annotation_id": "2090006856"
+    },
+    "376": {
+      "status": "visible",
+      "center_px": [
+        980.0,
+        523.0
+      ],
+      "height_status": "unknown",
+      "soccernet_annotation_id": "2090006873"
+    },
+    "377": {
+      "status": "visible",
+      "center_px": [
+        964.5,
+        521.0
+      ],
+      "height_status": "unknown",
+      "soccernet_annotation_id": "2090006890"
+    },
+    "378": {
+      "status": "occluded"
+    },
+    "379": {
+      "status": "occluded"
+    },
+    "380": {
+      "status": "occluded"
+    },
+    "381": {
+      "status": "occluded"
+    },
+    "382": {
+      "status": "occluded"
+    },
+    "383": {
+      "status": "occluded"
+    },
+    "384": {
+      "status": "occluded"
+    },
+    "385": {
+      "status": "uncertain"
+    },
+    "386": {
+      "status": "visible",
+      "center_px": [
+        937.5,
+        505.5
+      ],
+      "height_status": "grounded",
+      "soccernet_annotation_id": "2090007031"
+    },
+    "387": {
+      "status": "visible",
+      "center_px": [
+        934.5,
+        505.5
+      ],
+      "height_status": "grounded",
+      "soccernet_annotation_id": "2090007047"
+    },
+    "388": {
+      "status": "visible",
+      "center_px": [
+        929.5,
+        503.5
+      ],
+      "height_status": "grounded",
+      "soccernet_annotation_id": "2090007064"
+    },
+    "389": {
+      "status": "visible",
+      "center_px": [
+        928.0,
+        503.5
+      ],
+      "height_status": "grounded",
+      "soccernet_annotation_id": "2090007080"
+    },
+    "390": {
+      "status": "visible",
+      "center_px": [
+        923.0,
+        501.5
+      ],
+      "height_status": "grounded",
+      "soccernet_annotation_id": "2090007096"
+    },
+    "391": {
+      "status": "visible",
+      "center_px": [
+        918.0,
+        499.5
+      ],
+      "height_status": "grounded",
+      "soccernet_annotation_id": "2090007112"
+    }
+  }
+}
