@@ -1,0 +1,68 @@
+{
+  "video_path": "C:/Users/Ritikesh/Documents/ChatGPT/football project/benchmark-inputs/SNGS-021/SNGS-021.mp4",
+  "start": 350,
+  "n_frames": 400,
+  "stride": 1,
+  "pitch": {
+    "length_m": 105,
+    "width_m": 68
+  },
+  "calibration": {
+    "source_frame": 350,
+    "image_points": [
+      [
+        1526.733,
+        50.245
+      ],
+      [
+        1459.772,
+        928.775
+      ],
+      [
+        401.89,
+        26.108
+      ],
+      [
+        572.081,
+        72.863
+      ]
+    ],
+    "pitch_points": [
+      [
+        52.5,
+        0.0
+      ],
+      [
+        52.5,
+        68.0
+      ],
+      [
+        0.0,
+        0.0
+      ],
+      [
+        16.5,
+        13.84
+      ]
+    ]
+  },
+  "teams": [
+    "left",
+    "right"
+  ],
+  "chunk": 25,
+  "team_map": {
+    "0": "right",
+    "1": "left",
+    "2": "other",
+    "3": "other",
+    "4": "other",
+    "5": "other"
+  },
+  "detector": {
+    "weights": "yolo11s.pt",
+    "conf": 0.2,
+    "imgsz": 1280
+  },
+  "tracker": "../../bytetrack_football.yaml"
+}

@@ -1,0 +1,68 @@
+{
+  "video_path": "C:/Users/Ritikesh/Documents/ChatGPT/football project/benchmark-inputs/ISSIA-CNR-S1-C3/Film Role-0 ID-3 T-2 m00s00-000-m00s00-185.avi",
+  "start": 0,
+  "n_frames": 2999,
+  "stride": 1,
+  "pitch": {
+    "length_m": 105,
+    "width_m": 68
+  },
+  "calibration": {
+    "source_frame": 0,
+    "image_points": [
+      [
+        940.5,
+        96.5
+      ],
+      [
+        943.6,
+        1023.0
+      ],
+      [
+        458.0,
+        393.0
+      ],
+      [
+        1424.3,
+        393.0
+      ]
+    ],
+    "pitch_points": [
+      [
+        52.5,
+        0
+      ],
+      [
+        52.5,
+        68
+      ],
+      [
+        43.35,
+        34
+      ],
+      [
+        61.65,
+        34
+      ]
+    ]
+  },
+  "teams": [
+    "white-black",
+    "blue-yellow"
+  ],
+  "chunk": 25,
+  "team_map": {
+    "0": "white-black",
+    "1": "blue-yellow",
+    "2": "white-black",
+    "3": "other",
+    "4": "white-black",
+    "5": "blue-yellow"
+  },
+  "detector": {
+    "weights": "C:/Users/Ritikesh/Documents/Projects/football_analytics/yolo11s.pt",
+    "conf": 0.2,
+    "imgsz": 1280
+  },
+  "tracker": "C:/Users/Ritikesh/Documents/Projects/football_analytics/bytetrack_football.yaml"
+}

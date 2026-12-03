@@ -1,0 +1,1421 @@
+{
+  "schema_version": 1,
+  "clip_id": "SNGS-021",
+  "source_video_sha256": "e64cb29b1afa55a36ecbf56e58e1dcb90d87bcab23b65176913eba27b62b801d",
+  "frames": {
+    "350": {
+      "landmarks": [
+        {
+          "image_xy": [
+            159.659,
+            106.8
+          ],
+          "pitch_xy_m": [
+            5.5,
+            24.84
+          ]
+        }
+      ],
+      "players": [
+        {
+          "player_id": "1",
+          "team": "right",
+          "image_xy": [
+            1808.0,
+            104
+          ]
+        },
+        {
+          "player_id": "2",
+          "team": "right",
+          "image_xy": [
+            1843.0,
+            428
+          ]
+        },
+        {
+          "player_id": "3",
+          "team": "right",
+          "image_xy": [
+            133.5,
+            630
+          ]
+        },
+        {
+          "player_id": "4",
+          "team": "right",
+          "image_xy": [
+            1529.5,
+            685
+          ]
+        },
+        {
+          "player_id": "5",
+          "team": "right",
+          "image_xy": [
+            716.0,
+            413
+          ]
+        },
+        {
+          "player_id": "6",
+          "team": "right",
+          "image_xy": [
+            729.0,
+            279
+          ]
+        },
+        {
+          "player_id": "7",
+          "team": "right",
+          "image_xy": [
+            1174.0,
+            66
+          ]
+        },
+        {
+          "player_id": "8",
+          "team": "right",
+          "image_xy": [
+            1732.0,
+            245
+          ]
+        },
+        {
+          "player_id": "12",
+          "team": "left",
+          "image_xy": [
+            1180.0,
+            609
+          ]
+        },
+        {
+          "player_id": "13",
+          "team": "left",
+          "image_xy": [
+            1434.0,
+            190
+          ]
+        },
+        {
+          "player_id": "14",
+          "team": "left",
+          "image_xy": [
+            1101.0,
+            274
+          ]
+        },
+        {
+          "player_id": "15",
+          "team": "left",
+          "image_xy": [
+            736.0,
+            381
+          ]
+        },
+        {
+          "player_id": "16",
+          "team": "left",
+          "image_xy": [
+            713.5,
+            157
+          ]
+        },
+        {
+          "player_id": "21",
+          "team": "left",
+          "image_xy": [
+            538.5,
+            209
+          ]
+        },
+        {
+          "player_id": "22",
+          "team": "left",
+          "image_xy": [
+            208.5,
+            327
+          ]
+        },
+        {
+          "player_id": "23",
+          "team": "left",
+          "image_xy": [
+            73.5,
+            566
+          ]
+        }
+      ]
+    },
+    "400": {
+      "landmarks": [
+        {
+          "image_xy": [
+            679.427,
+            38.056
+          ],
+          "pitch_xy_m": [
+            0.0,
+            13.84
+          ]
+        },
+        {
+          "image_xy": [
+            152.096,
+            280.323
+          ],
+          "pitch_xy_m": [
+            16.5,
+            54.16
+          ]
+        },
+        {
+          "image_xy": [
+            617.545,
+            81.235
+          ],
+          "pitch_xy_m": [
+            5.5,
+            24.84
+          ]
+        },
+        {
+          "image_xy": [
+            201.79,
+            159.003
+          ],
+          "pitch_xy_m": [
+            5.5,
+            43.16
+          ]
+        },
+        {
+          "image_xy": [
+            61.11,
+            144.91
+          ],
+          "pitch_xy_m": [
+            0.0,
+            43.16
+          ]
+        }
+      ],
+      "players": [
+        {
+          "player_id": "3",
+          "team": "right",
+          "image_xy": [
+            748.0,
+            704
+          ]
+        },
+        {
+          "player_id": "4",
+          "team": "right",
+          "image_xy": [
+            1298.5,
+            811
+          ]
+        },
+        {
+          "player_id": "5",
+          "team": "right",
+          "image_xy": [
+            731.5,
+            493
+          ]
+        },
+        {
+          "player_id": "6",
+          "team": "right",
+          "image_xy": [
+            871.0,
+            330
+          ]
+        },
+        {
+          "player_id": "7",
+          "team": "right",
+          "image_xy": [
+            1662.5,
+            94
+          ]
+        },
+        {
+          "player_id": "12",
+          "team": "left",
+          "image_xy": [
+            1163.0,
+            715
+          ]
+        },
+        {
+          "player_id": "13",
+          "team": "left",
+          "image_xy": [
+            1822.5,
+            255
+          ]
+        },
+        {
+          "player_id": "14",
+          "team": "left",
+          "image_xy": [
+            1283.0,
+            321
+          ]
+        },
+        {
+          "player_id": "15",
+          "team": "left",
+          "image_xy": [
+            728.0,
+            467
+          ]
+        },
+        {
+          "player_id": "16",
+          "team": "left",
+          "image_xy": [
+            1077.5,
+            175
+          ]
+        },
+        {
+          "player_id": "21",
+          "team": "left",
+          "image_xy": [
+            910.5,
+            217
+          ]
+        },
+        {
+          "player_id": "22",
+          "team": "left",
+          "image_xy": [
+            453.0,
+            355
+          ]
+        },
+        {
+          "player_id": "23",
+          "team": "left",
+          "image_xy": [
+            527.0,
+            721
+          ]
+        }
+      ]
+    },
+    "450": {
+      "landmarks": [
+        {
+          "image_xy": [
+            872.349,
+            39.718
+          ],
+          "pitch_xy_m": [
+            0.0,
+            13.84
+          ]
+        },
+        {
+          "image_xy": [
+            328.16,
+            281.748
+          ],
+          "pitch_xy_m": [
+            16.5,
+            54.16
+          ]
+        },
+        {
+          "image_xy": [
+            807.039,
+            83.88
+          ],
+          "pitch_xy_m": [
+            5.5,
+            24.84
+          ]
+        },
+        {
+          "image_xy": [
+            384.282,
+            158.917
+          ],
+          "pitch_xy_m": [
+            5.5,
+            43.16
+          ]
+        },
+        {
+          "image_xy": [
+            678.483,
+            71.418
+          ],
+          "pitch_xy_m": [
+            0.0,
+            24.84
+          ]
+        },
+        {
+          "image_xy": [
+            243.969,
+            142.468
+          ],
+          "pitch_xy_m": [
+            0.0,
+            43.16
+          ]
+        }
+      ],
+      "players": [
+        {
+          "player_id": "2",
+          "team": "right",
+          "image_xy": [
+            1637.0,
+            608
+          ]
+        },
+        {
+          "player_id": "3",
+          "team": "right",
+          "image_xy": [
+            503.0,
+            625
+          ]
+        },
+        {
+          "player_id": "4",
+          "team": "right",
+          "image_xy": [
+            577.0,
+            897
+          ]
+        },
+        {
+          "player_id": "5",
+          "team": "right",
+          "image_xy": [
+            472.5,
+            489
+          ]
+        },
+        {
+          "player_id": "6",
+          "team": "right",
+          "image_xy": [
+            698.5,
+            351
+          ]
+        },
+        {
+          "player_id": "7",
+          "team": "right",
+          "image_xy": [
+            1758.0,
+            111
+          ]
+        },
+        {
+          "player_id": "12",
+          "team": "left",
+          "image_xy": [
+            818.5,
+            640
+          ]
+        },
+        {
+          "player_id": "13",
+          "team": "left",
+          "image_xy": [
+            1850.5,
+            296
+          ]
+        },
+        {
+          "player_id": "14",
+          "team": "left",
+          "image_xy": [
+            1230.0,
+            341
+          ]
+        },
+        {
+          "player_id": "15",
+          "team": "left",
+          "image_xy": [
+            493.5,
+            463
+          ]
+        },
+        {
+          "player_id": "16",
+          "team": "left",
+          "image_xy": [
+            1197.5,
+            180
+          ]
+        },
+        {
+          "player_id": "21",
+          "team": "left",
+          "image_xy": [
+            994.5,
+            234
+          ]
+        },
+        {
+          "player_id": "22",
+          "team": "left",
+          "image_xy": [
+            568.5,
+            354
+          ]
+        },
+        {
+          "player_id": "23",
+          "team": "left",
+          "image_xy": [
+            379.0,
+            579
+          ]
+        }
+      ]
+    },
+    "500": {
+      "landmarks": [
+        {
+          "image_xy": [
+            1091.544,
+            164.337
+          ],
+          "pitch_xy_m": [
+            0.0,
+            13.84
+          ]
+        },
+        {
+          "image_xy": [
+            539.545,
+            396.911
+          ],
+          "pitch_xy_m": [
+            16.5,
+            54.16
+          ]
+        },
+        {
+          "image_xy": [
+            1019.888,
+            207.863
+          ],
+          "pitch_xy_m": [
+            5.5,
+            24.84
+          ]
+        },
+        {
+          "image_xy": [
+            598.359,
+            277.129
+          ],
+          "pitch_xy_m": [
+            5.5,
+            43.16
+          ]
+        },
+        {
+          "image_xy": [
+            893.276,
+            194.338
+          ],
+          "pitch_xy_m": [
+            0.0,
+            24.84
+          ]
+        },
+        {
+          "image_xy": [
+            465.061,
+            259.134
+          ],
+          "pitch_xy_m": [
+            0.0,
+            43.16
+          ]
+        }
+      ],
+      "players": [
+        {
+          "player_id": "2",
+          "team": "right",
+          "image_xy": [
+            1318.5,
+            665
+          ]
+        },
+        {
+          "player_id": "3",
+          "team": "right",
+          "image_xy": [
+            307.0,
+            630
+          ]
+        },
+        {
+          "player_id": "4",
+          "team": "right",
+          "image_xy": [
+            506.5,
+            850
+          ]
+        },
+        {
+          "player_id": "5",
+          "team": "right",
+          "image_xy": [
+            756.5,
+            530
+          ]
+        },
+        {
+          "player_id": "6",
+          "team": "right",
+          "image_xy": [
+            704.5,
+            422
+          ]
+        },
+        {
+          "player_id": "7",
+          "team": "right",
+          "image_xy": [
+            1884.0,
+            241
+          ]
+        },
+        {
+          "player_id": "10",
+          "team": "left",
+          "image_xy": [
+            1499.0,
+            673
+          ]
+        },
+        {
+          "player_id": "12",
+          "team": "left",
+          "image_xy": [
+            543.5,
+            648
+          ]
+        },
+        {
+          "player_id": "13",
+          "team": "left",
+          "image_xy": [
+            1909.0,
+            436
+          ]
+        },
+        {
+          "player_id": "14",
+          "team": "left",
+          "image_xy": [
+            1227.5,
+            481
+          ]
+        },
+        {
+          "player_id": "15",
+          "team": "left",
+          "image_xy": [
+            691.0,
+            517
+          ]
+        },
+        {
+          "player_id": "16",
+          "team": "left",
+          "image_xy": [
+            1351.0,
+            299
+          ]
+        },
+        {
+          "player_id": "21",
+          "team": "left",
+          "image_xy": [
+            1114.0,
+            355
+          ]
+        },
+        {
+          "player_id": "22",
+          "team": "left",
+          "image_xy": [
+            640.0,
+            431
+          ]
+        },
+        {
+          "player_id": "23",
+          "team": "left",
+          "image_xy": [
+            275.5,
+            586
+          ]
+        }
+      ]
+    },
+    "550": {
+      "landmarks": [
+        {
+          "image_xy": [
+            1223.145,
+            198.825
+          ],
+          "pitch_xy_m": [
+            0.0,
+            13.84
+          ]
+        },
+        {
+          "image_xy": [
+            647.812,
+            435.677
+          ],
+          "pitch_xy_m": [
+            16.5,
+            54.16
+          ]
+        },
+        {
+          "image_xy": [
+            1149.444,
+            243.393
+          ],
+          "pitch_xy_m": [
+            5.5,
+            24.84
+          ]
+        },
+        {
+          "image_xy": [
+            709.345,
+            312.368
+          ],
+          "pitch_xy_m": [
+            5.5,
+            43.16
+          ]
+        },
+        {
+          "image_xy": [
+            570.979,
+            293.022
+          ],
+          "pitch_xy_m": [
+            0.0,
+            43.16
+          ]
+        }
+      ],
+      "players": [
+        {
+          "player_id": "2",
+          "team": "right",
+          "image_xy": [
+            1252.5,
+            744
+          ]
+        },
+        {
+          "player_id": "3",
+          "team": "right",
+          "image_xy": [
+            137.5,
+            601
+          ]
+        },
+        {
+          "player_id": "4",
+          "team": "right",
+          "image_xy": [
+            577.0,
+            835
+          ]
+        },
+        {
+          "player_id": "5",
+          "team": "right",
+          "image_xy": [
+            887.5,
+            521
+          ]
+        },
+        {
+          "player_id": "6",
+          "team": "right",
+          "image_xy": [
+            637.5,
+            452
+          ]
+        },
+        {
+          "player_id": "10",
+          "team": "left",
+          "image_xy": [
+            1178.0,
+            703
+          ]
+        },
+        {
+          "player_id": "12",
+          "team": "left",
+          "image_xy": [
+            405.0,
+            632
+          ]
+        },
+        {
+          "player_id": "14",
+          "team": "left",
+          "image_xy": [
+            1178.5,
+            487
+          ]
+        },
+        {
+          "player_id": "15",
+          "team": "left",
+          "image_xy": [
+            804.5,
+            559
+          ]
+        },
+        {
+          "player_id": "16",
+          "team": "left",
+          "image_xy": [
+            1411.5,
+            331
+          ]
+        },
+        {
+          "player_id": "21",
+          "team": "left",
+          "image_xy": [
+            1185.5,
+            389
+          ]
+        },
+        {
+          "player_id": "22",
+          "team": "left",
+          "image_xy": [
+            643.0,
+            441
+          ]
+        },
+        {
+          "player_id": "23",
+          "team": "left",
+          "image_xy": [
+            202.0,
+            572
+          ]
+        }
+      ]
+    },
+    "600": {
+      "landmarks": [
+        {
+          "image_xy": [
+            1327.598,
+            239.346
+          ],
+          "pitch_xy_m": [
+            0.0,
+            13.84
+          ]
+        },
+        {
+          "image_xy": [
+            739.879,
+            477.318
+          ],
+          "pitch_xy_m": [
+            16.5,
+            54.16
+          ]
+        },
+        {
+          "image_xy": [
+            1255.029,
+            284.854
+          ],
+          "pitch_xy_m": [
+            5.5,
+            24.84
+          ]
+        },
+        {
+          "image_xy": [
+            806.641,
+            352.736
+          ],
+          "pitch_xy_m": [
+            5.5,
+            43.16
+          ]
+        }
+      ],
+      "players": [
+        {
+          "player_id": "2",
+          "team": "right",
+          "image_xy": [
+            1754.5,
+            752
+          ]
+        },
+        {
+          "player_id": "3",
+          "team": "right",
+          "image_xy": [
+            527.0,
+            566
+          ]
+        },
+        {
+          "player_id": "4",
+          "team": "right",
+          "image_xy": [
+            562.5,
+            831
+          ]
+        },
+        {
+          "player_id": "5",
+          "team": "right",
+          "image_xy": [
+            638.5,
+            541
+          ]
+        },
+        {
+          "player_id": "6",
+          "team": "right",
+          "image_xy": [
+            613.0,
+            484
+          ]
+        },
+        {
+          "player_id": "10",
+          "team": "left",
+          "image_xy": [
+            1423.0,
+            721
+          ]
+        },
+        {
+          "player_id": "12",
+          "team": "left",
+          "image_xy": [
+            501.5,
+            613
+          ]
+        },
+        {
+          "player_id": "13",
+          "team": "left",
+          "image_xy": [
+            1902.0,
+            531
+          ]
+        },
+        {
+          "player_id": "14",
+          "team": "left",
+          "image_xy": [
+            1127.0,
+            498
+          ]
+        },
+        {
+          "player_id": "15",
+          "team": "left",
+          "image_xy": [
+            761.5,
+            564
+          ]
+        },
+        {
+          "player_id": "16",
+          "team": "left",
+          "image_xy": [
+            1470.0,
+            371
+          ]
+        },
+        {
+          "player_id": "21",
+          "team": "left",
+          "image_xy": [
+            1196.0,
+            421
+          ]
+        },
+        {
+          "player_id": "22",
+          "team": "left",
+          "image_xy": [
+            615.0,
+            479
+          ]
+        },
+        {
+          "player_id": "23",
+          "team": "left",
+          "image_xy": [
+            353.5,
+            570
+          ]
+        }
+      ]
+    },
+    "650": {
+      "landmarks": [
+        {
+          "image_xy": [
+            802.812,
+            487.218
+          ],
+          "pitch_xy_m": [
+            16.5,
+            54.16
+          ]
+        },
+        {
+          "image_xy": [
+            1363.236,
+            281.273
+          ],
+          "pitch_xy_m": [
+            5.5,
+            24.84
+          ]
+        },
+        {
+          "image_xy": [
+            872.805,
+            353.168
+          ],
+          "pitch_xy_m": [
+            5.5,
+            43.16
+          ]
+        }
+      ],
+      "players": [
+        {
+          "player_id": "2",
+          "team": "right",
+          "image_xy": [
+            1530.0,
+            764
+          ]
+        },
+        {
+          "player_id": "3",
+          "team": "right",
+          "image_xy": [
+            1057.5,
+            652
+          ]
+        },
+        {
+          "player_id": "4",
+          "team": "right",
+          "image_xy": [
+            541.5,
+            842
+          ]
+        },
+        {
+          "player_id": "5",
+          "team": "right",
+          "image_xy": [
+            133.5,
+            547
+          ]
+        },
+        {
+          "player_id": "6",
+          "team": "right",
+          "image_xy": [
+            613.0,
+            485
+          ]
+        },
+        {
+          "player_id": "10",
+          "team": "left",
+          "image_xy": [
+            1383.0,
+            682
+          ]
+        },
+        {
+          "player_id": "12",
+          "team": "left",
+          "image_xy": [
+            971.0,
+            622
+          ]
+        },
+        {
+          "player_id": "13",
+          "team": "left",
+          "image_xy": [
+            1855.0,
+            523
+          ]
+        },
+        {
+          "player_id": "14",
+          "team": "left",
+          "image_xy": [
+            1174.5,
+            499
+          ]
+        },
+        {
+          "player_id": "15",
+          "team": "left",
+          "image_xy": [
+            673.0,
+            543
+          ]
+        },
+        {
+          "player_id": "16",
+          "team": "left",
+          "image_xy": [
+            1539.5,
+            367
+          ]
+        },
+        {
+          "player_id": "21",
+          "team": "left",
+          "image_xy": [
+            1205.5,
+            420
+          ]
+        },
+        {
+          "player_id": "22",
+          "team": "left",
+          "image_xy": [
+            636.5,
+            481
+          ]
+        },
+        {
+          "player_id": "23",
+          "team": "left",
+          "image_xy": [
+            230.5,
+            553
+          ]
+        }
+      ]
+    },
+    "700": {
+      "landmarks": [
+        {
+          "image_xy": [
+            886.189,
+            451.225
+          ],
+          "pitch_xy_m": [
+            16.5,
+            54.16
+          ]
+        },
+        {
+          "image_xy": [
+            1461.959,
+            242.021
+          ],
+          "pitch_xy_m": [
+            5.5,
+            24.84
+          ]
+        },
+        {
+          "image_xy": [
+            957.635,
+            314.523
+          ],
+          "pitch_xy_m": [
+            5.5,
+            43.16
+          ]
+        }
+      ],
+      "players": [
+        {
+          "player_id": "2",
+          "team": "right",
+          "image_xy": [
+            1261.0,
+            948
+          ]
+        },
+        {
+          "player_id": "3",
+          "team": "right",
+          "image_xy": [
+            839.5,
+            675
+          ]
+        },
+        {
+          "player_id": "4",
+          "team": "right",
+          "image_xy": [
+            679.0,
+            757
+          ]
+        },
+        {
+          "player_id": "5",
+          "team": "right",
+          "image_xy": [
+            252.0,
+            594
+          ]
+        },
+        {
+          "player_id": "6",
+          "team": "right",
+          "image_xy": [
+            649.0,
+            496
+          ]
+        },
+        {
+          "player_id": "10",
+          "team": "left",
+          "image_xy": [
+            1162.0,
+            772
+          ]
+        },
+        {
+          "player_id": "12",
+          "team": "left",
+          "image_xy": [
+            706.5,
+            739
+          ]
+        },
+        {
+          "player_id": "14",
+          "team": "left",
+          "image_xy": [
+            1300.0,
+            462
+          ]
+        },
+        {
+          "player_id": "15",
+          "team": "left",
+          "image_xy": [
+            728.0,
+            509
+          ]
+        },
+        {
+          "player_id": "16",
+          "team": "left",
+          "image_xy": [
+            1636.5,
+            326
+          ]
+        },
+        {
+          "player_id": "21",
+          "team": "left",
+          "image_xy": [
+            1290.0,
+            374
+          ]
+        },
+        {
+          "player_id": "22",
+          "team": "left",
+          "image_xy": [
+            792.0,
+            449
+          ]
+        },
+        {
+          "player_id": "23",
+          "team": "left",
+          "image_xy": [
+            358.0,
+            575
+          ]
+        }
+      ]
+    },
+    "749": {
+      "landmarks": [
+        {
+          "image_xy": [
+            644.14,
+            321.429
+          ],
+          "pitch_xy_m": [
+            16.5,
+            54.16
+          ]
+        },
+        {
+          "image_xy": [
+            1183.014,
+            113.448
+          ],
+          "pitch_xy_m": [
+            5.5,
+            24.84
+          ]
+        },
+        {
+          "image_xy": [
+            706.737,
+            188.106
+          ],
+          "pitch_xy_m": [
+            5.5,
+            43.16
+          ]
+        }
+      ],
+      "players": [
+        {
+          "player_id": "2",
+          "team": "right",
+          "image_xy": [
+            1180.0,
+            955
+          ]
+        },
+        {
+          "player_id": "3",
+          "team": "right",
+          "image_xy": [
+            643.5,
+            498
+          ]
+        },
+        {
+          "player_id": "4",
+          "team": "right",
+          "image_xy": [
+            974.0,
+            688
+          ]
+        },
+        {
+          "player_id": "5",
+          "team": "right",
+          "image_xy": [
+            303.5,
+            530
+          ]
+        },
+        {
+          "player_id": "6",
+          "team": "right",
+          "image_xy": [
+            558.5,
+            442
+          ]
+        },
+        {
+          "player_id": "10",
+          "team": "left",
+          "image_xy": [
+            1004.0,
+            770
+          ]
+        },
+        {
+          "player_id": "12",
+          "team": "left",
+          "image_xy": [
+            800.5,
+            673
+          ]
+        },
+        {
+          "player_id": "14",
+          "team": "left",
+          "image_xy": [
+            1228.5,
+            355
+          ]
+        },
+        {
+          "player_id": "15",
+          "team": "left",
+          "image_xy": [
+            690.0,
+            487
+          ]
+        },
+        {
+          "player_id": "16",
+          "team": "left",
+          "image_xy": [
+            1481.0,
+            200
+          ]
+        },
+        {
+          "player_id": "21",
+          "team": "left",
+          "image_xy": [
+            1177.5,
+            256
+          ]
+        },
+        {
+          "player_id": "22",
+          "team": "left",
+          "image_xy": [
+            764.0,
+            345
+          ]
+        },
+        {
+          "player_id": "23",
+          "team": "left",
+          "image_xy": [
+            337.0,
+            501
+          ]
+        }
+      ]
+    }
+  }
+}

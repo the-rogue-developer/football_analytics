@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "clip_id": "SNGS-021",
+  "source_video_sha256": "e64cb29b1afa55a36ecbf56e58e1dcb90d87bcab23b65176913eba27b62b801d",
+  "sampling": {
+    "start": 350,
+    "n_frames": 400,
+    "stride": 1,
+    "source_fps": 25.0,
+    "expected_sampled_frames": 400,
+    "processed_sampled_frames": 400
+  },
+  "max_match_px": 25.0,
+  "mapping": {
+    "scheduled_frames": 400,
+    "processed_frames": 400,
+    "usable_frames": 400,
+    "coverage": 1.0
+  },
+  "pitch": {
+    "annotated_frames": 9,
+    "annotations": 36,
+    "projected": 36,
+    "projection_coverage": 1.0,
+    "median_error_m": 3.795733957951885,
+    "p95_error_m": 5.254269917775297
+  },
+  "tracking": {
+    "annotated_frames": 9,
+    "annotated_observations": 125,
+    "candidate_tracks": 154,
+    "matched_observations": 121,
+    "unmatched_observations": 4,
+    "unassigned_tracks": 33,
+    "match_coverage": 0.968,
+    "identity_comparisons": 104,
+    "id_switches": 10
+  },
+  "team": {
+    "correct": 117,
+    "matched": 121,
+    "accuracy": 0.9669421487603306
+  }
+}

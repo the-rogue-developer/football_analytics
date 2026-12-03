@@ -1,0 +1,2274 @@
+{
+  "source_video_sha256": "b2d75f42d12c51a19be354e2ae428a55a767a03c048f6778d70ef221e33a380b",
+  "source_labels_sha256": "93a39dfcf3fe37b8bf015aa049fa2389c501b92333b6e6a9f8d5606d314535b2",
+  "decoded_video": {
+    "width_px": 1920,
+    "height_px": 1080,
+    "fps": 25,
+    "decoded_frames": 2999,
+    "avi_header_frames": 3002
+  },
+  "xgtf_index_rule": "Read XGTF framespan as integer j. Use zero-based sequential AVI source frame j - 8.",
+  "person_annotation_index_range": [
+    366,
+    3037
+  ],
+  "local_overlay_directory": "alignment-overlays",
+  "overlay_checks": [
+    {
+      "source_frame": 400,
+      "timestamp_s": 16.0,
+      "candidates": [
+        {
+          "xgtf_index": 400,
+          "offset": 0,
+          "drawn_box_count": 0,
+          "local_overlay": "source-0400_xgtf-0400.jpg",
+          "overlay_sha256": "bb2002ebd02a8595e606dc26a4d4b411d21a6403546db7fb83a793b4814e82d2"
+        },
+        {
+          "xgtf_index": 408,
+          "offset": 8,
+          "drawn_box_count": 15,
+          "local_overlay": "source-0400_xgtf-0408.jpg",
+          "overlay_sha256": "2caa0e9279862d00f054032e17027cf9914ce4370033d3be55c6f5e7ef9d83b5"
+        },
+        {
+          "xgtf_index": 409,
+          "offset": 9,
+          "drawn_box_count": 15,
+          "local_overlay": "source-0400_xgtf-0409.jpg",
+          "overlay_sha256": "467b09184fa2f4e10093a8a5042ab2f1fa2d43cab9c6afaa10f2731e9e6b3adf"
+        },
+        {
+          "xgtf_index": 424,
+          "offset": 24,
+          "drawn_box_count": 14,
+          "local_overlay": "source-0400_xgtf-0424.jpg",
+          "overlay_sha256": "5e2216fa559613983dea7eec4e62b8b9cae2adfd6f5a75e9988b021bd97d1a7a"
+        }
+      ]
+    },
+    {
+      "source_frame": 1500,
+      "timestamp_s": 60.0,
+      "candidates": [
+        {
+          "xgtf_index": 1500,
+          "offset": 0,
+          "drawn_box_count": 6,
+          "local_overlay": "source-1500_xgtf-1500.jpg",
+          "overlay_sha256": "6662744937b400bc75f5aee39208497a888b18278854fc38944f1064fe931b9f"
+        },
+        {
+          "xgtf_index": 1508,
+          "offset": 8,
+          "drawn_box_count": 6,
+          "local_overlay": "source-1500_xgtf-1508.jpg",
+          "overlay_sha256": "dafd12481d5e37f23b296b9f42ddd5decd91806b8320718afd25fc1aa619d451"
+        },
+        {
+          "xgtf_index": 1509,
+          "offset": 9,
+          "drawn_box_count": 6,
+          "local_overlay": "source-1500_xgtf-1509.jpg",
+          "overlay_sha256": "3876639783091437f875a1ce122efffd9a9d905c81d4a84560046af0a77d7bce"
+        },
+        {
+          "xgtf_index": 1524,
+          "offset": 24,
+          "drawn_box_count": 5,
+          "local_overlay": "source-1500_xgtf-1524.jpg",
+          "overlay_sha256": "45cf219ac74d34c25a74c61b976f2dc4849f454d8ef513c817f81212032e8309"
+        }
+      ]
+    },
+    {
+      "source_frame": 2900,
+      "timestamp_s": 116.0,
+      "candidates": [
+        {
+          "xgtf_index": 2900,
+          "offset": 0,
+          "drawn_box_count": 19,
+          "local_overlay": "source-2900_xgtf-2900.jpg",
+          "overlay_sha256": "9f669051b44a9245c005665a05c7929dc3e1fea0f64e774a34fd7eb773df25bc"
+        },
+        {
+          "xgtf_index": 2908,
+          "offset": 8,
+          "drawn_box_count": 19,
+          "local_overlay": "source-2900_xgtf-2908.jpg",
+          "overlay_sha256": "2c71e2608ca07f91de9a7e9edc5d915dc8429113fbdd78e0b557a99bf0cd0007"
+        },
+        {
+          "xgtf_index": 2909,
+          "offset": 9,
+          "drawn_box_count": 19,
+          "local_overlay": "source-2900_xgtf-2909.jpg",
+          "overlay_sha256": "e1a9adde6013583a4025070c3155973fe626f5996c87cad2888467b2da9920a1"
+        },
+        {
+          "xgtf_index": 2924,
+          "offset": 24,
+          "drawn_box_count": 22,
+          "local_overlay": "source-2900_xgtf-2924.jpg",
+          "overlay_sha256": "7d886cc84367ac7f9705ce18caaab53322329a5e13b00aeb67525b195ccac4eb"
+        }
+      ]
+    },
+    {
+      "source_frame": 2998,
+      "timestamp_s": 119.92,
+      "candidates": [
+        {
+          "xgtf_index": 2998,
+          "offset": 0,
+          "drawn_box_count": 20,
+          "local_overlay": "source-2998_xgtf-2998.jpg",
+          "overlay_sha256": "a3906930f68efd68d802ad57ae1e5988d582618742c4c603428e20eba8af3294"
+        },
+        {
+          "xgtf_index": 3006,
+          "offset": 8,
+          "drawn_box_count": 19,
+          "local_overlay": "source-2998_xgtf-3006.jpg",
+          "overlay_sha256": "d8c67dcd533e375b45e3d6ddb1d3cda45ee9b66ddb55a523311e36faef73567a"
+        },
+        {
+          "xgtf_index": 3007,
+          "offset": 9,
+          "drawn_box_count": 19,
+          "local_overlay": "source-2998_xgtf-3007.jpg",
+          "overlay_sha256": "d5e8f684ac1edafba7ee0a65a0f2740b1c06355309504579a9fd34d5d1d95bc4"
+        },
+        {
+          "xgtf_index": 3022,
+          "offset": 24,
+          "drawn_box_count": 3,
+          "local_overlay": "source-2998_xgtf-3022.jpg",
+          "overlay_sha256": "f1aa4441ef8e545db7ac596ab3fb03c6a9cc85c81e119d783d7774b2820db508"
+        }
+      ]
+    }
+  ],
+  "score": {
+    "method": "Mean foreground fraction inside the horizontal central half of each box minus the mean in adjacent half-width strips. Foreground is mean absolute colour-channel difference >19 from a median background formed by frames 0,40,...,2960. Images and boxes were sampled at half resolution. Edge-clipped and flagged occluded boxes were omitted.",
+    "searched_inclusive_offsets": [
+      -80,
+      80
+    ],
+    "xgtf_windows_end_exclusive": [
+      [
+        390,
+        850
+      ],
+      [
+        1230,
+        1770
+      ],
+      [
+        2520,
+        2950
+      ]
+    ],
+    "per_window": [
+      {
+        "peak_offset": 8,
+        "offsets": {
+          "0": {
+            "score": -0.02792227916528046,
+            "box_observations": 236
+          },
+          "7": {
+            "score": 0.5194514304481216,
+            "box_observations": 236
+          },
+          "8": {
+            "score": 0.5962766501458299,
+            "box_observations": 236
+          },
+          "9": {
+            "score": 0.5778247987000161,
+            "box_observations": 236
+          },
+          "10": {
+            "score": 0.47891373142429144,
+            "box_observations": 236
+          },
+          "24": {
+            "score": -0.06317940297018514,
+            "box_observations": 236
+          }
+        }
+      },
+      {
+        "peak_offset": 8,
+        "offsets": {
+          "0": {
+            "score": -0.08550463176659995,
+            "box_observations": 235
+          },
+          "7": {
+            "score": 0.488796238530431,
+            "box_observations": 235
+          },
+          "8": {
+            "score": 0.5696657386346086,
+            "box_observations": 235
+          },
+          "9": {
+            "score": 0.5664610907333636,
+            "box_observations": 235
+          },
+          "10": {
+            "score": 0.4800243698780184,
+            "box_observations": 235
+          },
+          "24": {
+            "score": -0.07705796744089216,
+            "box_observations": 235
+          }
+        }
+      },
+      {
+        "peak_offset": 9,
+        "offsets": {
+          "0": {
+            "score": 0.14983543321046036,
+            "box_observations": 301
+          },
+          "7": {
+            "score": 0.6051593692749561,
+            "box_observations": 301
+          },
+          "8": {
+            "score": 0.6423930363517896,
+            "box_observations": 301
+          },
+          "9": {
+            "score": 0.6455047496670928,
+            "box_observations": 301
+          },
+          "10": {
+            "score": 0.6090193882288293,
+            "box_observations": 301
+          },
+          "24": {
+            "score": -0.001208957684347639,
+            "box_observations": 301
+          }
+        }
+      }
+    ],
+    "resolution": "Visual overlays and the published -8 conversion support +8 on this AVI. The final window marginally favours +9 in the foreground measure, so late boxes were visually checked individually and corrected or omitted where unreliable."
+  },
+  "reviewed_team_ids": {
+    "white-black": [
+      5,
+      6,
+      8,
+      9,
+      10,
+      11,
+      14,
+      20,
+      21,
+      26
+    ],
+    "blue-yellow": [
+      104,
+      107,
+      108,
+      113,
+      114,
+      120,
+      125,
+      126,
+      128,
+      155
+    ],
+    "other": [
+      200,
+      201,
+      202
+    ]
+  },
+  "per_frame_review": [
+    {
+      "source_frame": 0,
+      "timestamp_s": 0.0,
+      "xgtf_index": 8,
+      "accepted_players": 0,
+      "observations": []
+    },
+    {
+      "source_frame": 75,
+      "timestamp_s": 3.0,
+      "xgtf_index": 83,
+      "accepted_players": 1,
+      "observations": [
+        {
+          "xgtf_id": 113,
+          "image_foot_px": [
+            1374,
+            712
+          ],
+          "method": "manual",
+          "reason": "Blue jersey 13, confirmed in the aligned frame 2250 crop."
+        }
+      ]
+    },
+    {
+      "source_frame": 180,
+      "timestamp_s": 7.2,
+      "xgtf_index": 188,
+      "accepted_players": 2,
+      "observations": [
+        {
+          "xgtf_id": 9,
+          "image_foot_px": [
+            441,
+            529
+          ],
+          "method": "manual",
+          "reason": "White jersey 9, confirmed in the aligned frames 1500 and 2250."
+        },
+        {
+          "xgtf_id": 126,
+          "image_foot_px": [
+            281,
+            677
+          ],
+          "method": "manual",
+          "reason": "Blue jersey 26, confirmed in the aligned frames 2250 and 2998."
+        }
+      ]
+    },
+    {
+      "source_frame": 400,
+      "timestamp_s": 16.0,
+      "xgtf_index": 408,
+      "accepted_players": 14,
+      "observations": [
+        {
+          "xgtf_id": 5,
+          "image_foot_px": [
+            272.5,
+            159
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            246,
+            91,
+            53,
+            68
+          ]
+        },
+        {
+          "xgtf_id": 6,
+          "image_foot_px": [
+            1767.5,
+            446
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            1738,
+            340,
+            59,
+            106
+          ]
+        },
+        {
+          "xgtf_id": 8,
+          "image_foot_px": [
+            1213.5,
+            215
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            1192,
+            136,
+            43,
+            79
+          ]
+        },
+        {
+          "xgtf_id": 11,
+          "image_foot_px": [
+            1247.0,
+            349
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            1220,
+            253,
+            54,
+            96
+          ]
+        },
+        {
+          "xgtf_id": 20,
+          "image_foot_px": [
+            1615.0,
+            611
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            1595,
+            492,
+            40,
+            119
+          ]
+        },
+        {
+          "xgtf_id": 21,
+          "image_foot_px": [
+            1086.0,
+            179
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            1065,
+            94,
+            42,
+            85
+          ]
+        },
+        {
+          "xgtf_id": 26,
+          "image_foot_px": [
+            784.5,
+            110
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            764,
+            36,
+            41,
+            74
+          ]
+        },
+        {
+          "xgtf_id": 104,
+          "image_foot_px": [
+            386.5,
+            382
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            355,
+            287,
+            63,
+            95
+          ]
+        },
+        {
+          "xgtf_id": 107,
+          "image_foot_px": [
+            569.0,
+            125
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            551,
+            46,
+            36,
+            79
+          ]
+        },
+        {
+          "xgtf_id": 108,
+          "image_foot_px": [
+            1000.5,
+            187
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            986,
+            108,
+            29,
+            79
+          ]
+        },
+        {
+          "xgtf_id": 113,
+          "image_foot_px": [
+            189.0,
+            236
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            163,
+            153,
+            52,
+            83
+          ]
+        },
+        {
+          "xgtf_id": 114,
+          "image_foot_px": [
+            44.0,
+            167
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            18,
+            92,
+            52,
+            75
+          ]
+        },
+        {
+          "xgtf_id": 120,
+          "image_foot_px": [
+            1205.0,
+            375
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            1184,
+            274,
+            42,
+            101
+          ]
+        },
+        {
+          "xgtf_id": 155,
+          "image_foot_px": [
+            676.5,
+            157
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            648,
+            85,
+            57,
+            72
+          ]
+        }
+      ]
+    },
+    {
+      "source_frame": 750,
+      "timestamp_s": 30.0,
+      "xgtf_index": 758,
+      "accepted_players": 12,
+      "observations": [
+        {
+          "xgtf_id": 5,
+          "image_foot_px": [
+            199.5,
+            211
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            177,
+            128,
+            45,
+            83
+          ]
+        },
+        {
+          "xgtf_id": 6,
+          "image_foot_px": [
+            1375.5,
+            301
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            1352,
+            209,
+            47,
+            92
+          ]
+        },
+        {
+          "xgtf_id": 8,
+          "image_foot_px": [
+            373.0,
+            128
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            351,
+            52,
+            44,
+            76
+          ]
+        },
+        {
+          "xgtf_id": 11,
+          "method": "omitted",
+          "reason": "Red official obscures the feet."
+        },
+        {
+          "xgtf_id": 14,
+          "image_foot_px": [
+            1312.0,
+            230
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            1287,
+            139,
+            50,
+            91
+          ]
+        },
+        {
+          "xgtf_id": 20,
+          "image_foot_px": [
+            1217.0,
+            408
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            1197,
+            306,
+            40,
+            102
+          ]
+        },
+        {
+          "xgtf_id": 21,
+          "image_foot_px": [
+            827.0,
+            140
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            811,
+            54,
+            32,
+            86
+          ]
+        },
+        {
+          "xgtf_id": 26,
+          "image_foot_px": [
+            510.5,
+            119
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            490,
+            46,
+            41,
+            73
+          ]
+        },
+        {
+          "xgtf_id": 104,
+          "image_foot_px": [
+            391.0,
+            397
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            373,
+            292,
+            36,
+            105
+          ]
+        },
+        {
+          "xgtf_id": 107,
+          "image_foot_px": [
+            199.5,
+            105
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            183,
+            30,
+            33,
+            75
+          ]
+        },
+        {
+          "xgtf_id": 108,
+          "method": "omitted",
+          "reason": "White player crosses the blue player and obscures the feet."
+        },
+        {
+          "xgtf_id": 113,
+          "image_foot_px": [
+            65.5,
+            250
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            41,
+            165,
+            49,
+            85
+          ]
+        },
+        {
+          "xgtf_id": 120,
+          "image_foot_px": [
+            1129.0,
+            288
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            1109,
+            192,
+            40,
+            96
+          ]
+        },
+        {
+          "xgtf_id": 155,
+          "image_foot_px": [
+            297.5,
+            168
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            275,
+            80,
+            45,
+            88
+          ]
+        }
+      ]
+    },
+    {
+      "source_frame": 1125,
+      "timestamp_s": 45.0,
+      "xgtf_index": 1133,
+      "accepted_players": 17,
+      "observations": [
+        {
+          "xgtf_id": 5,
+          "method": "omitted",
+          "reason": "Two white players overlap in the box."
+        },
+        {
+          "xgtf_id": 6,
+          "image_foot_px": [
+            1469.5,
+            446
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            1440,
+            341,
+            59,
+            105
+          ]
+        },
+        {
+          "xgtf_id": 8,
+          "image_foot_px": [
+            582.0,
+            358
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            555,
+            267,
+            54,
+            91
+          ]
+        },
+        {
+          "xgtf_id": 9,
+          "image_foot_px": [
+            129.5,
+            339
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            100,
+            242,
+            59,
+            97
+          ]
+        },
+        {
+          "xgtf_id": 10,
+          "image_foot_px": [
+            340.0,
+            468
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            319,
+            382,
+            42,
+            86
+          ]
+        },
+        {
+          "xgtf_id": 11,
+          "image_foot_px": [
+            641.0,
+            504
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            618,
+            406,
+            46,
+            98
+          ]
+        },
+        {
+          "xgtf_id": 14,
+          "image_foot_px": [
+            1632.5,
+            334
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            1608,
+            247,
+            49,
+            87
+          ]
+        },
+        {
+          "xgtf_id": 20,
+          "image_foot_px": [
+            1136.0,
+            586
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            1107,
+            479,
+            58,
+            107
+          ]
+        },
+        {
+          "xgtf_id": 21,
+          "image_foot_px": [
+            1500.0,
+            259
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            1475,
+            174,
+            50,
+            85
+          ]
+        },
+        {
+          "xgtf_id": 26,
+          "image_foot_px": [
+            1177.0,
+            222
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            1151,
+            135,
+            52,
+            87
+          ]
+        },
+        {
+          "xgtf_id": 104,
+          "image_foot_px": [
+            770.5,
+            511
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            741,
+            410,
+            59,
+            101
+          ]
+        },
+        {
+          "xgtf_id": 107,
+          "image_foot_px": [
+            232.5,
+            226
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            215,
+            143,
+            35,
+            83
+          ]
+        },
+        {
+          "xgtf_id": 108,
+          "image_foot_px": [
+            1021.5,
+            346
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            1000,
+            259,
+            43,
+            87
+          ]
+        },
+        {
+          "xgtf_id": 113,
+          "image_foot_px": [
+            387.0,
+            417
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            365,
+            319,
+            44,
+            98
+          ]
+        },
+        {
+          "xgtf_id": 120,
+          "image_foot_px": [
+            1499.5,
+            338
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            1470,
+            248,
+            59,
+            90
+          ]
+        },
+        {
+          "xgtf_id": 125,
+          "image_foot_px": [
+            69.5,
+            478
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            47,
+            376,
+            45,
+            102
+          ]
+        },
+        {
+          "xgtf_id": 126,
+          "image_foot_px": [
+            350.0,
+            585
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            322,
+            480,
+            56,
+            105
+          ]
+        },
+        {
+          "xgtf_id": 155,
+          "image_foot_px": [
+            290.5,
+            342
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            270,
+            253,
+            41,
+            89
+          ]
+        }
+      ]
+    },
+    {
+      "source_frame": 1500,
+      "timestamp_s": 60.0,
+      "xgtf_index": 1508,
+      "accepted_players": 5,
+      "observations": [
+        {
+          "xgtf_id": 9,
+          "image_foot_px": [
+            1696.5,
+            431
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            1668,
+            326,
+            57,
+            105
+          ]
+        },
+        {
+          "xgtf_id": 107,
+          "image_foot_px": [
+            1486.5,
+            323
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            1470,
+            226,
+            33,
+            97
+          ]
+        },
+        {
+          "xgtf_id": 114,
+          "image_foot_px": [
+            1137.5,
+            458
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            1110,
+            355,
+            55,
+            103
+          ]
+        },
+        {
+          "xgtf_id": 125,
+          "image_foot_px": [
+            1878.5,
+            851
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            1842,
+            717,
+            73,
+            134
+          ]
+        },
+        {
+          "xgtf_id": 128,
+          "image_foot_px": [
+            1241.0,
+            662
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            1215,
+            534,
+            52,
+            128
+          ]
+        }
+      ]
+    },
+    {
+      "source_frame": 1875,
+      "timestamp_s": 75.0,
+      "xgtf_index": 1883,
+      "accepted_players": 16,
+      "observations": [
+        {
+          "xgtf_id": 5,
+          "image_foot_px": [
+            714.5,
+            262
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            697,
+            172,
+            35,
+            90
+          ]
+        },
+        {
+          "xgtf_id": 8,
+          "image_foot_px": [
+            1563.5,
+            294
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            1536,
+            209,
+            55,
+            85
+          ]
+        },
+        {
+          "xgtf_id": 9,
+          "image_foot_px": [
+            270.5,
+            343
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            255,
+            238,
+            31,
+            105
+          ]
+        },
+        {
+          "xgtf_id": 10,
+          "image_foot_px": [
+            317.5,
+            478
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            297,
+            375,
+            41,
+            103
+          ]
+        },
+        {
+          "xgtf_id": 11,
+          "image_foot_px": [
+            1520.5,
+            390
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            1492,
+            293,
+            57,
+            97
+          ]
+        },
+        {
+          "xgtf_id": 20,
+          "image_foot_px": [
+            1582.5,
+            696
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            1546,
+            578,
+            73,
+            118
+          ]
+        },
+        {
+          "xgtf_id": 21,
+          "image_foot_px": [
+            1882.0,
+            214
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            1857,
+            130,
+            50,
+            84
+          ]
+        },
+        {
+          "xgtf_id": 26,
+          "image_foot_px": [
+            1273.0,
+            153
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            1257,
+            70,
+            32,
+            83
+          ]
+        },
+        {
+          "xgtf_id": 104,
+          "method": "omitted",
+          "reason": "Red official obscures the blue player."
+        },
+        {
+          "xgtf_id": 107,
+          "image_foot_px": [
+            547.5,
+            196
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            533,
+            110,
+            29,
+            86
+          ]
+        },
+        {
+          "xgtf_id": 113,
+          "image_foot_px": [
+            712.5,
+            331
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            693,
+            233,
+            39,
+            98
+          ]
+        },
+        {
+          "xgtf_id": 114,
+          "image_foot_px": [
+            217.0,
+            304
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            191,
+            215,
+            52,
+            89
+          ]
+        },
+        {
+          "xgtf_id": 120,
+          "image_foot_px": [
+            1710.0,
+            537
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            1678,
+            426,
+            64,
+            111
+          ]
+        },
+        {
+          "xgtf_id": 125,
+          "image_foot_px": [
+            184.5,
+            476
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            154,
+            369,
+            61,
+            107
+          ]
+        },
+        {
+          "xgtf_id": 126,
+          "image_foot_px": [
+            370.0,
+            628
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            348,
+            512,
+            44,
+            116
+          ]
+        },
+        {
+          "xgtf_id": 128,
+          "image_foot_px": [
+            143.5,
+            359
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            125,
+            261,
+            37,
+            98
+          ]
+        },
+        {
+          "xgtf_id": 155,
+          "image_foot_px": [
+            1063.5,
+            261
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            1048,
+            180,
+            31,
+            81
+          ]
+        }
+      ]
+    },
+    {
+      "source_frame": 2250,
+      "timestamp_s": 90.0,
+      "xgtf_index": 2258,
+      "accepted_players": 17,
+      "observations": [
+        {
+          "xgtf_id": 5,
+          "image_foot_px": [
+            537.0,
+            258
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            519,
+            170,
+            36,
+            88
+          ]
+        },
+        {
+          "xgtf_id": 8,
+          "image_foot_px": [
+            1085.0,
+            320
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            1067,
+            224,
+            36,
+            96
+          ]
+        },
+        {
+          "xgtf_id": 9,
+          "image_foot_px": [
+            111.5,
+            424
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            82,
+            316,
+            59,
+            108
+          ]
+        },
+        {
+          "xgtf_id": 11,
+          "image_foot_px": [
+            1686.5,
+            519
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            1662,
+            404,
+            49,
+            115
+          ]
+        },
+        {
+          "xgtf_id": 14,
+          "image_foot_px": [
+            1709.5,
+            325
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            1678,
+            226,
+            63,
+            99
+          ]
+        },
+        {
+          "xgtf_id": 20,
+          "image_foot_px": [
+            843.5,
+            837
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            821,
+            700,
+            45,
+            137
+          ]
+        },
+        {
+          "xgtf_id": 21,
+          "image_foot_px": [
+            1596.5,
+            167
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            1570,
+            91,
+            53,
+            76
+          ]
+        },
+        {
+          "xgtf_id": 26,
+          "image_foot_px": [
+            891.5,
+            106
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            876,
+            27,
+            31,
+            79
+          ]
+        },
+        {
+          "xgtf_id": 104,
+          "image_foot_px": [
+            789.5,
+            478
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            760,
+            366,
+            59,
+            112
+          ]
+        },
+        {
+          "xgtf_id": 107,
+          "image_foot_px": [
+            460.5,
+            195
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            444,
+            108,
+            33,
+            87
+          ]
+        },
+        {
+          "xgtf_id": 108,
+          "image_foot_px": [
+            1237.5,
+            283
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            1222,
+            194,
+            31,
+            89
+          ]
+        },
+        {
+          "xgtf_id": 113,
+          "image_foot_px": [
+            478.0,
+            372
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            456,
+            275,
+            44,
+            97
+          ]
+        },
+        {
+          "xgtf_id": 114,
+          "image_foot_px": [
+            116.5,
+            346
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            95,
+            237,
+            43,
+            109
+          ]
+        },
+        {
+          "xgtf_id": 120,
+          "image_foot_px": [
+            1499.0,
+            516
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            1477,
+            403,
+            44,
+            113
+          ]
+        },
+        {
+          "xgtf_id": 126,
+          "image_foot_px": [
+            45.5,
+            754
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            23,
+            626,
+            45,
+            128
+          ]
+        },
+        {
+          "xgtf_id": 128,
+          "image_foot_px": [
+            183.5,
+            407
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            161,
+            299,
+            45,
+            108
+          ]
+        },
+        {
+          "xgtf_id": 155,
+          "image_foot_px": [
+            857.0,
+            288
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            838,
+            198,
+            38,
+            90
+          ]
+        }
+      ]
+    },
+    {
+      "source_frame": 2625,
+      "timestamp_s": 105.0,
+      "xgtf_index": 2633,
+      "accepted_players": 13,
+      "observations": [
+        {
+          "xgtf_id": 6,
+          "image_foot_px": [
+            1331.5,
+            353
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            1310,
+            254,
+            43,
+            99
+          ]
+        },
+        {
+          "xgtf_id": 8,
+          "image_foot_px": [
+            527.5,
+            164
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            509,
+            87,
+            37,
+            77
+          ]
+        },
+        {
+          "xgtf_id": 11,
+          "image_foot_px": [
+            853.0,
+            304
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            835,
+            211,
+            36,
+            93
+          ]
+        },
+        {
+          "xgtf_id": 14,
+          "image_foot_px": [
+            1291.0,
+            243
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            1269,
+            146,
+            44,
+            97
+          ]
+        },
+        {
+          "xgtf_id": 20,
+          "image_foot_px": [
+            989.5,
+            507
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            964,
+            402,
+            51,
+            105
+          ]
+        },
+        {
+          "xgtf_id": 21,
+          "image_foot_px": [
+            1088.0,
+            147
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            1065,
+            68,
+            46,
+            79
+          ]
+        },
+        {
+          "xgtf_id": 26,
+          "image_foot_px": [
+            855.0,
+            116
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            829,
+            35,
+            52,
+            81
+          ]
+        },
+        {
+          "xgtf_id": 104,
+          "image_foot_px": [
+            214.5,
+            357
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            191,
+            261,
+            47,
+            96
+          ]
+        },
+        {
+          "xgtf_id": 107,
+          "image_foot_px": [
+            215.5,
+            105
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            197,
+            27,
+            37,
+            78
+          ]
+        },
+        {
+          "xgtf_id": 108,
+          "image_foot_px": [
+            832.0,
+            240
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            811,
+            154,
+            42,
+            86
+          ]
+        },
+        {
+          "xgtf_id": 113,
+          "image_foot_px": [
+            53.5,
+            202
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            31,
+            119,
+            45,
+            83
+          ]
+        },
+        {
+          "xgtf_id": 120,
+          "image_foot_px": [
+            1071.0,
+            363
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            1043,
+            262,
+            56,
+            101
+          ]
+        },
+        {
+          "xgtf_id": 155,
+          "image_foot_px": [
+            632.5,
+            136
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            614,
+            56,
+            37,
+            80
+          ]
+        }
+      ]
+    },
+    {
+      "source_frame": 2900,
+      "timestamp_s": 116.0,
+      "xgtf_index": 2908,
+      "accepted_players": 17,
+      "observations": [
+        {
+          "xgtf_id": 5,
+          "image_foot_px": [
+            671.0,
+            191
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            660,
+            110,
+            22,
+            81
+          ]
+        },
+        {
+          "xgtf_id": 6,
+          "image_foot_px": [
+            1599.0,
+            280
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            1579,
+            185,
+            40,
+            95
+          ]
+        },
+        {
+          "xgtf_id": 8,
+          "image_foot_px": [
+            887.0,
+            165
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            875,
+            84,
+            24,
+            81
+          ]
+        },
+        {
+          "xgtf_id": 9,
+          "image_foot_px": [
+            208.0,
+            177
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            183,
+            92,
+            50,
+            85
+          ]
+        },
+        {
+          "xgtf_id": 10,
+          "image_foot_px": [
+            517.0,
+            355
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            495,
+            262,
+            44,
+            93
+          ]
+        },
+        {
+          "xgtf_id": 11,
+          "image_foot_px": [
+            1205.5,
+            240
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            1183,
+            152,
+            45,
+            88
+          ]
+        },
+        {
+          "xgtf_id": 14,
+          "image_foot_px": [
+            1523.5,
+            215
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            1508,
+            122,
+            31,
+            93
+          ]
+        },
+        {
+          "xgtf_id": 20,
+          "image_foot_px": [
+            1633.5,
+            388
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            1610,
+            289,
+            47,
+            99
+          ]
+        },
+        {
+          "xgtf_id": 21,
+          "image_foot_px": [
+            1068.5,
+            174
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            1042,
+            96,
+            53,
+            78
+          ]
+        },
+        {
+          "xgtf_id": 26,
+          "image_foot_px": [
+            1122.5,
+            146
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            1104,
+            55,
+            37,
+            91
+          ]
+        },
+        {
+          "xgtf_id": 104,
+          "image_foot_px": [
+            959.0,
+            348
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            936,
+            249,
+            46,
+            99
+          ]
+        },
+        {
+          "xgtf_id": 107,
+          "image_foot_px": [
+            671.5,
+            97
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            654,
+            15,
+            35,
+            82
+          ]
+        },
+        {
+          "xgtf_id": 108,
+          "method": "omitted",
+          "reason": "Box overlaps the neighbouring white player."
+        },
+        {
+          "xgtf_id": 113,
+          "image_foot_px": [
+            544.0,
+            213
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            530,
+            136,
+            28,
+            77
+          ]
+        },
+        {
+          "xgtf_id": 120,
+          "image_foot_px": [
+            1553.5,
+            280
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            1534,
+            184,
+            39,
+            96
+          ]
+        },
+        {
+          "xgtf_id": 125,
+          "image_foot_px": [
+            202.5,
+            406
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            182,
+            300,
+            41,
+            106
+          ]
+        },
+        {
+          "xgtf_id": 126,
+          "image_foot_px": [
+            465.5,
+            601
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            435,
+            481,
+            61,
+            120
+          ]
+        },
+        {
+          "xgtf_id": 155,
+          "image_foot_px": [
+            746.0,
+            161
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            727,
+            78,
+            38,
+            83
+          ]
+        }
+      ]
+    },
+    {
+      "source_frame": 2998,
+      "timestamp_s": 119.92,
+      "xgtf_index": 3006,
+      "accepted_players": 13,
+      "observations": [
+        {
+          "xgtf_id": 5,
+          "image_foot_px": [
+            588,
+            293
+          ],
+          "method": "manual",
+          "reason": "Placed on the white player feet to the right of the overlapping blue player."
+        },
+        {
+          "xgtf_id": 6,
+          "image_foot_px": [
+            1578.5,
+            381
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            1556,
+            288,
+            45,
+            93
+          ]
+        },
+        {
+          "xgtf_id": 8,
+          "image_foot_px": [
+            868.0,
+            243
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            851,
+            163,
+            34,
+            80
+          ]
+        },
+        {
+          "xgtf_id": 11,
+          "image_foot_px": [
+            974.0,
+            363
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            953,
+            274,
+            42,
+            89
+          ]
+        },
+        {
+          "xgtf_id": 14,
+          "method": "omitted",
+          "reason": "Two white players overlap in front of the correct foot point."
+        },
+        {
+          "xgtf_id": 20,
+          "image_foot_px": [
+            1248.0,
+            513
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            1219,
+            416,
+            58,
+            97
+          ]
+        },
+        {
+          "xgtf_id": 21,
+          "image_foot_px": [
+            1343.5,
+            235
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            1322,
+            152,
+            43,
+            83
+          ]
+        },
+        {
+          "xgtf_id": 26,
+          "method": "omitted",
+          "reason": "Multiple people overlap at the feet."
+        },
+        {
+          "xgtf_id": 104,
+          "image_foot_px": [
+            859.5,
+            469
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            830,
+            375,
+            59,
+            94
+          ]
+        },
+        {
+          "xgtf_id": 107,
+          "image_foot_px": [
+            551.5,
+            146
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            536,
+            68,
+            31,
+            78
+          ]
+        },
+        {
+          "xgtf_id": 108,
+          "method": "omitted",
+          "reason": "Box contains the red official in front of the blue player."
+        },
+        {
+          "xgtf_id": 113,
+          "image_foot_px": [
+            439.5,
+            314
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            421,
+            240,
+            37,
+            74
+          ]
+        },
+        {
+          "xgtf_id": 114,
+          "image_foot_px": [
+            35.5,
+            215
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            19,
+            135,
+            33,
+            80
+          ]
+        },
+        {
+          "xgtf_id": 120,
+          "image_foot_px": [
+            1465.0,
+            362
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            1448,
+            268,
+            34,
+            94
+          ]
+        },
+        {
+          "xgtf_id": 125,
+          "image_foot_px": [
+            96.5,
+            450
+          ],
+          "method": "xgtf_bottom_centre",
+          "xgtf_box_xywh_px": [
+            77,
+            359,
+            39,
+            91
+          ]
+        },
+        {
+          "xgtf_id": 126,
+          "image_foot_px": [
+            401,
+            648
+          ],
+          "method": "manual",
+          "reason": "Placed under the clearly visible blue jersey 26 instead of using the high box bottom."
+        },
+        {
+          "xgtf_id": 128,
+          "method": "omitted",
+          "reason": "The player is clipped at the image edge."
+        },
+        {
+          "xgtf_id": 155,
+          "method": "omitted",
+          "reason": "The box is empty in the decoded source frame."
+        }
+      ]
+    }
+  ],
+  "held_out_landmarks": [
+    {
+      "name": "far centre-circle crossing",
+      "image_xy": [
+        942.2,
+        300.1
+      ],
+      "pitch_xy_m": [
+        52.5,
+        24.85
+      ]
+    },
+    {
+      "name": "centre spot",
+      "image_xy": [
+        942.8,
+        395.0
+      ],
+      "pitch_xy_m": [
+        52.5,
+        34.0
+      ]
+    },
+    {
+      "name": "near centre-circle crossing",
+      "image_xy": [
+        943.4,
+        515.3
+      ],
+      "pitch_xy_m": [
+        52.5,
+        43.15
+      ]
+    }
+  ],
+  "calibration_preview": {
+    "source_frame": 0,
+    "local_overlay": "calibration-and-held-out-frame-0000.jpg",
+    "overlay_sha256": "d1390d724b8c733a9ad1d88f50f6d11499cd5021dc9ec111a084e0bf1eac7b05",
+    "calibration_image_points": [
+      [
+        940.5,
+        96.5
+      ],
+      [
+        943.6,
+        1023.0
+      ],
+      [
+        458.0,
+        393.0
+      ],
+      [
+        1424.3,
+        393.0
+      ]
+    ],
+    "calibration_pitch_points_m": [
+      [
+        52.5,
+        0
+      ],
+      [
+        52.5,
+        68
+      ],
+      [
+        43.35,
+        34
+      ],
+      [
+        61.65,
+        34
+      ]
+    ]
+  },
+  "source_origin": "Nominal image-left goal line at the far touchline is (0,0); x increases right and y increases towards the camera."
+}

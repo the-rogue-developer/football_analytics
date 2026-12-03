@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "clip_id": "ISSIA-CNR-S1-C3",
+  "source_video_sha256": "b2d75f42d12c51a19be354e2ae428a55a767a03c048f6778d70ef221e33a380b",
+  "sampling": {
+    "start": 0,
+    "n_frames": 2999,
+    "stride": 1,
+    "source_fps": 25.0,
+    "expected_sampled_frames": 2999,
+    "processed_sampled_frames": 2999
+  },
+  "max_match_px": 25.0,
+  "mapping": {
+    "scheduled_frames": 2999,
+    "processed_frames": 2999,
+    "usable_frames": 2999,
+    "coverage": 1.0
+  },
+  "pitch": {
+    "annotated_frames": 12,
+    "annotations": 34,
+    "projected": 34,
+    "projection_coverage": 1.0,
+    "median_error_m": 0.5089261882540633,
+    "p95_error_m": 1.0505623045688979
+  },
+  "tracking": {
+    "annotated_frames": 11,
+    "annotated_observations": 127,
+    "candidate_tracks": 180,
+    "matched_observations": 126,
+    "unmatched_observations": 1,
+    "unassigned_tracks": 54,
+    "match_coverage": 0.9921259842519685,
+    "identity_comparisons": 106,
+    "id_switches": 59
+  },
+  "team": {
+    "correct": 119,
+    "matched": 126,
+    "accuracy": 0.9444444444444444
+  }
+}
