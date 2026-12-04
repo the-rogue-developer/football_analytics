@@ -1477,42 +1477,62 @@ def _read_bytetrack_settings(tracker_path):
     _config_integer(settings["track_buffer"], "track_buffer", 0)
     if not isinstance(settings["fuse_score"], bool):
         raise ValueError(f"fuse_score must be true or false in {tracker_path}")
+    if settings.get("gmc_method") not in (None, "sparseOptFlow"):
+        raise ValueError(f"gmc_method must be sparseOptFlow or omitted in {tracker_path}")
     return settings
 
 
-def replay_tracks(cache_dir, tracker_yaml, *, shots=()):
+def replay_tracks(cache_dir, tracker_yaml, *, shots=(), video_path=None):
     """Return one ByteTrack result per cached source frame, in source order."""
     _, identity, schedule = _detection_catalog(cache_dir)
     if identity["detector"]["class_id"] != PERSON_CLASS_ID:
         raise ValueError("Player replay requires a person detection cache")
     from ultralytics.engine.results import Boxes
     from ultralytics.trackers.byte_tracker import BYTETracker
+    from ultralytics.trackers.utils.gmc import GMC
     from ultralytics.utils import IterableSimpleNamespace
 
     settings = _read_bytetrack_settings(_tracker_file(tracker_yaml))
+    method = settings.get("gmc_method")
+    if method:
+        if video_path is None:
+            raise ValueError("Camera-compensated replay needs the original video path")
+        video_hash, video_stamp = _fingerprint(video_path, "source video")
+        if video_hash != identity["source_video_sha256"]:
+            raise ValueError("Camera compensation video does not match the detection cache")
+    reader = _open_scheduled_clip(identity["sampling"], video_path) if method else nullcontext()
     shot_by_frame = shot_timeline.by_frame(shots, schedule)
     tracker, active_shot = None, None
     frames = []
-    for frame in iter_cached_detections(cache_dir):
-        shot = shot_by_frame.get(frame["source_frame"])
-        if shot is not active_shot:
-            active_shot, tracker = shot, None
-        tracks = []
-        if shot is None or shot["kind"] == shot_timeline.WIDE:
-            if tracker is None:
-                tracker = BYTETracker(IterableSimpleNamespace(**settings))
-            tracks = _replay_frame(frame, tracker, Boxes)
-        frames.append(dict(source_frame=frame["source_frame"], timestamp_s=frame["timestamp_s"], tracks=tracks))
+    with reader as capture:
+        images = _decode_schedule(capture, schedule) if method else ((f, None) for f in schedule)
+        for frame, (source_frame, image) in zip(iter_cached_detections(cache_dir), images, strict=True):
+            if source_frame != frame["source_frame"] or (method and image is None):
+                raise ValueError(f"Could not decode source frame {frame['source_frame']} for camera compensation")
+            shot = shot_by_frame.get(source_frame)
+            if shot is not active_shot:
+                active_shot, tracker = shot, None
+            tracks = []
+            if shot is None or shot["kind"] == shot_timeline.WIDE:
+                if tracker is None:
+                    tracker = BYTETracker(IterableSimpleNamespace(**settings))
+                    if method:
+                        tracker.gmc = GMC(method=method)
+                tracks = _replay_frame(frame, tracker, Boxes, image)
+            frames.append(dict(source_frame=source_frame, timestamp_s=frame["timestamp_s"], tracks=tracks))
+    if method and next(_changed_input_files({"source video": (Path(video_path), video_stamp)}), None):
+        raise ValueError("Source video changed during camera-compensated replay")
     return frames
 
 
-def _replay_frame(frame, tracker, boxes_type):
+def _replay_frame(frame, tracker, boxes_type, image=None):
     rows = np.asarray(
         [(*item["xyxy"], item["confidence"], item["class_id"]) for item in frame["detections"]],
         dtype=np.float32,
     ).reshape(-1, 6)
     # ByteTrack consumes pixel coordinates. Boxes uses orig_shape for normalization.
-    tracked = tracker.update(boxes_type(rows, orig_shape=(0, 0)))
+    boxes = boxes_type(rows, orig_shape=image.shape[:2] if image is not None else (0, 0))
+    tracked = tracker.update(boxes, img=image) if image is not None else tracker.update(boxes)
     return [
         dict(raw_track_id=int(track_id), xyxy=[float(x1), float(y1), float(x2), float(y2)],
              confidence=float(confidence), class_id=int(class_id))
@@ -2490,7 +2510,7 @@ def analyze_clip(config_path, output_dir, *, log=print):
     ball = None if cfg.get("ball_tracking") is None else _analyze_ball(cfg, work, detection_identity, source, inputs, log)
 
     log("Replaying ByteTrack and mapping players to the pitch.")
-    replayed = replay_tracks(cache_dir, tracker_path, shots=cfg.get("shots", ()))
+    replayed = replay_tracks(cache_dir, tracker_path, shots=cfg.get("shots", ()), video_path=source)
     kmeans, _ = _fit_cached_team_clusters(cfg, cache_dir, log)
     checkpoint = _project_replayed_tracks(cfg, cache_dir, replayed, kmeans)
     identity = _run_identity(cfg, np.asarray(cfg["H0"]), kmeans, cfg["team_map"], source_hash)

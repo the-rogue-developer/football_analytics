@@ -206,6 +206,10 @@ Each result carries the original `source_frame`, `timestamp_s`, and a `tracks` l
 scheduled frame, including any frame with zero detections. Tracker buffer sizes are measured in
 sampled frames. Each replay starts with a fresh tracker. Pass another ByteTrack YAML to compare
 settings using the same cache. Replay reads the cached boxes and tracker YAML on CPU.
+For fast camera pans, set `gmc_method: sparseOptFlow` in the ByteTrack YAML to
+compensate for image motion during association. The analyzer supplies the original
+video. Standalone replay uses `replay_tracks(cache_dir, tracker, video_path=source)`
+and verifies that the video matches the detection cache.
 
 ### Camera-motion quality
 

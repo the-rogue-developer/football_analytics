@@ -142,6 +142,30 @@ class DetectionCacheTest(unittest.TestCase):
         np.testing.assert_allclose(calls[0][1].conf, [0.9])
         np.testing.assert_array_equal(calls[0][1].cls, [0])
 
+    def test_camera_compensated_replay_uses_the_matching_source_frames(self):
+        from ultralytics.trackers.utils.gmc import GMC
+
+        cfg = self.config()
+        _, cache = self.run_detector(cfg)
+        self.tracker.write_text(
+            self.tracker.read_text(encoding="utf-8") + "\ngmc_method: sparseOptFlow\n",
+            encoding="utf-8",
+        )
+        with self.assertRaisesRegex(ValueError, "needs the original video path"):
+            pipeline.replay_tracks(cache, self.tracker)
+        with self.assertRaisesRegex(ValueError, "does not match the detection cache"):
+            pipeline.replay_tracks(cache, self.tracker, video_path=self.weights)
+        self.get_model.reset_mock()
+        with patch.object(GMC, "apply", autospec=True, return_value=np.eye(2, 3)) as compensate:
+            frames = pipeline.replay_tracks(cache, self.tracker, video_path=self.clip)
+        self.assertEqual([frame["source_frame"] for frame in frames], [0, 2, 4])
+        np.testing.assert_allclose(
+            [call.args[1].mean() for call in compensate.call_args_list],
+            FRAME_LEVELS[::2],
+            atol=8,
+        )
+        self.get_model.assert_not_called()
+
     def test_same_cache_accepts_different_tracker_settings(self):
         cfg = self.config()
         status, cache = self.run_detector(cfg)
