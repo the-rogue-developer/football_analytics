@@ -76,9 +76,9 @@ class ViewerTest(unittest.TestCase):
           import fs from 'node:fs';
           import { sampleAtTime, filterTracks, mediaTime, presentedFrameTime, sourceTime } from './viewer/timeline.mjs';
           const run = JSON.parse(fs.readFileSync(0, 'utf-8'));
-          const times = [0, 0.5, 1.0, 1.499, 1.5, 2.49, 2.5, 0.5];
+          const times = [0, 0.499999, 0.5, 1.0, 1.499, 1.499999, 1.5, 2.49, 2.5, 0.5];
           assert.deepEqual(times.map(time => sampleAtTime(run, time)?.source_frame),
-                           [undefined, 1, 1, 1, 3, 3, undefined, 1]);
+                           [undefined, 1, 1, 1, 1, 3, 3, 3, undefined, 1]);
           assert.equal(sampleAtTime(run, 1.5).mapping_usable, false);
           assert.equal(sampleAtTime(run, sourceTime(run, 0)).source_frame, 1);
           assert.equal(sampleAtTime(run, sourceTime(run, 1)).source_frame, 3);
@@ -101,6 +101,46 @@ class ViewerTest(unittest.TestCase):
         """
         result = subprocess.run(["node", "--input-type=module", "-e", script],
                                 cwd=viewer.ASSETS.parent, input=json.dumps(data), text=True, capture_output=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    @unittest.skipUnless(shutil.which("node"), "Node.js is required for the pitch marker unit check")
+    def test_pitch_markers_fill_short_gaps_between_trusted_observations(self):
+        script = """
+          import assert from 'node:assert/strict';
+          import { buildPitchMarkers, filterTracks } from './viewer/timeline.mjs';
+
+          const track = {id: '7', team: 'North', role: 'player', pitch: [10, 20]};
+          const next = {...track, pitch: [12, 22]};
+          const sample = (frame, tracks, options = {}) => ({
+            timestamp_s: frame / 25, mapping_usable: true, shot_id: 1, tracks, ...options,
+          });
+          const first = sample(0, [track]);
+          const gap = sample(1, []);
+          const last = sample(2, [next]);
+          const after = sample(3, []);
+          const markers = buildPitchMarkers([first, gap, last, after]);
+          assert.deepEqual(markers.get(gap), [{...track, pitch: [11, 21], interpolated: true}]);
+          assert.equal(filterTracks(markers.get(gap), 'South', '7').length, 0);
+          assert.deepEqual(markers.get(first), [track]);
+          assert.deepEqual(markers.get(last), [next]);
+          assert.deepEqual(markers.get(after), []);
+          assert.deepEqual(gap.tracks, []);
+
+          for (const timeline of [
+            [first, gap, sample(7, [next])],
+            [first, gap, sample(2, [{...next, pitch: [30, 20]}])],
+            [first, gap, sample(2, [{...next, team: 'South'}])],
+            [first, gap, sample(2, [{...next, id: '8'}])],
+            [first, gap, sample(2, [next], {shot_id: 2})],
+            [first, gap, sample(2, [next], {mapping_quality: 'calibrated'})],
+            [first, gap, sample(2, [], {mapping_usable: false}), sample(3, [next])],
+            [first, gap, sample(2, [{...track, pitch: null}]), sample(3, [next])],
+          ]) {
+            assert.deepEqual(buildPitchMarkers(timeline).get(gap), []);
+          }
+        """
+        result = subprocess.run(["node", "--input-type=module", "-e", script],
+                                cwd=viewer.ASSETS.parent, text=True, capture_output=True)
         self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_http_serves_seekable_video_and_only_named_artifacts(self):

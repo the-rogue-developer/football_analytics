@@ -22,7 +22,7 @@ Opening a run uses no model inference, checkpoints, or detection cache.
 - The video clock drives the pitch view on play, pause, and seek. The viewer translates
   the media time to original source time and shows the latest scheduled source sample
   at or before that time. Between samples it holds that sample, including any missing
-  mapping, with no interpolation.
+  mapping. Brief gaps within the same visible track can show a faded, interpolated marker.
 - Playback controls cover the configured source interval. The pitch header shows the
   original source frame of the displayed sample. The scrubber uses source seconds.
 - Team and track ID filters affect the pitch and the visible and mapped track counts.
@@ -32,6 +32,10 @@ Opening a run uses no model inference, checkpoints, or detection cache.
   clears the pitch and shows the saved reason while preserving counts of any visible
   image-space tracks. Players, goalkeepers, and tracks with an unknown role or team
   can appear in the viewer. The tactical report applies its own outfield-only rules.
+- A faded marker requires observations of the same track on both sides within 0.24 s
+  and 3 m of each other. Interpolation stops at shot boundaries, calibration resets,
+  and unavailable mappings or out-of-pitch observations. Counts and report values
+  use the original observations.
 
 The viewer plays supported MP4 and WebM streams directly. For other codecs, the first
 launch prepares a silent WebM preview in the system temporary directory under

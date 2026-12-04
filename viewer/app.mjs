@@ -1,4 +1,4 @@
-import { filterTracks, mediaTime, presentedFrameTime, sampleAtTime, sourceTime } from "./timeline.mjs";
+import { buildPitchMarkers, filterTracks, mediaTime, presentedFrameTime, sampleAtTime, sourceTime } from "./timeline.mjs";
 
 const $ = id => document.getElementById(id);
 const video = $("video");
@@ -14,6 +14,7 @@ const seconds = value => `${value.toFixed(2)} s`;
 const percent = value => value === null ? "Unavailable" : `${(100 * value).toFixed(1)}%`;
 
 let match;
+let pitchMarkers;
 let currentSample;
 let renderedSample;
 let videoFrameHandle;
@@ -62,6 +63,7 @@ function drawPitch(tracks) {
   ctx.font = "bold 12px system-ui";
   ctx.textBaseline = "middle";
   for (const track of tracks) {
+    ctx.globalAlpha = track.interpolated ? 0.6 : 1;
     const [mx, my] = track.pitch;
     const px = x(mx);
     const py = y(my);
@@ -78,8 +80,13 @@ function drawPitch(tracks) {
     ctx.strokeText(track.id, labelX, py);
     ctx.fillText(track.id, labelX, py);
   }
+  ctx.globalAlpha = 1;
+  const interpolatedCount = tracks.filter(track => track.interpolated).length;
   canvas.dataset.markerCount = String(tracks.length);
-  canvas.setAttribute("aria-label", `Top-down pitch with ${tracks.length} mapped tracks`);
+  canvas.dataset.interpolatedCount = String(interpolatedCount);
+  const observedCount = tracks.length - interpolatedCount;
+  const estimated = interpolatedCount ? ` and ${interpolatedCount} interpolated tracks` : "";
+  canvas.setAttribute("aria-label", `Top-down pitch with ${observedCount} mapped tracks${estimated}`);
 }
 
 function text(id, value) {
@@ -92,7 +99,8 @@ function updatePitch(sample, force = false) {
   renderedSample = sample;
   const visible = filterTracks(sample?.tracks ?? [], teamFilter.value, trackFilter.value);
   const mapped = visible.filter(track => track.pitch !== null);
-  drawPitch(mapped);
+  const markers = filterTracks(pitchMarkers.get(sample) ?? [], teamFilter.value, trackFilter.value);
+  drawPitch(markers);
 
   const pitchMessage = $("pitch-message");
   const frame = $("source-frame");
@@ -100,7 +108,7 @@ function updatePitch(sample, force = false) {
   text("source-frame", sample ? `Source frame ${sample.source_frame}` : "Source frame —");
   text("visible-count", sample ? String(visible.length) : "—");
   text("mapped-count", sample ? String(mapped.length) : "—");
-  pitchMessage.hidden = mapped.length !== 0;
+  pitchMessage.hidden = markers.length !== 0;
   const available = Boolean(sample?.mapping_usable);
   $("mapping-quality").dataset.usable = String(available);
 
@@ -188,6 +196,9 @@ function coverageItem(label, data) {
 
 function initialize(data) {
   match = data;
+  pitchMarkers = buildPitchMarkers(match.timeline);
+  $("pitch-marker-guide").hidden = !Array.from(pitchMarkers.values()).some(
+    markers => markers.some(track => track.interpolated));
   document.title = `${match.title} · Football match viewer`;
   text("match-name", match.title);
   text("clip-info", `${match.timeline.length} scheduled samples · ${match.source_fps} source FPS · Stride ${match.stride}`);
