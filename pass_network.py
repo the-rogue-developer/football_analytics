@@ -27,6 +27,8 @@ POLICY = {
 }
 MATCH_TOLERANCE_S = 0.24
 FOOT_TOLERANCE_PX = possession.REVIEW_FOOT_TOLERANCE_PX
+MAX_SINGLE_TRAVEL_GAP_S = 0.08
+GAP_COLUMNS = ("travel_gap_frame", "travel_gap_span_s")
 COLUMNS = (
     "release_frame", "release_timestamp_s", "reception_frame", "reception_timestamp_s",
     "passer_track_id", "receiver_track_id", "team", "receiver_team", "status", "reason",
@@ -98,21 +100,21 @@ def _transitions(control):
         yield release, None
 
 
-def _assess(control, start, stop, quality, images, ground, players, distances, size):
+def _assess(control, start, stop, quality, images, ground, players, distances, size, *, missing_frames=()):
     first = control[start]
     last = control[stop] if stop is not None else None
     span = control[start:stop + 1] if stop is not None else control[start:]
     frames = [row["source_frame"] for row in span]
     start_frame, end_frame = frames[0], frames[-1]
     times = [row["timestamp_s"] for row in span]
-    observed = [images[frame] for frame in frames if frame in images]
+    observed = [(times[index], *images[frame]) for index, frame in enumerate(frames) if frame in images]
     duration = times[-1] - times[0] if last else None
     event = dict(release_frame=start_frame, release_timestamp_s=times[0],
                  reception_frame=end_frame if last else None, reception_timestamp_s=times[-1] if last else None,
                  passer_track_id=first["track_id"], receiver_track_id=last["track_id"] if last else None,
                  team=first["team"], receiver_team=last["team"] if last else None,
                  duration_s=duration, sampled_frames=len(span), observed_ball_frames=len(observed),
-                 min_ball_confidence=min((sample[1] for sample in observed), default=None),
+                 min_ball_confidence=min((sample[2] for sample in observed), default=None),
                  release_distance_m=distances[start_frame], reception_distance_m=distances[end_frame] if last else None)
 
     def decision(status, reason):
@@ -128,14 +130,27 @@ def _assess(control, start, stop, quality, images, ground, players, distances, s
             or any(quality[frame] == "calibrated" for frame in frames[1:])):
         return decision("unresolved", "mapping_boundary")
     gaps = np.diff(times)
-    if len(observed) != len(span) or max(gaps) > POLICY["max_sample_gap_s"] + pipeline._TIME_EPSILON_S:
+    if max(gaps) > POLICY["max_sample_gap_s"] + pipeline._TIME_EPSILON_S:
         return decision("unresolved", "ball_observation_gap")
+    travel_gap = None
+    if len(observed) != len(span):
+        if len(observed) != len(span) - 1:
+            return decision("unresolved", "ball_observation_gap")
+        index = next(i for i, frame in enumerate(frames) if frame not in images)
+        if index in (0, len(frames) - 1) or frames[index] not in missing_frames:
+            return decision("unresolved", "ball_observation_gap")
+        bridge = times[index + 1] - times[index - 1]
+        if bridge > MAX_SINGLE_TRAVEL_GAP_S + pipeline._TIME_EPSILON_S:
+            return decision("unresolved", "ball_observation_gap")
+        travel_gap = frames[index], bridge
     if len(span) < 3 or duration + pipeline._TIME_EPSILON_S < POLICY["min_travel_s"]:
         return decision("unresolved", "insufficient_travel_samples")
-    segments = list(zip(observed, observed[1:], gaps))
-    event["max_image_speed_px_s"] = max(math.dist(left[0], right[0]) / dt for left, right, dt in segments)
-    if any(not ball_tracking._plausible(left[0], right[0], dt, math.hypot(*size)) for left, right, dt in segments):
+    segments = [(left[1], right[1], right[0] - left[0]) for left, right in zip(observed, observed[1:])]
+    event["max_image_speed_px_s"] = max(math.dist(left, right) / dt for left, right, dt in segments)
+    if any(not ball_tracking._plausible(left, right, dt, math.hypot(*size)) for left, right, dt in segments):
         return decision("unresolved", "implausible_image_travel")
+    if travel_gap is not None:
+        event.update(zip(GAP_COLUMNS, travel_gap))
     if first["team"] != last["team"]:
         return decision("rejected", "opposing_team")
     displacement = math.dist(ground[start_frame], ground[end_frame])
@@ -229,7 +244,7 @@ def _score(labels, source, schedule, fps, events, feet, teams, shot_by_frame):
                 events=reviews)
 
 
-def export_pass_network(run_dir, possession_dir, output_dir, *, labels_path=None):
+def export_pass_network(run_dir, possession_dir, output_dir, *, labels_path=None, allow_single_travel_gap=False):
     """Read verified exports and write passes.csv, pass_network.csv and passes.json."""
     run, output = Path(run_dir), Path(output_dir)
     manifest, schedule, pitch, teams = tactical_report._load_run(run)
@@ -241,6 +256,8 @@ def export_pass_network(run_dir, possession_dir, output_dir, *, labels_path=None
     control = _read_control(Path(possession_dir), manifest, frame_info)
     files = manifest["files"]
     ball = possession._read_ball(run, files.get("ball.csv"), frame_info, quality, shot_by_frame=shot_by_frame)
+    missing_frames = ({frame for frame, row in ball.items() if row["observation_status"] == "missing"}
+                      if allow_single_travel_gap else ())
     size = pipeline._finite_position((manifest["provenance"].get("ball_tracking") or {}).get("image_size_px"))
     if ball and (size is None or min(size) <= 0):
         raise ValueError("Saved ball provenance requires positive image_size_px")
@@ -284,7 +301,8 @@ def export_pass_network(run_dir, possession_dir, output_dir, *, labels_path=None
             continue
         rows = list(group)
         for start, stop in _transitions(rows):
-            event = _assess(rows, start, stop, quality, images, ground, players, distances, size)
+            event = _assess(rows, start, stop, quality, images, ground, players, distances, size,
+                            missing_frames=missing_frames)
             if shot is not None:
                 event.update(shot_timeline.csv_fields(shot))
             events.append(event)
@@ -319,6 +337,9 @@ def export_pass_network(run_dir, possession_dir, output_dir, *, labels_path=None
                    candidate_reasons=dict(sorted(Counter(row["reason"] for row in events).items())), directed_edges=len(edges))
     if shots:
         summary["shots"] = shots
+    if allow_single_travel_gap:
+        summary["policy"] = dict(POLICY, max_single_travel_gap_s=MAX_SINGLE_TRAVEL_GAP_S)
+        summary["accepted_with_single_travel_gap"] = sum("travel_gap_frame" in event for event in accepted)
     if labels_path is not None:
         summary["review"] = _score(pipeline.load_json(labels_path), summary["source_video_sha256"],
                                    schedule, fps, accepted, feet, teams, shot_by_frame)
@@ -327,6 +348,8 @@ def export_pass_network(run_dir, possession_dir, output_dir, *, labels_path=None
         raise ValueError("Choose a separate file for the independent pass labels")
     with pipeline._chunk_write_lock(output):
         columns = (*COLUMNS, *shot_timeline.CSV_COLUMNS) if shots else COLUMNS
+        if allow_single_travel_gap:
+            columns = (*columns, *GAP_COLUMNS)
         tactical_report._write_csv(artifacts["passes"], columns, events)
         tactical_report._write_csv(artifacts["network"], EDGE_COLUMNS, edges)
         pipeline.save_json(summary, str(artifacts["summary"]))
@@ -339,9 +362,12 @@ def main(argv=None):
     parser.add_argument("possession_dir", help="Directory containing possession.csv and possession.json")
     parser.add_argument("output_dir", help="Directory for passes.csv, pass_network.csv and passes.json")
     parser.add_argument("--labels", type=Path, help="Independent pass-review JSON for optional scoring")
+    parser.add_argument("--allow-single-travel-gap", action="store_true",
+                        help="Allow one explicitly missing travel sample bracketed within 0.08 s")
     args = parser.parse_args(argv)
     try:
-        artifacts = export_pass_network(args.run_dir, args.possession_dir, args.output_dir, labels_path=args.labels)
+        artifacts = export_pass_network(args.run_dir, args.possession_dir, args.output_dir, labels_path=args.labels,
+                                        allow_single_travel_gap=args.allow_single_travel_gap)
     except (ValueError, OSError, KeyError, TypeError, csv.Error) as exc:
         parser.exit(1, f"error: {exc}\n")
     for name, path in artifacts.items():

@@ -38,6 +38,23 @@ two empty tables and zero evidence coverage.
   confirmed teammate and all travel and separation evidence are required to accept
   a pass. Consecutive confirmations of the same receiver count as one event.
 
+### Optional single travel gap
+
+Add `--allow-single-travel-gap` to the command or set
+`allow_single_travel_gap=True` in the Python call. This permits exactly one
+interior scheduled sample explicitly marked `missing` in `ball.csv`. The adjacent
+observations must meet the same image and mapping requirements and span at most
+0.08 s. The existing motion check tests the direct displacement across that
+interval. Both players need confirmed possession, and the remaining pass
+checks still apply. The rule cannot excuse an interpolated or uncertain sample,
+a missing endpoint, or more than one missing sample.
+
+The enabled export adds `travel_gap_frame` and `travel_gap_span_s` to `passes.csv`
+when a candidate passes the gap and image-motion checks. `passes.json` records
+the gap limit and `accepted_with_single_travel_gap`. The missing sample stays
+missing in `ball.csv`, and `observed_ball_frames` counts genuine observations.
+[Rule evaluation and false-pass review](../benchmarks/passes/single-travel-gap/README.md)
+
 ## Output files
 
 | File | Contents |

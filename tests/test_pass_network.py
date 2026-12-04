@@ -5,6 +5,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
+import numpy as np
+
 import ball_tracking
 import pass_network
 import pipeline
@@ -25,7 +27,8 @@ class PassNetworkTest(unittest.TestCase):
     def setUp(self):
         self.root = Path(self.enterContext(TemporaryDirectory()))
 
-    def export(self, *, return_to_passer=False, opponent=False, missing=(), resets=(), no_ball=False, labels=None):
+    def export(self, *, return_to_passer=False, opponent=False, missing=(), resets=(), no_ball=False, labels=None,
+               fps=FPS, gap_status="interpolated", jump_frame=None, allow_single_travel_gap=False):
         run = self.root / "run"
         run.mkdir()
         tracks, balls, quality = [], [], {}
@@ -36,17 +39,19 @@ class PassNetworkTest(unittest.TestCase):
             status = "calibrated" if f in (SCHEDULE.start, *resets) else "accepted"
             quality[str(f)] = {"status": status}
             for track, x, team in ((1, 10, "North"), (2, 18, "South" if opponent else "North")):
-                tracks.append(dict(source_frame=f, timestamp_s=f / FPS, track_id=track, team=team, role="player",
+                tracks.append(dict(source_frame=f, timestamp_s=f / fps, track_id=track, team=team, role="player",
                                    image_x_px=x * 5, image_y_px=80, pitch_x_m=x, pitch_y_m=20,
                                    mapping_status="mapped", mapping_quality=status, raw_track_id=track))
             x = travel[i]
-            row = dict(source_frame=f, timestamp_s=f / FPS, image_x_px=x * 5, image_y_px=80,
+            row = dict(source_frame=f, timestamp_s=f / fps, image_x_px=600 if f == jump_frame else x * 5, image_y_px=80,
                        pitch_x_m=x, pitch_y_m=20, observation_status="observed",
                        detection_confidence=.8, height_status="grounded")
             if 4 <= i <= 6:
                 row.update(height_status="unknown", pitch_x_m=None, pitch_y_m=None)
             if f in missing:
-                row.update(observation_status="interpolated", height_status="unknown", detection_confidence=None)
+                row.update(observation_status=gap_status, height_status="unknown", detection_confidence=None)
+                if gap_status == "missing":
+                    row.update(image_x_px=None, image_y_px=None)
             balls.append(row)
         files = {"tracks.csv": write_rows(run / "tracks.csv", pipeline.TRACK_EXPORT_COLUMNS, tracks)}
         if not no_ball:
@@ -54,7 +59,7 @@ class PassNetworkTest(unittest.TestCase):
         manifest = {
             "schema_version": 4, "status": "complete", "source_video": {"sha256": SOURCE_SHA},
             "sampling": dict(start=SCHEDULE.start, n_frames=SCHEDULE.stop - SCHEDULE.start, stride=SCHEDULE.step,
-                             source_fps=FPS, expected_sampled_frames=len(SCHEDULE), processed_sampled_frames=len(SCHEDULE)),
+                             source_fps=fps, expected_sampled_frames=len(SCHEDULE), processed_sampled_frames=len(SCHEDULE)),
             "files": files, "mapping_quality": quality,
             "provenance": {"checkpoint_identity": {
                 "team labels": {"teams": ["North", "South"]},
@@ -72,7 +77,11 @@ class PassNetworkTest(unittest.TestCase):
                                str(labels_path))
         out = self.root / "possession"
         possession.export_possession(run, out)
-        paths = pass_network.export_pass_network(run, out, self.root / "passes", labels_path=labels_path)
+        before = (run / "ball.csv").read_bytes() if not no_ball else None
+        paths = pass_network.export_pass_network(run, out, self.root / "passes", labels_path=labels_path,
+                                                 allow_single_travel_gap=allow_single_travel_gap)
+        if before is not None:
+            self.assertEqual((run / "ball.csv").read_bytes(), before)
         return read_rows(paths["passes"]), read_rows(paths["network"]), pipeline.load_json(paths["summary"])
 
     def test_completed_pass_uses_the_source_clock_and_produces_a_directed_edge(self):
@@ -105,6 +114,61 @@ class PassNetworkTest(unittest.TestCase):
         self.assertEqual([(row["status"], row["reason"]) for row in events], [("unresolved", "ball_observation_gap")])
         self.assertEqual(edges, [])
         self.assertEqual(summary["coverage"]["credible_ball_image"]["frames"], len(SCHEDULE) - 1)
+
+    def test_one_missing_interior_sample_can_be_accepted_without_filling_it(self):
+        events, edges, summary = self.export(fps=50, missing={50}, gap_status="missing", allow_single_travel_gap=True)
+        event, = events
+        self.assertEqual((event["status"], event["travel_gap_frame"]), ("accepted", "50"))
+        self.assertAlmostEqual(float(event["travel_gap_span_s"]), .08)
+        self.assertEqual(int(event["observed_ball_frames"]), int(event["sampled_frames"]) - 1)
+        self.assertEqual(len(edges), 1)
+        self.assertEqual(summary["accepted_with_single_travel_gap"], 1)
+        missing = next(row for row in read_rows(self.root / "run" / "ball.csv") if row["source_frame"] == "50")
+        self.assertEqual((missing["observation_status"], missing["image_x_px"]), ("missing", ""))
+        strict = pass_network.export_pass_network(self.root / "run", self.root / "possession", self.root / "strict")
+        self.assertEqual(read_rows(strict["passes"])[0]["reason"], "ball_observation_gap")
+
+    def test_two_missing_samples_do_not_qualify(self):
+        events, edges, _ = self.export(fps=50, missing={48, 50}, gap_status="missing", allow_single_travel_gap=True)
+        self.assertEqual(events[0]["reason"], "ball_observation_gap")
+        self.assertEqual(edges, [])
+
+    def test_implausible_motion_over_a_single_gap_does_not_qualify(self):
+        events, edges, _ = self.export(fps=50, missing={50}, gap_status="missing", jump_frame=52,
+                                       allow_single_travel_gap=True)
+        self.assertEqual(events[0]["reason"], "implausible_image_travel")
+        self.assertEqual(events[0]["travel_gap_frame"], "")
+        self.assertEqual(edges, [])
+
+    def test_missing_release_and_reception_cannot_use_the_exception(self):
+        controls = [dict(source_frame=i, timestamp_s=i / 25, track_id={0: 1, 4: 2}.get(i), team="North")
+                    for i in range(5)]
+        quality = dict.fromkeys(range(5), "accepted")
+        images = {i: (np.array([5. * i, 80.]), .8) for i in range(5)}
+        for unobserved in (0, 4):
+            with self.subTest(frame=unobserved):
+                event = pass_network._assess(controls, 0, 4, quality,
+                                             {i: point for i, point in images.items() if i != unobserved},
+                                             {}, {}, {0: .1, 4: .1}, (1920, 1080), missing_frames={unobserved})
+                self.assertEqual((event["status"], event["reason"]), ("unresolved", "ball_observation_gap"))
+                self.assertNotIn("travel_gap_frame", event)
+
+    def test_one_missing_sample_with_bracket_over_point_zero_eight_seconds_is_rejected(self):
+        events, edges, _ = self.export(missing={50}, gap_status="missing", allow_single_travel_gap=True)
+        self.assertEqual(events[0]["reason"], "ball_observation_gap")
+        self.assertEqual(edges, [])
+
+    def test_interpolated_sample_cannot_use_the_gap_exception(self):
+        events, edges, _ = self.export(fps=50, missing={50}, allow_single_travel_gap=True)
+        self.assertEqual(events[0]["reason"], "ball_observation_gap")
+        self.assertEqual(edges, [])
+
+    def test_a_valid_travel_gap_does_not_turn_an_opponent_reception_into_a_pass(self):
+        events, edges, summary = self.export(fps=50, missing={50}, gap_status="missing", opponent=True,
+                                             allow_single_travel_gap=True)
+        self.assertEqual((events[0]["status"], events[0]["reason"]), ("rejected", "opposing_team"))
+        self.assertEqual(edges, [])
+        self.assertEqual(summary["accepted_with_single_travel_gap"], 0)
 
     def test_repeated_receiver_observations_count_as_one_pass_and_one_match(self):
         label = dict(type="pass", release_frame=46, reception_frame=54, team="North", receiver_team="North",

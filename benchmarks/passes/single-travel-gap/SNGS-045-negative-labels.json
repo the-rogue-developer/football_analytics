@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "clip_id": "SNGS-045",
+  "source_video_sha256": "ee51600bf3d9e88b8cf0c18bf149594d367f5eda67b279374c028cb5424a8bc8",
+  "source_fps": 25,
+  "review_context": {"first_frame": 211, "stop_exclusive": 287},
+  "scored_releases": {"first_frame": 224, "stop_exclusive": 270},
+  "completed_passes": [],
+  "review_notes": [
+    {"first_frame": 224, "stop_exclusive": 246, "play": "Loose ball runs ahead after a two-player challenge. Green-and-white No. 15 and the pursuing yellow player follow it without a completed teammate exchange."},
+    {"first_frame": 246, "stop_exclusive": 270, "play": "Green-and-white No. 15 controls and carries the ball himself. The kick near frame 271 is outside the scored release interval."}
+  ]
+}

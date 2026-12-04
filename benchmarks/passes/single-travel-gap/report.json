@@ -1,0 +1,820 @@
+{
+  "schema_version": 1,
+  "max_single_travel_gap_s": 0.08,
+  "pass_match_tolerance_s": 0.24,
+  "frozen_clips": [
+    {
+      "clip_id": "SNGS-090",
+      "pass_labels_sha256": "2c50a78997a1f138a88bfae15fcaa64868813af672aff487a77c3fc63a9fbf06",
+      "automatic": {
+        "off": {
+          "coverage": {
+            "sampled_frames": 310,
+            "credible_ball_image": {
+              "frames": 193,
+              "fraction_of_schedule": 0.6225806451612903
+            },
+            "credible_ball_image_with_mapping": {
+              "frames": 193,
+              "fraction_of_schedule": 0.6225806451612903
+            },
+            "trusted_ground_ball": {
+              "frames": 18,
+              "fraction_of_schedule": 0.05806451612903226
+            },
+            "confirmed_possession": {
+              "frames": 3,
+              "fraction_of_schedule": 0.00967741935483871
+            },
+            "possession_time": {
+              "known_seconds": 0.08000000000000007,
+              "unknown_seconds": 12.319999999999999,
+              "window_seconds": 12.4,
+              "fraction_of_window": 0.006451612903225812
+            }
+          },
+          "candidates": [
+            {
+              "release_frame": 399,
+              "reception_frame": null,
+              "status": "unresolved",
+              "reason": "no_confirmed_reception",
+              "sampled_frames": 11,
+              "observed_frames": 1,
+              "gap_frame": null,
+              "gap_span_s": null
+            }
+          ],
+          "applied_gaps": 0,
+          "accepted_with_gap": 0,
+          "metrics": {
+            "reference_passes": 2,
+            "true_positives": 0,
+            "false_positives": 0,
+            "missed_passes": 2,
+            "precision": null,
+            "recall": 0.0
+          },
+          "label_reviews": [
+            {
+              "type": "pass",
+              "release_frame": 122,
+              "reception_frame": 146,
+              "team": "right",
+              "passer_track_id": 4,
+              "receiver_track_id": 8,
+              "matched_prediction": null
+            },
+            {
+              "type": "turnover",
+              "release_frame": 192,
+              "reception_frame": 200,
+              "team": "right",
+              "passer_track_id": 8,
+              "receiver_track_id": 4,
+              "matched_prediction": null
+            },
+            {
+              "type": "pass",
+              "release_frame": 363,
+              "reception_frame": 385,
+              "team": "left",
+              "passer_track_id": 10,
+              "receiver_track_id": 55,
+              "matched_prediction": null
+            }
+          ],
+          "input_sha256": {
+            "tracks.csv": "6c1e91b07e6d1accbb256ed386a181a98d2b0abf637751ba0a1561d5221ea52c",
+            "ball.csv": "c1430ef628f499f42ee8e4d4625c75f07a707bf3219987bc875e1e8cd8ae2dd0",
+            "possession.csv": "5f8281921019f0e1c8f90f0391de03832c18f587afc64302ff20f5a56b3f86c0"
+          }
+        },
+        "on": {
+          "coverage": {
+            "sampled_frames": 310,
+            "credible_ball_image": {
+              "frames": 193,
+              "fraction_of_schedule": 0.6225806451612903
+            },
+            "credible_ball_image_with_mapping": {
+              "frames": 193,
+              "fraction_of_schedule": 0.6225806451612903
+            },
+            "trusted_ground_ball": {
+              "frames": 18,
+              "fraction_of_schedule": 0.05806451612903226
+            },
+            "confirmed_possession": {
+              "frames": 3,
+              "fraction_of_schedule": 0.00967741935483871
+            },
+            "possession_time": {
+              "known_seconds": 0.08000000000000007,
+              "unknown_seconds": 12.319999999999999,
+              "window_seconds": 12.4,
+              "fraction_of_window": 0.006451612903225812
+            }
+          },
+          "candidates": [
+            {
+              "release_frame": 399,
+              "reception_frame": null,
+              "status": "unresolved",
+              "reason": "no_confirmed_reception",
+              "sampled_frames": 11,
+              "observed_frames": 1,
+              "gap_frame": null,
+              "gap_span_s": null
+            }
+          ],
+          "applied_gaps": 0,
+          "accepted_with_gap": 0,
+          "metrics": {
+            "reference_passes": 2,
+            "true_positives": 0,
+            "false_positives": 0,
+            "missed_passes": 2,
+            "precision": null,
+            "recall": 0.0
+          },
+          "label_reviews": [
+            {
+              "type": "pass",
+              "release_frame": 122,
+              "reception_frame": 146,
+              "team": "right",
+              "passer_track_id": 4,
+              "receiver_track_id": 8,
+              "matched_prediction": null
+            },
+            {
+              "type": "turnover",
+              "release_frame": 192,
+              "reception_frame": 200,
+              "team": "right",
+              "passer_track_id": 8,
+              "receiver_track_id": 4,
+              "matched_prediction": null
+            },
+            {
+              "type": "pass",
+              "release_frame": 363,
+              "reception_frame": 385,
+              "team": "left",
+              "passer_track_id": 10,
+              "receiver_track_id": 55,
+              "matched_prediction": null
+            }
+          ],
+          "input_sha256": {
+            "tracks.csv": "6c1e91b07e6d1accbb256ed386a181a98d2b0abf637751ba0a1561d5221ea52c",
+            "ball.csv": "c1430ef628f499f42ee8e4d4625c75f07a707bf3219987bc875e1e8cd8ae2dd0",
+            "possession.csv": "5f8281921019f0e1c8f90f0391de03832c18f587afc64302ff20f5a56b3f86c0"
+          }
+        }
+      },
+      "diagnostic_assisted": {
+        "off": {
+          "coverage": {
+            "sampled_frames": 310,
+            "credible_ball_image": {
+              "frames": 210,
+              "fraction_of_schedule": 0.6774193548387096
+            },
+            "credible_ball_image_with_mapping": {
+              "frames": 210,
+              "fraction_of_schedule": 0.6774193548387096
+            },
+            "trusted_ground_ball": {
+              "frames": 29,
+              "fraction_of_schedule": 0.0935483870967742
+            },
+            "confirmed_possession": {
+              "frames": 6,
+              "fraction_of_schedule": 0.01935483870967742
+            },
+            "possession_time": {
+              "known_seconds": 0.16000000000000014,
+              "unknown_seconds": 12.239999999999998,
+              "window_seconds": 12.4,
+              "fraction_of_window": 0.012903225806451623
+            }
+          },
+          "candidates": [
+            {
+              "release_frame": 391,
+              "reception_frame": 397,
+              "status": "rejected",
+              "reason": "same_player",
+              "sampled_frames": 7,
+              "observed_frames": 5,
+              "gap_frame": null,
+              "gap_span_s": null
+            },
+            {
+              "release_frame": 399,
+              "reception_frame": null,
+              "status": "unresolved",
+              "reason": "no_confirmed_reception",
+              "sampled_frames": 11,
+              "observed_frames": 1,
+              "gap_frame": null,
+              "gap_span_s": null
+            }
+          ],
+          "applied_gaps": 0,
+          "accepted_with_gap": 0,
+          "metrics": {
+            "reference_passes": 2,
+            "true_positives": 0,
+            "false_positives": 0,
+            "missed_passes": 2,
+            "precision": null,
+            "recall": 0.0
+          },
+          "label_reviews": [
+            {
+              "type": "pass",
+              "release_frame": 122,
+              "reception_frame": 146,
+              "team": "right",
+              "passer_track_id": 4,
+              "receiver_track_id": 8,
+              "matched_prediction": null
+            },
+            {
+              "type": "turnover",
+              "release_frame": 192,
+              "reception_frame": 200,
+              "team": "right",
+              "passer_track_id": 8,
+              "receiver_track_id": 4,
+              "matched_prediction": null
+            },
+            {
+              "type": "pass",
+              "release_frame": 363,
+              "reception_frame": 385,
+              "team": "left",
+              "passer_track_id": 10,
+              "receiver_track_id": 55,
+              "matched_prediction": null
+            }
+          ],
+          "input_sha256": {
+            "tracks.csv": "6c1e91b07e6d1accbb256ed386a181a98d2b0abf637751ba0a1561d5221ea52c",
+            "ball.csv": "cb6f0cc732a6b0b52b351a8a4cb6781d3073be1f7d731c9889263350e81fb699",
+            "possession.csv": "996298e2a918be8087e1077c16615a533e33f2f874e7f7fd769ef77b71666faa"
+          }
+        },
+        "on": {
+          "coverage": {
+            "sampled_frames": 310,
+            "credible_ball_image": {
+              "frames": 210,
+              "fraction_of_schedule": 0.6774193548387096
+            },
+            "credible_ball_image_with_mapping": {
+              "frames": 210,
+              "fraction_of_schedule": 0.6774193548387096
+            },
+            "trusted_ground_ball": {
+              "frames": 29,
+              "fraction_of_schedule": 0.0935483870967742
+            },
+            "confirmed_possession": {
+              "frames": 6,
+              "fraction_of_schedule": 0.01935483870967742
+            },
+            "possession_time": {
+              "known_seconds": 0.16000000000000014,
+              "unknown_seconds": 12.239999999999998,
+              "window_seconds": 12.4,
+              "fraction_of_window": 0.012903225806451623
+            }
+          },
+          "candidates": [
+            {
+              "release_frame": 391,
+              "reception_frame": 397,
+              "status": "rejected",
+              "reason": "same_player",
+              "sampled_frames": 7,
+              "observed_frames": 5,
+              "gap_frame": null,
+              "gap_span_s": null
+            },
+            {
+              "release_frame": 399,
+              "reception_frame": null,
+              "status": "unresolved",
+              "reason": "no_confirmed_reception",
+              "sampled_frames": 11,
+              "observed_frames": 1,
+              "gap_frame": null,
+              "gap_span_s": null
+            }
+          ],
+          "applied_gaps": 0,
+          "accepted_with_gap": 0,
+          "metrics": {
+            "reference_passes": 2,
+            "true_positives": 0,
+            "false_positives": 0,
+            "missed_passes": 2,
+            "precision": null,
+            "recall": 0.0
+          },
+          "label_reviews": [
+            {
+              "type": "pass",
+              "release_frame": 122,
+              "reception_frame": 146,
+              "team": "right",
+              "passer_track_id": 4,
+              "receiver_track_id": 8,
+              "matched_prediction": null
+            },
+            {
+              "type": "turnover",
+              "release_frame": 192,
+              "reception_frame": 200,
+              "team": "right",
+              "passer_track_id": 8,
+              "receiver_track_id": 4,
+              "matched_prediction": null
+            },
+            {
+              "type": "pass",
+              "release_frame": 363,
+              "reception_frame": 385,
+              "team": "left",
+              "passer_track_id": 10,
+              "receiver_track_id": 55,
+              "matched_prediction": null
+            }
+          ],
+          "input_sha256": {
+            "tracks.csv": "6c1e91b07e6d1accbb256ed386a181a98d2b0abf637751ba0a1561d5221ea52c",
+            "ball.csv": "cb6f0cc732a6b0b52b351a8a4cb6781d3073be1f7d731c9889263350e81fb699",
+            "possession.csv": "996298e2a918be8087e1077c16615a533e33f2f874e7f7fd769ef77b71666faa"
+          }
+        }
+      }
+    },
+    {
+      "clip_id": "SNGS-021",
+      "pass_labels_sha256": "4acb910e41fdd7bbf3c32454b50ebbab4a8a546b5eab3f9275893c1123290be8",
+      "automatic": {
+        "off": {
+          "coverage": {
+            "sampled_frames": 125,
+            "credible_ball_image": {
+              "frames": 107,
+              "fraction_of_schedule": 0.856
+            },
+            "credible_ball_image_with_mapping": {
+              "frames": 107,
+              "fraction_of_schedule": 0.856
+            },
+            "trusted_ground_ball": {
+              "frames": 57,
+              "fraction_of_schedule": 0.456
+            },
+            "confirmed_possession": {
+              "frames": 9,
+              "fraction_of_schedule": 0.072
+            },
+            "possession_time": {
+              "known_seconds": 0.1999999999999993,
+              "unknown_seconds": 4.800000000000001,
+              "window_seconds": 5.0,
+              "fraction_of_window": 0.039999999999999855
+            }
+          },
+          "candidates": [
+            {
+              "release_frame": 192,
+              "reception_frame": 198,
+              "status": "rejected",
+              "reason": "same_player",
+              "sampled_frames": 7,
+              "observed_frames": 5,
+              "gap_frame": null,
+              "gap_span_s": null
+            },
+            {
+              "release_frame": 199,
+              "reception_frame": 241,
+              "status": "unresolved",
+              "reason": "ball_observation_gap",
+              "sampled_frames": 43,
+              "observed_frames": 35,
+              "gap_frame": null,
+              "gap_span_s": null
+            },
+            {
+              "release_frame": 242,
+              "reception_frame": 247,
+              "status": "rejected",
+              "reason": "same_player",
+              "sampled_frames": 6,
+              "observed_frames": 5,
+              "gap_frame": null,
+              "gap_span_s": null
+            },
+            {
+              "release_frame": 249,
+              "reception_frame": null,
+              "status": "unresolved",
+              "reason": "no_confirmed_reception",
+              "sampled_frames": 51,
+              "observed_frames": 44,
+              "gap_frame": null,
+              "gap_span_s": null
+            }
+          ],
+          "applied_gaps": 0,
+          "accepted_with_gap": 0,
+          "metrics": {
+            "reference_passes": 1,
+            "true_positives": 0,
+            "false_positives": 0,
+            "missed_passes": 1,
+            "precision": null,
+            "recall": 0.0
+          },
+          "label_reviews": [
+            {
+              "type": "pass",
+              "release_frame": 204,
+              "reception_frame": 243,
+              "team": "right",
+              "passer_track_id": 9,
+              "receiver_track_id": 56,
+              "matched_prediction": null
+            }
+          ],
+          "input_sha256": {
+            "tracks.csv": "ac57de58bdc4d00c1ca45def6c83c5ce5a71a47de31458c8ed83eef1944c1fb6",
+            "ball.csv": "f4a9ee38f7c30ce04328adf2548099bfe73670dbdce4bd7f1327126c4fccf3f5",
+            "possession.csv": "3c7fe69eb21e91139ec46555b81b845fbcd3cfac26a1e5d5a72c3b0fa23febd8"
+          }
+        },
+        "on": {
+          "coverage": {
+            "sampled_frames": 125,
+            "credible_ball_image": {
+              "frames": 107,
+              "fraction_of_schedule": 0.856
+            },
+            "credible_ball_image_with_mapping": {
+              "frames": 107,
+              "fraction_of_schedule": 0.856
+            },
+            "trusted_ground_ball": {
+              "frames": 57,
+              "fraction_of_schedule": 0.456
+            },
+            "confirmed_possession": {
+              "frames": 9,
+              "fraction_of_schedule": 0.072
+            },
+            "possession_time": {
+              "known_seconds": 0.1999999999999993,
+              "unknown_seconds": 4.800000000000001,
+              "window_seconds": 5.0,
+              "fraction_of_window": 0.039999999999999855
+            }
+          },
+          "candidates": [
+            {
+              "release_frame": 192,
+              "reception_frame": 198,
+              "status": "rejected",
+              "reason": "same_player",
+              "sampled_frames": 7,
+              "observed_frames": 5,
+              "gap_frame": null,
+              "gap_span_s": null
+            },
+            {
+              "release_frame": 199,
+              "reception_frame": 241,
+              "status": "unresolved",
+              "reason": "ball_observation_gap",
+              "sampled_frames": 43,
+              "observed_frames": 35,
+              "gap_frame": null,
+              "gap_span_s": null
+            },
+            {
+              "release_frame": 242,
+              "reception_frame": 247,
+              "status": "rejected",
+              "reason": "same_player",
+              "sampled_frames": 6,
+              "observed_frames": 5,
+              "gap_frame": null,
+              "gap_span_s": null
+            },
+            {
+              "release_frame": 249,
+              "reception_frame": null,
+              "status": "unresolved",
+              "reason": "no_confirmed_reception",
+              "sampled_frames": 51,
+              "observed_frames": 44,
+              "gap_frame": null,
+              "gap_span_s": null
+            }
+          ],
+          "applied_gaps": 0,
+          "accepted_with_gap": 0,
+          "metrics": {
+            "reference_passes": 1,
+            "true_positives": 0,
+            "false_positives": 0,
+            "missed_passes": 1,
+            "precision": null,
+            "recall": 0.0
+          },
+          "label_reviews": [
+            {
+              "type": "pass",
+              "release_frame": 204,
+              "reception_frame": 243,
+              "team": "right",
+              "passer_track_id": 9,
+              "receiver_track_id": 56,
+              "matched_prediction": null
+            }
+          ],
+          "input_sha256": {
+            "tracks.csv": "ac57de58bdc4d00c1ca45def6c83c5ce5a71a47de31458c8ed83eef1944c1fb6",
+            "ball.csv": "f4a9ee38f7c30ce04328adf2548099bfe73670dbdce4bd7f1327126c4fccf3f5",
+            "possession.csv": "3c7fe69eb21e91139ec46555b81b845fbcd3cfac26a1e5d5a72c3b0fa23febd8"
+          }
+        }
+      },
+      "diagnostic_assisted": {
+        "off": {
+          "coverage": {
+            "sampled_frames": 125,
+            "credible_ball_image": {
+              "frames": 115,
+              "fraction_of_schedule": 0.92
+            },
+            "credible_ball_image_with_mapping": {
+              "frames": 115,
+              "fraction_of_schedule": 0.92
+            },
+            "trusted_ground_ball": {
+              "frames": 65,
+              "fraction_of_schedule": 0.52
+            },
+            "confirmed_possession": {
+              "frames": 16,
+              "fraction_of_schedule": 0.128
+            },
+            "possession_time": {
+              "known_seconds": 0.5200000000000005,
+              "unknown_seconds": 4.4799999999999995,
+              "window_seconds": 5.0,
+              "fraction_of_window": 0.10400000000000009
+            }
+          },
+          "candidates": [
+            {
+              "release_frame": 192,
+              "reception_frame": 198,
+              "status": "rejected",
+              "reason": "same_player",
+              "sampled_frames": 7,
+              "observed_frames": 5,
+              "gap_frame": null,
+              "gap_span_s": null
+            },
+            {
+              "release_frame": 203,
+              "reception_frame": 242,
+              "status": "unresolved",
+              "reason": "ball_observation_gap",
+              "sampled_frames": 40,
+              "observed_frames": 39,
+              "gap_frame": null,
+              "gap_span_s": null
+            },
+            {
+              "release_frame": 249,
+              "reception_frame": null,
+              "status": "unresolved",
+              "reason": "no_confirmed_reception",
+              "sampled_frames": 51,
+              "observed_frames": 44,
+              "gap_frame": null,
+              "gap_span_s": null
+            }
+          ],
+          "applied_gaps": 0,
+          "accepted_with_gap": 0,
+          "metrics": {
+            "reference_passes": 1,
+            "true_positives": 0,
+            "false_positives": 0,
+            "missed_passes": 1,
+            "precision": null,
+            "recall": 0.0
+          },
+          "label_reviews": [
+            {
+              "type": "pass",
+              "release_frame": 204,
+              "reception_frame": 243,
+              "team": "right",
+              "passer_track_id": 9,
+              "receiver_track_id": 56,
+              "matched_prediction": null
+            }
+          ],
+          "input_sha256": {
+            "tracks.csv": "ac57de58bdc4d00c1ca45def6c83c5ce5a71a47de31458c8ed83eef1944c1fb6",
+            "ball.csv": "33ed607c362e4eba5eb7d129e8a18ddee7625ff61da8bfa1cf2c195c5dbcad86",
+            "possession.csv": "f625c1c826396306489df761f3f1455fe941d19f521243afdfa92523615c0324"
+          }
+        },
+        "on": {
+          "coverage": {
+            "sampled_frames": 125,
+            "credible_ball_image": {
+              "frames": 115,
+              "fraction_of_schedule": 0.92
+            },
+            "credible_ball_image_with_mapping": {
+              "frames": 115,
+              "fraction_of_schedule": 0.92
+            },
+            "trusted_ground_ball": {
+              "frames": 65,
+              "fraction_of_schedule": 0.52
+            },
+            "confirmed_possession": {
+              "frames": 16,
+              "fraction_of_schedule": 0.128
+            },
+            "possession_time": {
+              "known_seconds": 0.5200000000000005,
+              "unknown_seconds": 4.4799999999999995,
+              "window_seconds": 5.0,
+              "fraction_of_window": 0.10400000000000009
+            }
+          },
+          "candidates": [
+            {
+              "release_frame": 192,
+              "reception_frame": 198,
+              "status": "rejected",
+              "reason": "same_player",
+              "sampled_frames": 7,
+              "observed_frames": 5,
+              "gap_frame": null,
+              "gap_span_s": null
+            },
+            {
+              "release_frame": 203,
+              "reception_frame": 242,
+              "status": "accepted",
+              "reason": "confirmed_release_travel_reception",
+              "sampled_frames": 40,
+              "observed_frames": 39,
+              "gap_frame": 204,
+              "gap_span_s": 0.08000000000000007
+            },
+            {
+              "release_frame": 249,
+              "reception_frame": null,
+              "status": "unresolved",
+              "reason": "no_confirmed_reception",
+              "sampled_frames": 51,
+              "observed_frames": 44,
+              "gap_frame": null,
+              "gap_span_s": null
+            }
+          ],
+          "applied_gaps": 1,
+          "accepted_with_gap": 1,
+          "metrics": {
+            "reference_passes": 1,
+            "true_positives": 1,
+            "false_positives": 0,
+            "missed_passes": 0,
+            "precision": 1.0,
+            "recall": 1.0
+          },
+          "label_reviews": [
+            {
+              "type": "pass",
+              "release_frame": 204,
+              "reception_frame": 243,
+              "team": "right",
+              "passer_track_id": 9,
+              "receiver_track_id": 56,
+              "matched_prediction": {
+                "release_frame": 203,
+                "reception_frame": 242
+              }
+            }
+          ],
+          "input_sha256": {
+            "tracks.csv": "ac57de58bdc4d00c1ca45def6c83c5ce5a71a47de31458c8ed83eef1944c1fb6",
+            "ball.csv": "33ed607c362e4eba5eb7d129e8a18ddee7625ff61da8bfa1cf2c195c5dbcad86",
+            "possession.csv": "f625c1c826396306489df761f3f1455fe941d19f521243afdfa92523615c0324"
+          }
+        }
+      }
+    }
+  ],
+  "independent_no_pass_review": {
+    "clip_id": "SNGS-045",
+    "scored_releases": {
+      "first_frame": 224,
+      "stop_exclusive": 270
+    },
+    "scored_frames": 46,
+    "completed_passes": 0,
+    "labels_sha256": "b208115adeec475d1d2e4bc897be70a3c29cbdf212521ad1741597161d3b1b75",
+    "off": {
+      "coverage": {
+        "sampled_frames": 400,
+        "credible_ball_image": {
+          "frames": 241,
+          "fraction_of_schedule": 0.6025
+        },
+        "credible_ball_image_with_mapping": {
+          "frames": 241,
+          "fraction_of_schedule": 0.6025
+        },
+        "trusted_ground_ball": {
+          "frames": 26,
+          "fraction_of_schedule": 0.065
+        },
+        "confirmed_possession": {
+          "frames": 23,
+          "fraction_of_schedule": 0.0575
+        },
+        "possession_time": {
+          "known_seconds": 0.8800000000000008,
+          "unknown_seconds": 15.12,
+          "window_seconds": 16.0,
+          "fraction_of_window": 0.05500000000000005
+        }
+      },
+      "candidates": [],
+      "applied_gaps": 0,
+      "accepted_with_gap": 0,
+      "false_passes": 0,
+      "input_sha256": {
+        "tracks.csv": "c836cd22d974377776005773f78c52fc0332ad9d986e17129014e96ee24616a7",
+        "ball.csv": "8f9efdc7b0b9a72d1f89401d2243b404cc5f231ff174603898140e72f0b98815",
+        "possession.csv": "c5c3255e61d24cf14a753b7d0894d3fde94c3c3238dc7bbf265a167efc9436e4"
+      }
+    },
+    "on": {
+      "coverage": {
+        "sampled_frames": 400,
+        "credible_ball_image": {
+          "frames": 241,
+          "fraction_of_schedule": 0.6025
+        },
+        "credible_ball_image_with_mapping": {
+          "frames": 241,
+          "fraction_of_schedule": 0.6025
+        },
+        "trusted_ground_ball": {
+          "frames": 26,
+          "fraction_of_schedule": 0.065
+        },
+        "confirmed_possession": {
+          "frames": 23,
+          "fraction_of_schedule": 0.0575
+        },
+        "possession_time": {
+          "known_seconds": 0.8800000000000008,
+          "unknown_seconds": 15.12,
+          "window_seconds": 16.0,
+          "fraction_of_window": 0.05500000000000005
+        }
+      },
+      "candidates": [],
+      "applied_gaps": 0,
+      "accepted_with_gap": 0,
+      "false_passes": 0,
+      "input_sha256": {
+        "tracks.csv": "c836cd22d974377776005773f78c52fc0332ad9d986e17129014e96ee24616a7",
+        "ball.csv": "8f9efdc7b0b9a72d1f89401d2243b404cc5f231ff174603898140e72f0b98815",
+        "possession.csv": "c5c3255e61d24cf14a753b7d0894d3fde94c3c3238dc7bbf265a167efc9436e4"
+      }
+    }
+  }
+}
