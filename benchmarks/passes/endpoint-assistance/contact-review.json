@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "method": "Approximate vertical distance from the frozen image centre to the visible underside at the turf, in original pixels. Apply only to frames already reviewed as grounded.",
+  "clips": {
+    "SNGS-090": [
+      {"first_frame": 147, "last_frame": 152, "centre_to_turf_px": 6},
+      {"first_frame": 363, "last_frame": 364, "centre_to_turf_px": 5},
+      {"first_frame": 386, "last_frame": 391, "centre_to_turf_px": 5}
+    ],
+    "SNGS-021": [
+      {"first_frame": 198, "last_frame": 203, "centre_to_turf_px": 6},
+      {"first_frame": 205, "last_frame": 210, "centre_to_turf_px": 6},
+      {"first_frame": 237, "last_frame": 249, "centre_to_turf_px": 6}
+    ]
+  }
+}

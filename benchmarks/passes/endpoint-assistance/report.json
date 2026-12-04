@@ -1,0 +1,960 @@
+{
+  "schema_version": 1,
+  "automatic_baseline": "crop_retry_enabled",
+  "automatic_reproduced": true,
+  "event_match_tolerance_s": 0.24,
+  "foot_match_tolerance_px": 25,
+  "possession_policy": {
+    "max_distance_m": 1.75,
+    "min_separation_m": 0.5,
+    "confirmation_s": 0.12,
+    "max_sample_gap_s": 0.2,
+    "min_ball_confidence": 0.2
+  },
+  "pass_policy": {
+    "min_travel_s": 0.12,
+    "max_travel_s": 2.0,
+    "max_sample_gap_s": 0.2,
+    "min_confidence": 0.2,
+    "min_displacement_m": 2.0,
+    "max_mean_travel_m_s": 40.0,
+    "min_release_separation_m": 2.25
+  },
+  "manual_confidence_placeholder": 0.2,
+  "clips": [
+    {
+      "clip_id": "SNGS-090",
+      "source_video_sha256": "6b8c57163ba03221ffc406694cd99fa5b06a7ce16dfffcf082f1cc469cf856a2",
+      "pass_labels_sha256": "2c50a78997a1f138a88bfae15fcaa64868813af672aff487a77c3fc63a9fbf06",
+      "tracks_sha256": "6c1e91b07e6d1accbb256ed386a181a98d2b0abf637751ba0a1561d5221ea52c",
+      "automatic_ball_sha256": "c1430ef628f499f42ee8e4d4625c75f07a707bf3219987bc875e1e8cd8ae2dd0",
+      "manual_position_frames": 45,
+      "manual_grounded_frames": 14,
+      "automatic": {
+        "metrics": {
+          "reference_passes": 2,
+          "true_positives": 0,
+          "false_positives": 0,
+          "missed_passes": 2,
+          "precision": null,
+          "recall": 0.0
+        },
+        "coverage": {
+          "sampled_frames": 310,
+          "credible_ball_image": {
+            "frames": 193,
+            "fraction_of_schedule": 0.6225806451612903
+          },
+          "credible_ball_image_with_mapping": {
+            "frames": 193,
+            "fraction_of_schedule": 0.6225806451612903
+          },
+          "trusted_ground_ball": {
+            "frames": 18,
+            "fraction_of_schedule": 0.05806451612903226
+          },
+          "confirmed_possession": {
+            "frames": 3,
+            "fraction_of_schedule": 0.00967741935483871
+          },
+          "possession_time": {
+            "known_seconds": 0.08000000000000007,
+            "unknown_seconds": 12.319999999999999,
+            "window_seconds": 12.4,
+            "fraction_of_window": 0.006451612903225812
+          }
+        },
+        "events": [
+          {
+            "release": {
+              "label_frame": 122,
+              "track_id": 4,
+              "confirmed_frames": [],
+              "grounded_reasons": {},
+              "reasons": {
+                "ball_uncertain": [
+                  123,
+                  125,
+                  126,
+                  127,
+                  128
+                ],
+                "height_airborne": [
+                  116,
+                  117,
+                  118,
+                  119,
+                  120,
+                  121,
+                  122
+                ],
+                "height_unknown": [
+                  124
+                ]
+              },
+              "grounded_nearest_distance_m": {},
+              "observed_frames": [
+                116,
+                117,
+                118,
+                119,
+                120,
+                121,
+                122,
+                124
+              ],
+              "hidden_or_uncertain_frames": []
+            },
+            "reception": {
+              "label_frame": 146,
+              "track_id": 8,
+              "confirmed_frames": [],
+              "grounded_reasons": {
+                "no_player_in_range": [
+                  150,
+                  152
+                ]
+              },
+              "reasons": {
+                "ball_interpolated": [
+                  146,
+                  147,
+                  148,
+                  149,
+                  151
+                ],
+                "height_unknown": [
+                  140,
+                  141,
+                  142,
+                  143,
+                  144,
+                  145
+                ],
+                "no_player_in_range": [
+                  150,
+                  152
+                ]
+              },
+              "grounded_nearest_distance_m": {
+                "150": 6.177360786721559,
+                "152": 6.0102591612465215
+              },
+              "observed_frames": [
+                140,
+                141,
+                142,
+                143,
+                144,
+                145,
+                150,
+                152
+              ],
+              "hidden_or_uncertain_frames": []
+            },
+            "candidates": [],
+            "matched_pass": null
+          },
+          {
+            "release": {
+              "label_frame": 363,
+              "track_id": 10,
+              "confirmed_frames": [],
+              "grounded_reasons": {
+                "awaiting_confirmation": [
+                  364
+                ]
+              },
+              "reasons": {
+                "awaiting_confirmation": [
+                  364
+                ],
+                "ball_interpolated": [
+                  363
+                ],
+                "height_airborne": [
+                  357,
+                  358,
+                  359,
+                  360,
+                  361,
+                  362
+                ],
+                "height_unknown": [
+                  365,
+                  366,
+                  367,
+                  368,
+                  369
+                ]
+              },
+              "grounded_nearest_distance_m": {
+                "364": 0.8561861701461128
+              },
+              "observed_frames": [
+                357,
+                358,
+                359,
+                360,
+                361,
+                362,
+                364,
+                365,
+                366,
+                367,
+                368,
+                369
+              ],
+              "hidden_or_uncertain_frames": []
+            },
+            "reception": {
+              "label_frame": 385,
+              "track_id": 55,
+              "confirmed_frames": [],
+              "grounded_reasons": {},
+              "reasons": {
+                "ball_missing": [
+                  380,
+                  381,
+                  383,
+                  384,
+                  386,
+                  387,
+                  389,
+                  390,
+                  391
+                ],
+                "ball_uncertain": [
+                  379,
+                  382,
+                  385,
+                  388
+                ]
+              },
+              "grounded_nearest_distance_m": {},
+              "observed_frames": [],
+              "hidden_or_uncertain_frames": [
+                379,
+                380,
+                381,
+                382,
+                383,
+                384,
+                385
+              ]
+            },
+            "candidates": [],
+            "matched_pass": null
+          }
+        ]
+      },
+      "diagnostic_assisted": {
+        "metrics": {
+          "reference_passes": 2,
+          "true_positives": 0,
+          "false_positives": 0,
+          "missed_passes": 2,
+          "precision": null,
+          "recall": 0.0
+        },
+        "coverage": {
+          "sampled_frames": 310,
+          "credible_ball_image": {
+            "frames": 210,
+            "fraction_of_schedule": 0.6774193548387096
+          },
+          "credible_ball_image_with_mapping": {
+            "frames": 210,
+            "fraction_of_schedule": 0.6774193548387096
+          },
+          "trusted_ground_ball": {
+            "frames": 29,
+            "fraction_of_schedule": 0.0935483870967742
+          },
+          "confirmed_possession": {
+            "frames": 6,
+            "fraction_of_schedule": 0.01935483870967742
+          },
+          "possession_time": {
+            "known_seconds": 0.16000000000000014,
+            "unknown_seconds": 12.239999999999998,
+            "window_seconds": 12.4,
+            "fraction_of_window": 0.012903225806451623
+          }
+        },
+        "events": [
+          {
+            "release": {
+              "label_frame": 122,
+              "track_id": 4,
+              "confirmed_frames": [],
+              "grounded_reasons": {},
+              "reasons": {
+                "height_airborne": [
+                  116,
+                  117,
+                  118,
+                  119,
+                  120,
+                  121,
+                  122,
+                  123,
+                  124,
+                  125,
+                  126,
+                  127,
+                  128
+                ]
+              },
+              "grounded_nearest_distance_m": {},
+              "observed_frames": [
+                116,
+                117,
+                118,
+                119,
+                120,
+                121,
+                122,
+                123,
+                124,
+                125,
+                126,
+                127,
+                128
+              ],
+              "hidden_or_uncertain_frames": []
+            },
+            "reception": {
+              "label_frame": 146,
+              "track_id": 8,
+              "confirmed_frames": [],
+              "grounded_reasons": {
+                "no_player_in_range": [
+                  147,
+                  148,
+                  149,
+                  150,
+                  151,
+                  152
+                ]
+              },
+              "reasons": {
+                "height_unknown": [
+                  140,
+                  141,
+                  142,
+                  143,
+                  144,
+                  145,
+                  146
+                ],
+                "no_player_in_range": [
+                  147,
+                  148,
+                  149,
+                  150,
+                  151,
+                  152
+                ]
+              },
+              "grounded_nearest_distance_m": {
+                "147": 6.4937873728085656,
+                "148": 6.52006352089957,
+                "149": 6.369042791805459,
+                "150": 6.229472624300423,
+                "151": 6.1653627774467505,
+                "152": 6.133003326126005
+              },
+              "observed_frames": [
+                140,
+                141,
+                142,
+                143,
+                144,
+                145,
+                146,
+                147,
+                148,
+                149,
+                150,
+                151,
+                152
+              ],
+              "hidden_or_uncertain_frames": []
+            },
+            "candidates": [],
+            "matched_pass": null
+          },
+          {
+            "release": {
+              "label_frame": 363,
+              "track_id": 10,
+              "confirmed_frames": [],
+              "grounded_reasons": {
+                "awaiting_confirmation": [
+                  363,
+                  364
+                ]
+              },
+              "reasons": {
+                "awaiting_confirmation": [
+                  363,
+                  364
+                ],
+                "height_airborne": [
+                  357,
+                  358,
+                  359,
+                  360,
+                  361,
+                  362
+                ],
+                "height_unknown": [
+                  365,
+                  366,
+                  367,
+                  368,
+                  369
+                ]
+              },
+              "grounded_nearest_distance_m": {
+                "363": 1.0305211943977048,
+                "364": 1.0989947870335128
+              },
+              "observed_frames": [
+                357,
+                358,
+                359,
+                360,
+                361,
+                362,
+                363,
+                364,
+                365,
+                366,
+                367,
+                368,
+                369
+              ],
+              "hidden_or_uncertain_frames": []
+            },
+            "reception": {
+              "label_frame": 385,
+              "track_id": 55,
+              "confirmed_frames": [
+                389,
+                390,
+                391
+              ],
+              "grounded_reasons": {
+                "awaiting_confirmation": [
+                  386,
+                  387,
+                  388
+                ],
+                "confirmed": [
+                  389,
+                  390,
+                  391
+                ]
+              },
+              "reasons": {
+                "awaiting_confirmation": [
+                  386,
+                  387,
+                  388
+                ],
+                "ball_missing": [
+                  380,
+                  381,
+                  383,
+                  384
+                ],
+                "ball_uncertain": [
+                  379,
+                  382,
+                  385
+                ],
+                "confirmed": [
+                  389,
+                  390,
+                  391
+                ]
+              },
+              "grounded_nearest_distance_m": {
+                "386": 0.41003470486579924,
+                "387": 0.5235525080636106,
+                "388": 0.7871746317287325,
+                "389": 0.908661313575294,
+                "390": 1.084895198426098,
+                "391": 1.078417292838997
+              },
+              "observed_frames": [
+                386,
+                387,
+                388,
+                389,
+                390,
+                391
+              ],
+              "hidden_or_uncertain_frames": [
+                379,
+                380,
+                381,
+                382,
+                383,
+                384,
+                385
+              ]
+            },
+            "candidates": [],
+            "matched_pass": null
+          }
+        ]
+      }
+    },
+    {
+      "clip_id": "SNGS-021",
+      "source_video_sha256": "e64cb29b1afa55a36ecbf56e58e1dcb90d87bcab23b65176913eba27b62b801d",
+      "pass_labels_sha256": "4acb910e41fdd7bbf3c32454b50ebbab4a8a546b5eab3f9275893c1123290be8",
+      "tracks_sha256": "ac57de58bdc4d00c1ca45def6c83c5ce5a71a47de31458c8ed83eef1944c1fb6",
+      "automatic_ball_sha256": "f4a9ee38f7c30ce04328adf2548099bfe73670dbdce4bd7f1327126c4fccf3f5",
+      "manual_position_frames": 25,
+      "manual_grounded_frames": 25,
+      "automatic": {
+        "metrics": {
+          "reference_passes": 1,
+          "true_positives": 0,
+          "false_positives": 0,
+          "missed_passes": 1,
+          "precision": null,
+          "recall": 0.0
+        },
+        "coverage": {
+          "sampled_frames": 125,
+          "credible_ball_image": {
+            "frames": 107,
+            "fraction_of_schedule": 0.856
+          },
+          "credible_ball_image_with_mapping": {
+            "frames": 107,
+            "fraction_of_schedule": 0.856
+          },
+          "trusted_ground_ball": {
+            "frames": 57,
+            "fraction_of_schedule": 0.456
+          },
+          "confirmed_possession": {
+            "frames": 9,
+            "fraction_of_schedule": 0.072
+          },
+          "possession_time": {
+            "known_seconds": 0.1999999999999993,
+            "unknown_seconds": 4.800000000000001,
+            "window_seconds": 5.0,
+            "fraction_of_window": 0.039999999999999855
+          }
+        },
+        "events": [
+          {
+            "release": {
+              "label_frame": 204,
+              "track_id": 9,
+              "confirmed_frames": [
+                198,
+                199
+              ],
+              "grounded_reasons": {
+                "confirmed": [
+                  198,
+                  199
+                ],
+                "no_player_in_range": [
+                  208,
+                  209,
+                  210
+                ]
+              },
+              "reasons": {
+                "ball_missing": [
+                  200,
+                  201,
+                  202,
+                  203,
+                  204,
+                  205,
+                  207
+                ],
+                "ball_uncertain": [
+                  206
+                ],
+                "confirmed": [
+                  198,
+                  199
+                ],
+                "no_player_in_range": [
+                  208,
+                  209,
+                  210
+                ]
+              },
+              "grounded_nearest_distance_m": {
+                "198": 0.17983973637923573,
+                "199": 0.16273553328718884,
+                "208": 2.2145841709142156,
+                "209": 2.798988488037907,
+                "210": 3.36631577758212
+              },
+              "observed_frames": [
+                198,
+                199,
+                208,
+                209,
+                210
+              ],
+              "hidden_or_uncertain_frames": [
+                204
+              ]
+            },
+            "reception": {
+              "label_frame": 243,
+              "track_id": 56,
+              "confirmed_frames": [
+                241,
+                242,
+                247,
+                248,
+                249
+              ],
+              "grounded_reasons": {
+                "awaiting_confirmation": [
+                  238,
+                  239,
+                  240,
+                  244,
+                  245,
+                  246
+                ],
+                "confirmed": [
+                  241,
+                  242,
+                  247,
+                  248,
+                  249
+                ],
+                "no_player_in_range": [
+                  237
+                ]
+              },
+              "reasons": {
+                "awaiting_confirmation": [
+                  238,
+                  239,
+                  240,
+                  244,
+                  245,
+                  246
+                ],
+                "ball_interpolated": [
+                  243
+                ],
+                "confirmed": [
+                  241,
+                  242,
+                  247,
+                  248,
+                  249
+                ],
+                "no_player_in_range": [
+                  237
+                ]
+              },
+              "grounded_nearest_distance_m": {
+                "237": 1.8246177873512457,
+                "238": 1.5734802995350656,
+                "239": 1.3356115281544434,
+                "240": 1.0721686115708968,
+                "241": 0.8035953747649919,
+                "242": 0.5399111668564464,
+                "244": 0.615533708601877,
+                "245": 0.9036166918748079,
+                "246": 1.1163562364148019,
+                "247": 1.2541744851643601,
+                "248": 1.3886049234992142,
+                "249": 1.6490592240242061
+              },
+              "observed_frames": [
+                237,
+                238,
+                239,
+                240,
+                241,
+                242,
+                244,
+                245,
+                246,
+                247,
+                248,
+                249
+              ],
+              "hidden_or_uncertain_frames": []
+            },
+            "candidates": [
+              {
+                "release_frame": 199,
+                "reception_frame": 241,
+                "passer_track_id": 9,
+                "receiver_track_id": 56,
+                "status": "unresolved",
+                "reason": "ball_observation_gap",
+                "release_within_tolerance": true,
+                "sampled_frames": 43,
+                "observed_ball_frames": 35,
+                "missing_travel_frames": [
+                  200,
+                  201,
+                  202,
+                  203,
+                  204,
+                  205,
+                  206,
+                  207
+                ]
+              }
+            ],
+            "matched_pass": null
+          }
+        ]
+      },
+      "diagnostic_assisted": {
+        "metrics": {
+          "reference_passes": 1,
+          "true_positives": 0,
+          "false_positives": 0,
+          "missed_passes": 1,
+          "precision": null,
+          "recall": 0.0
+        },
+        "coverage": {
+          "sampled_frames": 125,
+          "credible_ball_image": {
+            "frames": 115,
+            "fraction_of_schedule": 0.92
+          },
+          "credible_ball_image_with_mapping": {
+            "frames": 115,
+            "fraction_of_schedule": 0.92
+          },
+          "trusted_ground_ball": {
+            "frames": 65,
+            "fraction_of_schedule": 0.52
+          },
+          "confirmed_possession": {
+            "frames": 16,
+            "fraction_of_schedule": 0.128
+          },
+          "possession_time": {
+            "known_seconds": 0.5200000000000005,
+            "unknown_seconds": 4.4799999999999995,
+            "window_seconds": 5.0,
+            "fraction_of_window": 0.10400000000000009
+          }
+        },
+        "events": [
+          {
+            "release": {
+              "label_frame": 204,
+              "track_id": 9,
+              "confirmed_frames": [
+                198,
+                199,
+                200,
+                201,
+                202,
+                203
+              ],
+              "grounded_reasons": {
+                "awaiting_confirmation": [
+                  205,
+                  206,
+                  207
+                ],
+                "confirmed": [
+                  198,
+                  199,
+                  200,
+                  201,
+                  202,
+                  203
+                ],
+                "no_player_in_range": [
+                  208,
+                  209,
+                  210
+                ]
+              },
+              "reasons": {
+                "awaiting_confirmation": [
+                  205,
+                  206,
+                  207
+                ],
+                "ball_missing": [
+                  204
+                ],
+                "confirmed": [
+                  198,
+                  199,
+                  200,
+                  201,
+                  202,
+                  203
+                ],
+                "no_player_in_range": [
+                  208,
+                  209,
+                  210
+                ]
+              },
+              "grounded_nearest_distance_m": {
+                "198": 0.2964893660187144,
+                "199": 0.3460245507084097,
+                "200": 0.3230601288497378,
+                "201": 0.3729691997838008,
+                "202": 0.4493587160506065,
+                "203": 0.2907981324101645,
+                "205": 0.5089351489899501,
+                "206": 1.0286976644773997,
+                "207": 1.6135399534626778,
+                "208": 2.102627350775137,
+                "209": 2.6290283953967166,
+                "210": 3.2751661733051853
+              },
+              "observed_frames": [
+                198,
+                199,
+                200,
+                201,
+                202,
+                203,
+                205,
+                206,
+                207,
+                208,
+                209,
+                210
+              ],
+              "hidden_or_uncertain_frames": [
+                204
+              ]
+            },
+            "reception": {
+              "label_frame": 243,
+              "track_id": 56,
+              "confirmed_frames": [
+                242,
+                243,
+                244,
+                245,
+                246,
+                247,
+                248,
+                249
+              ],
+              "grounded_reasons": {
+                "awaiting_confirmation": [
+                  239,
+                  240,
+                  241
+                ],
+                "confirmed": [
+                  242,
+                  243,
+                  244,
+                  245,
+                  246,
+                  247,
+                  248,
+                  249
+                ],
+                "no_player_in_range": [
+                  237,
+                  238
+                ]
+              },
+              "reasons": {
+                "awaiting_confirmation": [
+                  239,
+                  240,
+                  241
+                ],
+                "confirmed": [
+                  242,
+                  243,
+                  244,
+                  245,
+                  246,
+                  247,
+                  248,
+                  249
+                ],
+                "no_player_in_range": [
+                  237,
+                  238
+                ]
+              },
+              "grounded_nearest_distance_m": {
+                "237": 1.9537310967307309,
+                "238": 1.7503878732024871,
+                "239": 1.4832917275083357,
+                "240": 1.2279709971361126,
+                "241": 1.0005328157966644,
+                "242": 0.6767913928024178,
+                "243": 0.4921436753998551,
+                "244": 0.6231567302306459,
+                "245": 0.8496192102610781,
+                "246": 1.018240595870147,
+                "247": 1.1907040591379867,
+                "248": 1.3163512836574383,
+                "249": 1.5670235638393701
+              },
+              "observed_frames": [
+                237,
+                238,
+                239,
+                240,
+                241,
+                242,
+                243,
+                244,
+                245,
+                246,
+                247,
+                248,
+                249
+              ],
+              "hidden_or_uncertain_frames": []
+            },
+            "candidates": [
+              {
+                "release_frame": 203,
+                "reception_frame": 242,
+                "passer_track_id": 9,
+                "receiver_track_id": 56,
+                "status": "unresolved",
+                "reason": "ball_observation_gap",
+                "release_within_tolerance": true,
+                "sampled_frames": 40,
+                "observed_ball_frames": 39,
+                "missing_travel_frames": [
+                  204
+                ]
+              }
+            ],
+            "matched_pass": null
+          }
+        ]
+      }
+    }
+  ]
+}
