@@ -22,7 +22,7 @@ import tempfile
 import time
 from collections import Counter, defaultdict
 from bisect import bisect_right
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from copy import deepcopy
 from itertools import chain
 from numbers import Integral, Real
@@ -349,9 +349,11 @@ def load_clip_config(path):
     else:
         ball = _config_object(ball, "ball_tracking")
     if ball is not None:
-        if ball.keys() - {"device", "height_annotations"}:
-            raise ValueError("ball_tracking supports device and height_annotations")
+        if ball.keys() - {"device", "height_annotations", "crop_retry"}:
+            raise ValueError("ball_tracking supports device, height_annotations and crop_retry")
         ball = dict(ball)
+        if not isinstance(ball.get("crop_retry", False), bool):
+            raise ValueError("ball_tracking.crop_retry must be true or false")
         if "device" in ball:
             ball["device"] = _config_text(ball["device"], "ball_tracking.device")
         if "height_annotations" in ball:
@@ -2328,6 +2330,58 @@ def _read_ball_heights(path, source_hash, schedule, image_size, inputs):
     return heights, digest
 
 
+def _crop_ball_detections(model, frame, bounds, settings):
+    left, top, right, bottom = bounds
+    crop = frame[top:bottom, left:right]
+    limits = (right - left, bottom - top) * 2
+    origin = (left, top) * 2
+    detections = []
+    for item in _raw_detections(model, crop, settings):
+        if item["class_id"] != ball_tracking.BALL_CLASS_ID or not settings["conf"] <= item["confidence"] <= 1:
+            continue
+        if not np.isfinite(item["xyxy"]).all():
+            continue
+        x1, y1, x2, y2 = np.clip(item["xyxy"], 0, limits) + origin
+        if x1 < x2 and y1 < y2:
+            detections.append(dict(item, xyxy=[x1, y1, x2, y2]))
+    return detections
+
+
+@contextmanager
+def _ball_crop_retry(cfg, identity, image_size, inputs, settings):
+    path, stamp = _verified_local_clip(cfg, identity["source_video_sha256"])
+    if stamp is not None:
+        inputs["ball crop local video cache"] = path, stamp
+    weights = _weights_file(cfg.get("weights", DEFAULT_WEIGHTS))
+    digest, stamp = _fingerprint(weights, "ball crop detector weights")
+    if digest != identity["weights_sha256"]:
+        raise ValueError("Ball crop detector weights do not match the saved full-frame cache")
+    inputs["ball crop detector weights"] = weights, stamp
+    with _open_scheduled_clip(cfg, path) as capture:
+        decoded = _decode_schedule(capture, _source_frame_schedule(cfg))
+        model = None
+
+        def retry(source_frame, predicted):
+            nonlocal model
+            bounds = ball_tracking.crop_bounds(predicted, image_size)
+            if bounds is None:
+                return None
+            for index, image in decoded:
+                if image is None or index >= source_frame:
+                    break
+            else:
+                raise IncompleteProcessingError(f"Video ended before ball crop at source frame {source_frame}")
+            if index != source_frame or image is None:
+                raise IncompleteProcessingError(f"Could not decode ball crop at source frame {source_frame}")
+            if model is None:
+                model = get_model(str(weights))
+                if model.names.get(ball_tracking.BALL_CLASS_ID) != "sports ball":
+                    raise ValueError("Ball crop retry requires COCO sports ball class 32")
+            return _crop_ball_detections(model, image, bounds, settings)
+
+        yield retry
+
+
 def _analyze_ball(cfg, work, detections, source, inputs, log):
     with _open_video(source) as (capture, _, _):
         image_size = tuple(int(capture.get(key)) for key in (cv2.CAP_PROP_FRAME_WIDTH, cv2.CAP_PROP_FRAME_HEIGHT))
@@ -2348,24 +2402,37 @@ def _analyze_ball(cfg, work, detections, source, inputs, log):
     if any(identity[key] != detections[key] for key in ("source_video_sha256", "weights_sha256", "sampling")):
         raise ValueError("Ball detections and player detections must use the same video, weights, and source frames")
     records = list(iter_cached_detections(cache))
+    settings = dict(identity["detector"], imgsz=min(identity["detector"]["imgsz"], ball_tracking.CROP_POLICY["max_imgsz"]))
+    enabled = cfg["ball_tracking"].get("crop_retry", False)
+    context = _ball_crop_retry(cfg, identity, image_size, inputs, settings) if enabled else nullcontext()
     rows = []
-    for shot, group in shot_timeline.split_frames(records, cfg.get("shots", ())):
-        if shot is None or shot["kind"] == shot_timeline.WIDE:
-            rows.extend(ball_tracking.associate(group, image_size))
-        else:
-            rows.extend(dict(source_frame=row["source_frame"], timestamp_s=row["timestamp_s"],
-                             observation_status="excluded", position=None, detection_confidence=None,
-                             contact_y=None) for row in group)
-    return rows, heights, {
+    with context as retry:
+        for shot, group in shot_timeline.split_frames(records, cfg.get("shots", ())):
+            if shot is None or shot["kind"] == shot_timeline.WIDE:
+                rows.extend(ball_tracking.associate(group, image_size, retry=retry))
+            else:
+                rows.extend(dict(source_frame=row["source_frame"], timestamp_s=row["timestamp_s"],
+                                 observation_status="excluded", position=None, detection_confidence=None,
+                                 contact_y=None) for row in group)
+    provenance = {
         "schema_version": 1, "detection_cache_key": cache.name, "detector": identity["detector"],
         "weights_sha256": identity["weights_sha256"], "image_size_px": list(image_size),
         "association": ball_tracking.POLICY, "height_annotations_sha256": height_hash,
     }
+    if enabled:
+        attempts = sum(row.get("retry_attempted", False) for row in rows)
+        accepted = sum(row.get("detection_source") == "crop_retry" for row in rows)
+        provenance["crop_retry"] = dict(policy=ball_tracking.CROP_POLICY, detector=settings,
+                                        extra_detector_calls=attempts, accepted_observations=accepted)
+        log(f"Ball crop retry accepted {accepted} observations in {attempts} extra detector calls.")
+    return rows, heights, provenance
 
 
-def _write_ball_csv(path, rows, heights, matrices, quality, pitch, *, shots=()):
+def _write_ball_csv(path, rows, heights, matrices, quality, pitch, *, shots=(), crop_retry=False):
     buffer = io.StringIO(newline="")
     columns = (*ball_tracking.COLUMNS, *shot_timeline.CSV_COLUMNS) if shots else ball_tracking.COLUMNS
+    if crop_retry:
+        columns = (*columns, *ball_tracking.RETRY_COLUMNS)
     writer = csv.DictWriter(buffer, fieldnames=columns, lineterminator="\n")
     writer.writeheader()
     shot_by_frame = shot_timeline.by_frame(shots, (row["source_frame"] for row in rows))
@@ -2391,6 +2458,8 @@ def _write_ball_csv(path, rows, heights, matrices, quality, pitch, *, shots=()):
             "height_status": height, "pitch_x_m": mapped[0] if mapped is not None else None,
             "pitch_y_m": mapped[1] if mapped is not None else None,
             **(shot_timeline.csv_fields(shot_by_frame[frame]) if shots else {}),
+            **(dict(detection_source=row.get("detection_source"), retry_attempted=int(row.get("retry_attempted", False)))
+               if crop_retry else {}),
         })
     _atomic_write(str(path), lambda handle: handle.write(buffer.getvalue().encode("utf-8")))
 
@@ -2451,7 +2520,8 @@ def analyze_clip(config_path, output_dir, *, log=print):
             rows, heights, provenance = ball
             files["ball"] = staging / "ball.csv"
             _write_ball_csv(files["ball"], rows, heights, checkpoint["Hs"], manifest["mapping_quality"],
-                            _pitch_dimensions(cfg["pitch"]), shots=cfg.get("shots", ()))
+                            _pitch_dimensions(cfg["pitch"]), shots=cfg.get("shots", ()),
+                            crop_retry="crop_retry" in provenance)
             digest, _ = _fingerprint(files["ball"], "ball export")
             manifest["files"]["ball.csv"] = {"sha256": digest, "rows": len(rows)}
             manifest["provenance"]["ball_tracking"] = provenance

@@ -225,9 +225,41 @@ class SharedAnalyzerTest(unittest.TestCase):
         self.assertEqual(scored["overall"]["misses"], 1)
         self.assertEqual(scored["overall"]["true_negatives"], 1)
 
+        baseline_ball = files["ball"].read_bytes()
+        self.spec["ball_tracking"]["crop_retry"] = False
+        self.write_config()
+        files = pipeline.analyze_clip(self.config, output, log=lambda _: None)
+        self.assertEqual(files["ball"].read_bytes(), baseline_ball)
+        self.assertEqual(pipeline.load_json(files["run"]), manifest)
+        self.assertEqual(self.detector.predict.call_count, 3)
+
         self.spec["ball_tracking"] = False
         self.write_config()
         files = pipeline.analyze_clip(self.config, output, log=lambda _: None)
         self.assert_artifacts(output)
         self.assertEqual(self.detector.predict.call_count, 3)
         self.assertEqual(pipeline.load_json(files["run"]), before)
+
+    def test_crop_retry_reports_extra_calls_and_observation_source(self):
+        write_frame_clip(self.directory, fps=25)
+        self.spec.update(stride=1, ball_tracking={"device": "cpu", "crop_retry": True})
+        self.write_config()
+
+        def boxes(x):
+            coords = np.array([[x - 2, 20., x + 2, 26.]]) if x is not None else np.empty((0, 4))
+            return [SimpleNamespace(boxes=SimpleNamespace(xyxy=tensor(coords), cls=tensor(np.full(len(coords), 32)),
+                                                          conf=tensor(np.full(len(coords), .85))))]
+
+        self.detector.names = {32: "sports ball"}
+        self.detector.predict.side_effect = [boxes(x) for x in (20, 21, 22, None, 24, 23)]
+        files = pipeline.analyze_clip(self.config, self.directory / "retry-ball", log=lambda _: None)
+        with files["ball"].open(encoding="utf-8", newline="") as handle:
+            rows = list(csv.DictReader(handle))
+        self.assertEqual([row["retry_attempted"] for row in rows], ["0", "0", "0", "1", "0"])
+        self.assertEqual(rows[3]["detection_source"], "crop_retry")
+        self.assertEqual(rows[3]["image_x_px"], "23.0")
+        retry = pipeline.load_json(files["run"])["provenance"]["ball_tracking"]["crop_retry"]
+        self.assertEqual((retry["extra_detector_calls"], retry["accepted_observations"]), (1, 1))
+        self.assertEqual(self.detector.predict.call_count, 6)
+        self.assertEqual(self.detector.predict.call_args.kwargs["classes"], [32])
+        self.assertEqual(self.detector.predict.call_args.kwargs["imgsz"], 320)

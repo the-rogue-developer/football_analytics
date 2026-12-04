@@ -40,6 +40,27 @@ and every intervening sampled frame had zero detections. No position is carried
 forward unconditionally. After the limit, a fresh track needs its own three-frame
 confirmation.
 
+## Cropped detection retry
+
+Set `"ball_tracking": {"crop_retry": true}` to enable a single extra ball-only
+detection when an established track has no accepted full-frame observation.
+The retry uses the predicted image position and the existing 0.20 s gap limit.
+The crop half-side is 4.5% of the source diagonal rounded up, bounded between
+32 and 192 original image pixels. The crop is clipped to the frame. Retry
+inference uses the same weights, confidence and IoU settings as the ball
+detector, with an inference size capped at 320. Boxes are converted to original
+image pixels before the same speed, residual, and ambiguity checks. A retry
+cannot start a new track, and it cannot run on an excluded shot.
+
+Opted-in `ball.csv` files add `detection_source` (`full_frame`, `crop_retry`, or
+blank) and `retry_attempted` (`0` or `1`). `run.json` records the crop policy,
+settings, extra detector calls and accepted retry observations under
+`provenance.ball_tracking.crop_retry`. A rejected crop candidate leaves the
+frame uncertain when crop detections passed the class and confidence filters.
+Full-frame caches can be reused for both variants. Omitting `crop_retry` or
+setting it to `false` uses the original CSV and manifest format.
+[Frozen pass-label comparison](../benchmarks/passes/crop-retry/README.md)
+
 ## Ball CSV
 
 The export contains one row per scheduled frame.

@@ -4,6 +4,7 @@ import csv
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import Mock, patch
 
 import numpy as np
 
@@ -51,6 +52,47 @@ class BallTrackingTest(unittest.TestCase):
         fresh = ball_tracking.associate(sequence + [record(9, [candidate(145)]),
                                                    record(10, [candidate(150)])], (1920, 1080))
         self.assertEqual([r["observation_status"] for r in fresh[3:]], ["missing"] * 5 + ["observed"] * 3)
+
+    def test_retry_recovers_one_missing_ball_with_an_established_track(self):
+        sequence = [record(f, [candidate(100 + 5*f)] if f != 3 else []) for f in range(5)]
+        retry = Mock(return_value=[candidate(115)])
+        rows = ball_tracking.associate(sequence, (1920, 1080), retry=retry)
+        self.assertEqual(retry.call_count, 1)
+        frame, predicted = retry.call_args.args
+        self.assertEqual(frame, 3)
+        np.testing.assert_allclose(predicted, [115, 100])
+        self.assertTrue(rows[3]["retry_attempted"])
+        self.assertEqual(rows[3]["detection_source"], "crop_retry")
+        np.testing.assert_allclose(rows[3]["position"], [115, 100])
+        self.assertEqual(rows[4]["detection_source"], "full_frame")
+
+    def test_retry_rejects_distractor_outside_the_motion_gate(self):
+        sequence = [record(f, [candidate(100 + 5*f)]) for f in range(3)] + [record(3, [candidate(180)])]
+        retry = Mock(return_value=[candidate(170, confidence=.99)])
+        last = ball_tracking.associate(sequence, (1920, 1080), retry=retry)[-1]
+        self.assertEqual(retry.call_count, 1)
+        self.assertTrue(last["retry_attempted"])
+        self.assertEqual(last["observation_status"], "uncertain")
+        self.assertNotIn("detection_source", last)
+
+    def test_crop_clips_at_edge_and_restores_original_coordinates_and_filters_boxes(self):
+        frame = np.zeros((1080, 1920, 3), dtype=np.uint8)
+        bounds = ball_tracking.crop_bounds((1908, 2), (1920, 1080))
+        self.assertEqual(bounds, (1808, 0, 1920, 102))
+        box = dict(xyxy=[96, -3, 108, 8], class_id=32, confidence=.38)
+        with patch.object(pipeline, "_raw_detections", return_value=[box, dict(box, confidence=.19),
+                                                                   dict(box, class_id=0)]) as predict:
+            rows = pipeline._crop_ball_detections(None, frame, bounds, {"class_id": 32, "conf": .2})
+        self.assertEqual(predict.call_args.args[1].shape, (102, 112, 3))
+        self.assertEqual(rows, [dict(box, xyxy=[1904, 0, 1916, 8])])
+
+    def test_retry_stops_after_the_existing_gap_limit(self):
+        sequence = [record(f, [candidate(100 + 5*f)] if f < 3 else []) for f in range(10)]
+        retry = Mock(return_value=[])
+        rows = ball_tracking.associate(sequence, (1920, 1080), retry=retry)
+        self.assertEqual([call.args[0] for call in retry.call_args_list], [3, 4, 5, 6, 7])
+        self.assertTrue(rows[7]["retry_attempted"])
+        self.assertNotIn("retry_attempted", rows[8])
 
     def test_height_unknown_and_airborne_remain_in_image_space(self):
         rows = ball_tracking.associate([record(f, [candidate(50 + f, y=25)]) for f in range(5)], (64, 48))

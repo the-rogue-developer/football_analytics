@@ -1,0 +1,554 @@
+{
+  "schema_version": 1,
+  "match_tolerance_px": 10.0,
+  "event_match_tolerance_s": 0.24,
+  "clips": [
+    {
+      "clip_id": "SNGS-090",
+      "source_video_sha256": "6b8c57163ba03221ffc406694cd99fa5b06a7ce16dfffcf082f1cc469cf856a2",
+      "sampling": {
+        "start": 100,
+        "n_frames": 310,
+        "stride": 1,
+        "source_fps": 25.0,
+        "expected_sampled_frames": 310,
+        "processed_sampled_frames": 310
+      },
+      "detector_cache_key": "0fef679e3dd53f4758e7fe5a2ef72c08192d18aba3ebc651a7ab0e0991670a51",
+      "height_sha256": "44baec76b9015966ec56ef9b792b0d2e5bae29149392ee1077a08efbc39184d5",
+      "labels_sha256": "f252ef833e569fcae0172ae0df709a03eb6c7bcdfe5467233248ba254c473f3f",
+      "retry_disabled_reproduced_ball_csv": true,
+      "reviewed_visibility": {
+        "visible": 64,
+        "occluded": 7,
+        "uncertain": 1
+      },
+      "crop_retry": {
+        "policy": {
+          "version": 1,
+          "half_side_diagonals": 0.045,
+          "min_half_side_px": 32,
+          "max_half_side_px": 192,
+          "max_imgsz": 320
+        },
+        "detector": {
+          "class_id": 32,
+          "imgsz": 320,
+          "conf": 0.2,
+          "iou": 0.7,
+          "device": "cpu",
+          "rect": true,
+          "half": false,
+          "max_det": 300,
+          "agnostic_nms": false,
+          "augment": false
+        },
+        "extra_detector_calls": 85,
+        "accepted_observations": 14
+      },
+      "accepted_crop_frames": [
+        150,
+        153,
+        260,
+        271,
+        273,
+        276,
+        277,
+        281,
+        284,
+        285,
+        287,
+        335,
+        398,
+        399
+      ],
+      "accepted_crop_without_scored_label_frames": [
+        153,
+        260,
+        271,
+        273,
+        276,
+        277,
+        281,
+        284,
+        285,
+        287,
+        335,
+        398,
+        399
+      ],
+      "reviewed_scores": {
+        "off": {
+          "match": 42,
+          "unobserved": 28,
+          "false_association": 1,
+          "unscored": 1
+        },
+        "on": {
+          "match": 44,
+          "unobserved": 26,
+          "false_association": 1,
+          "unscored": 1
+        }
+      },
+      "recovered_frames": [
+        150,
+        152
+      ],
+      "recovered_directly_by_crop": [
+        150
+      ],
+      "lost_frames": [],
+      "new_false_association_frames": [],
+      "off": {
+        "events": [
+          {
+            "release": {
+              "source_frame": 122,
+              "reference_visibility": "visible",
+              "ball_status": "observed",
+              "ball_score": "match",
+              "detection_source": "full_frame",
+              "retry_attempted": false,
+              "height_status": "airborne",
+              "possession_reason": "height_airborne",
+              "control_track_id": null,
+              "window_associated_matches": 7,
+              "window_trusted_ground_matches": 0,
+              "window_confirmed_frames": []
+            },
+            "reception": {
+              "source_frame": 146,
+              "reference_visibility": "visible",
+              "ball_status": "missing",
+              "ball_score": "unobserved",
+              "detection_source": null,
+              "retry_attempted": false,
+              "height_status": "unknown",
+              "possession_reason": "ball_missing",
+              "control_track_id": null,
+              "window_associated_matches": 6,
+              "window_trusted_ground_matches": 0,
+              "window_confirmed_frames": []
+            },
+            "related_candidates": [],
+            "matched_pass": null
+          },
+          {
+            "release": {
+              "source_frame": 363,
+              "reference_visibility": "visible",
+              "ball_status": "interpolated",
+              "ball_score": "unobserved",
+              "detection_source": null,
+              "retry_attempted": false,
+              "height_status": "unknown",
+              "possession_reason": "ball_interpolated",
+              "control_track_id": null,
+              "window_associated_matches": 12,
+              "window_trusted_ground_matches": 1,
+              "window_confirmed_frames": []
+            },
+            "reception": {
+              "source_frame": 385,
+              "reference_visibility": "uncertain",
+              "ball_status": "uncertain",
+              "ball_score": "unscored",
+              "detection_source": null,
+              "retry_attempted": false,
+              "height_status": "unknown",
+              "possession_reason": "ball_uncertain",
+              "control_track_id": null,
+              "window_associated_matches": 0,
+              "window_trusted_ground_matches": 0,
+              "window_confirmed_frames": []
+            },
+            "related_candidates": [],
+            "matched_pass": null
+          }
+        ],
+        "passes": {
+          "reference_passes": 2,
+          "true_positives": 0,
+          "false_positives": 0,
+          "missed_passes": 2,
+          "precision": null,
+          "recall": 0.0
+        },
+        "coverage": {
+          "sampled_frames": 310,
+          "credible_ball_image": {
+            "frames": 178,
+            "fraction_of_schedule": 0.5741935483870968
+          },
+          "credible_ball_image_with_mapping": {
+            "frames": 178,
+            "fraction_of_schedule": 0.5741935483870968
+          },
+          "trusted_ground_ball": {
+            "frames": 13,
+            "fraction_of_schedule": 0.041935483870967745
+          },
+          "confirmed_possession": {
+            "frames": 1,
+            "fraction_of_schedule": 0.0032258064516129032
+          },
+          "possession_time": {
+            "known_seconds": 0.0,
+            "unknown_seconds": 12.399999999999999,
+            "window_seconds": 12.4,
+            "fraction_of_window": 0.0
+          }
+        }
+      },
+      "on": {
+        "events": [
+          {
+            "release": {
+              "source_frame": 122,
+              "reference_visibility": "visible",
+              "ball_status": "observed",
+              "ball_score": "match",
+              "detection_source": "full_frame",
+              "retry_attempted": false,
+              "height_status": "airborne",
+              "possession_reason": "height_airborne",
+              "control_track_id": null,
+              "window_associated_matches": 7,
+              "window_trusted_ground_matches": 0,
+              "window_confirmed_frames": []
+            },
+            "reception": {
+              "source_frame": 146,
+              "reference_visibility": "visible",
+              "ball_status": "interpolated",
+              "ball_score": "unobserved",
+              "detection_source": null,
+              "retry_attempted": true,
+              "height_status": "unknown",
+              "possession_reason": "ball_interpolated",
+              "control_track_id": null,
+              "window_associated_matches": 8,
+              "window_trusted_ground_matches": 2,
+              "window_confirmed_frames": []
+            },
+            "related_candidates": [],
+            "matched_pass": null
+          },
+          {
+            "release": {
+              "source_frame": 363,
+              "reference_visibility": "visible",
+              "ball_status": "interpolated",
+              "ball_score": "unobserved",
+              "detection_source": null,
+              "retry_attempted": true,
+              "height_status": "unknown",
+              "possession_reason": "ball_interpolated",
+              "control_track_id": null,
+              "window_associated_matches": 12,
+              "window_trusted_ground_matches": 1,
+              "window_confirmed_frames": []
+            },
+            "reception": {
+              "source_frame": 385,
+              "reference_visibility": "uncertain",
+              "ball_status": "uncertain",
+              "ball_score": "unscored",
+              "detection_source": null,
+              "retry_attempted": false,
+              "height_status": "unknown",
+              "possession_reason": "ball_uncertain",
+              "control_track_id": null,
+              "window_associated_matches": 0,
+              "window_trusted_ground_matches": 0,
+              "window_confirmed_frames": []
+            },
+            "related_candidates": [],
+            "matched_pass": null
+          }
+        ],
+        "passes": {
+          "reference_passes": 2,
+          "true_positives": 0,
+          "false_positives": 0,
+          "missed_passes": 2,
+          "precision": null,
+          "recall": 0.0
+        },
+        "coverage": {
+          "sampled_frames": 310,
+          "credible_ball_image": {
+            "frames": 193,
+            "fraction_of_schedule": 0.6225806451612903
+          },
+          "credible_ball_image_with_mapping": {
+            "frames": 193,
+            "fraction_of_schedule": 0.6225806451612903
+          },
+          "trusted_ground_ball": {
+            "frames": 18,
+            "fraction_of_schedule": 0.05806451612903226
+          },
+          "confirmed_possession": {
+            "frames": 3,
+            "fraction_of_schedule": 0.00967741935483871
+          },
+          "possession_time": {
+            "known_seconds": 0.08000000000000007,
+            "unknown_seconds": 12.319999999999999,
+            "window_seconds": 12.4,
+            "fraction_of_window": 0.006451612903225812
+          }
+        }
+      }
+    },
+    {
+      "clip_id": "SNGS-021",
+      "source_video_sha256": "e64cb29b1afa55a36ecbf56e58e1dcb90d87bcab23b65176913eba27b62b801d",
+      "sampling": {
+        "start": 175,
+        "n_frames": 125,
+        "stride": 1,
+        "source_fps": 25.0,
+        "expected_sampled_frames": 125,
+        "processed_sampled_frames": 125
+      },
+      "detector_cache_key": "25ca44d66b634836ebdb539ad7459a6300163b825e4c18602246bbd638d15451",
+      "height_sha256": "805e19a48e6f41304a397032a33915184363f852200a6199323a7ad3eea78cf0",
+      "labels_sha256": "3859b572de67b1dd7f893aebb6a9440565d49976ac7adbfd71ba6a01a5a891a3",
+      "retry_disabled_reproduced_ball_csv": true,
+      "reviewed_visibility": {
+        "visible": 67,
+        "uncertain": 1
+      },
+      "crop_retry": {
+        "policy": {
+          "version": 1,
+          "half_side_diagonals": 0.045,
+          "min_half_side_px": 32,
+          "max_half_side_px": 192,
+          "max_imgsz": 320
+        },
+        "detector": {
+          "class_id": 32,
+          "imgsz": 320,
+          "conf": 0.2,
+          "iou": 0.7,
+          "device": "cpu",
+          "rect": true,
+          "half": false,
+          "max_det": 300,
+          "agnostic_nms": false,
+          "augment": false
+        },
+        "extra_detector_calls": 17,
+        "accepted_observations": 2
+      },
+      "accepted_crop_frames": [
+        196,
+        290
+      ],
+      "accepted_crop_without_scored_label_frames": [
+        290
+      ],
+      "reviewed_scores": {
+        "off": {
+          "match": 56,
+          "unobserved": 11,
+          "unscored": 1
+        },
+        "on": {
+          "match": 57,
+          "unobserved": 10,
+          "unscored": 1
+        }
+      },
+      "recovered_frames": [
+        196
+      ],
+      "recovered_directly_by_crop": [
+        196
+      ],
+      "lost_frames": [],
+      "new_false_association_frames": [],
+      "off": {
+        "events": [
+          {
+            "release": {
+              "source_frame": 204,
+              "reference_visibility": "uncertain",
+              "ball_status": "missing",
+              "ball_score": "unscored",
+              "detection_source": null,
+              "retry_attempted": false,
+              "height_status": "unknown",
+              "possession_reason": "ball_missing",
+              "control_track_id": null,
+              "window_associated_matches": 5,
+              "window_trusted_ground_matches": 5,
+              "window_confirmed_frames": []
+            },
+            "reception": {
+              "source_frame": 243,
+              "reference_visibility": "visible",
+              "ball_status": "interpolated",
+              "ball_score": "unobserved",
+              "detection_source": null,
+              "retry_attempted": false,
+              "height_status": "unknown",
+              "possession_reason": "ball_interpolated",
+              "control_track_id": null,
+              "window_associated_matches": 12,
+              "window_trusted_ground_matches": 12,
+              "window_confirmed_frames": [
+                241,
+                242,
+                247,
+                248,
+                249
+              ]
+            },
+            "related_candidates": [
+              {
+                "release_frame": 192,
+                "reception_frame": 241,
+                "passer_track_id": 9,
+                "receiver_track_id": 56,
+                "status": "unresolved",
+                "reason": "ball_observation_gap",
+                "release_within_tolerance": false,
+                "sampled_frames": 50,
+                "observed_ball_frames": 39
+              }
+            ],
+            "matched_pass": null
+          }
+        ],
+        "passes": {
+          "reference_passes": 1,
+          "true_positives": 0,
+          "false_positives": 0,
+          "missed_passes": 1,
+          "precision": null,
+          "recall": 0.0
+        },
+        "coverage": {
+          "sampled_frames": 125,
+          "credible_ball_image": {
+            "frames": 105,
+            "fraction_of_schedule": 0.84
+          },
+          "credible_ball_image_with_mapping": {
+            "frames": 105,
+            "fraction_of_schedule": 0.84
+          },
+          "trusted_ground_ball": {
+            "frames": 56,
+            "fraction_of_schedule": 0.448
+          },
+          "confirmed_possession": {
+            "frames": 7,
+            "fraction_of_schedule": 0.056
+          },
+          "possession_time": {
+            "known_seconds": 0.15999999999999925,
+            "unknown_seconds": 4.840000000000001,
+            "window_seconds": 5.0,
+            "fraction_of_window": 0.03199999999999985
+          }
+        }
+      },
+      "on": {
+        "events": [
+          {
+            "release": {
+              "source_frame": 204,
+              "reference_visibility": "uncertain",
+              "ball_status": "missing",
+              "ball_score": "unscored",
+              "detection_source": null,
+              "retry_attempted": true,
+              "height_status": "unknown",
+              "possession_reason": "ball_missing",
+              "control_track_id": null,
+              "window_associated_matches": 5,
+              "window_trusted_ground_matches": 5,
+              "window_confirmed_frames": [
+                198,
+                199
+              ]
+            },
+            "reception": {
+              "source_frame": 243,
+              "reference_visibility": "visible",
+              "ball_status": "interpolated",
+              "ball_score": "unobserved",
+              "detection_source": null,
+              "retry_attempted": true,
+              "height_status": "unknown",
+              "possession_reason": "ball_interpolated",
+              "control_track_id": null,
+              "window_associated_matches": 12,
+              "window_trusted_ground_matches": 12,
+              "window_confirmed_frames": [
+                241,
+                242,
+                247,
+                248,
+                249
+              ]
+            },
+            "related_candidates": [
+              {
+                "release_frame": 199,
+                "reception_frame": 241,
+                "passer_track_id": 9,
+                "receiver_track_id": 56,
+                "status": "unresolved",
+                "reason": "ball_observation_gap",
+                "release_within_tolerance": true,
+                "sampled_frames": 43,
+                "observed_ball_frames": 35
+              }
+            ],
+            "matched_pass": null
+          }
+        ],
+        "passes": {
+          "reference_passes": 1,
+          "true_positives": 0,
+          "false_positives": 0,
+          "missed_passes": 1,
+          "precision": null,
+          "recall": 0.0
+        },
+        "coverage": {
+          "sampled_frames": 125,
+          "credible_ball_image": {
+            "frames": 107,
+            "fraction_of_schedule": 0.856
+          },
+          "credible_ball_image_with_mapping": {
+            "frames": 107,
+            "fraction_of_schedule": 0.856
+          },
+          "trusted_ground_ball": {
+            "frames": 57,
+            "fraction_of_schedule": 0.456
+          },
+          "confirmed_possession": {
+            "frames": 9,
+            "fraction_of_schedule": 0.072
+          },
+          "possession_time": {
+            "known_seconds": 0.1999999999999993,
+            "unknown_seconds": 4.800000000000001,
+            "window_seconds": 5.0,
+            "fraction_of_window": 0.039999999999999855
+          }
+        }
+      }
+    }
+  ]
+}

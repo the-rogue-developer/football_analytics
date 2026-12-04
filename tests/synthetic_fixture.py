@@ -14,12 +14,12 @@ FRAME_COUNT = len(FRAME_LEVELS)
 FRAME_TIMESTAMPS_S = tuple(index / CLIP_FPS for index in range(FRAME_COUNT))
 
 
-def write_frame_clip(directory: Path) -> Path:
+def write_frame_clip(directory: Path, *, fps=CLIP_FPS) -> Path:
     """Write the numbered frames to an existing temporary directory."""
     path = directory / "five_frames.avi"
     width, height = 64, 48
     writer = cv2.VideoWriter(
-        str(path), cv2.VideoWriter_fourcc(*"MJPG"), CLIP_FPS, (width, height)
+        str(path), cv2.VideoWriter_fourcc(*"MJPG"), fps, (width, height)
     )
     try:
         if not writer.isOpened():

@@ -83,7 +83,7 @@ source-frame range length, and `stride` to the sampling step.
 | `automatic_reanchor` (optional) | An object with a positive `interval_samples` (default 25). Uses the initial calibration and video to attempt pitch-template registration. Use it with a single initial calibration. |
 | `teams`, `team_map` | Two distinct team names and a map from contiguous cluster IDs starting at `"0"`. Each entry is a team string or a reviewed object with separate `team` and `role` fields. |
 | `detector.weights`, `detector.conf`, `detector.imgsz` | Ultralytics weights name or a path relative to the JSON file, confidence in `(0, 1]`, and positive integer inference size. |
-| `ball_tracking` (optional) | Set to `true` to add `ball.csv`, or supply an object with optional `device` and `height_annotations` fields. Defaults to off. |
+| `ball_tracking` (optional) | Set to `true` to add `ball.csv`, or supply an object with optional `device`, `height_annotations`, and `crop_retry` fields. Defaults to off. [Ball tracking and retries](docs/BALL_TRACKING.md) |
 | `tracker` | A ByteTrack YAML path relative to the JSON file or `"bytetrack.yaml"`. |
 
 1. View the original source frame at `start`, using the notebook's landmark preview if helpful.
